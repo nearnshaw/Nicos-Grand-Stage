@@ -1,0 +1,201 @@
+/** @jsx ReactEcs.createElement */
+import ReactEcs, { Label, Button, UiEntity } from '@dcl/sdk/react-ecs'
+import { Color4 } from '@dcl/sdk/math'
+import { COLORS, RADIUS, SPACING, TYPE } from '@dcl/asset-packs/dist/admin-toolkit-ui/panel-api'
+import { EFFECT_SETS, EFFECTS, getAppliedEffects } from './effects'
+import { SONGS } from './songs'
+import { armSong, songRun, startSongNow, stopSong, toggleEffect } from './show'
+import { MATCH_MIN } from './kickoff'
+import { stopTest, testPlay, testRun, testVisualsFrom } from './testPlayer'
+
+// Extra admin-panel tabs for the show: effect presets, the set list and the local test player.
+// Mounted from assets/asset-packs/admin_tools/AdminPanel.tsx, so only admins ever see them.
+
+function formatTime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds))
+  return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
+}
+
+function SmallButton(props: { value: string; onClick: () => void; active?: boolean; width?: number }) {
+  return (
+    <Button
+      value={props.value}
+      fontSize={TYPE.small}
+      color={props.active ? COLORS.textOnPrimary : COLORS.textPrimary}
+      uiTransform={{ width: props.width ?? 72, height: 26, margin: { left: SPACING.sm }, borderRadius: RADIUS.sm }}
+      uiBackground={{ color: props.active ? COLORS.primary : COLORS.surfaceElevated }}
+      onMouseDown={props.onClick}
+    />
+  )
+}
+
+function Row(props: { children?: ReactEcs.JSX.Element[] }) {
+  return (
+    <UiEntity
+      uiTransform={{
+        width: '100%',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: { top: SPACING.xs, bottom: SPACING.xs }
+      }}
+    >
+      {props.children}
+    </UiEntity>
+  )
+}
+
+function Section(props: { title: string; note?: string; noteLines?: number; children?: ReactEcs.JSX.Element[] }) {
+  return (
+    <UiEntity
+      uiTransform={{
+        width: '100%',
+        flexDirection: 'column',
+        padding: { left: SPACING.xxl, right: SPACING.xxl, top: SPACING.lg, bottom: SPACING.xl }
+      }}
+    >
+      <Label value={`<b>${props.title}</b>`} fontSize={TYPE.title} color={COLORS.textPrimary} textAlign="middle-left" uiTransform={{ width: '100%', height: 22, margin: { bottom: SPACING.xs } }} />
+      {props.note ? (
+        <Label value={props.note} fontSize={TYPE.small} color={COLORS.textTertiary} textAlign="top-left" textWrap="wrap" uiTransform={{ width: '100%', height: 14 * (props.noteLines ?? 2) + 4, margin: { bottom: SPACING.md } }} />
+      ) : null}
+      {props.children}
+    </UiEntity>
+  )
+}
+
+let chosenSet = '' // which set of effects the tab lists (local to this admin); '' = the first
+
+export function EffectsTab() {
+  const active = getAppliedEffects()
+  const effectSet = chosenSet || EFFECT_SETS[0]
+  return (
+    <Section title="Effect presets" note="Applies for everyone. Sky presets replace each other. During a song, a toggle lasts until the song's next marker.">
+      <UiEntity uiTransform={{ width: '100%', flexDirection: 'row', margin: { bottom: SPACING.sm } }}>
+        {EFFECT_SETS.map((set) => (
+          <SmallButton value={set} width={100} active={set === effectSet} onClick={() => (chosenSet = set)} />
+        ))}
+      </UiEntity>
+      {EFFECTS.filter((effect) => effect.set === effectSet).map((effect) => {
+        const on = active.includes(effect.id)
+        return (
+          <Row>
+            <Label
+              value={effect.placeholder ? `${effect.label} <color=#888888>(placeholder)</color>` : effect.label}
+              fontSize={TYPE.body}
+              color={COLORS.textPrimary}
+              textAlign="middle-left"
+              uiTransform={{ width: 250, height: 26 }}
+            />
+            <SmallButton value={on ? 'ON' : 'OFF'} active={on} onClick={() => toggleEffect(effect.id)} />
+          </Row>
+        )
+      })}
+    </Section>
+  )
+}
+
+// Status line with the stop button beside it, at the top of the tab: at the bottom, a long song
+// list (and the playing song's markers) pushed it off screen (owner, 2026-11-23).
+function StatusBar(props: { text: string; stopLabel: string; onStop: () => void }) {
+  return (
+    <UiEntity
+      uiTransform={{ width: '100%', flexDirection: 'row', alignItems: 'center', padding: SPACING.md, margin: { bottom: SPACING.md }, borderRadius: RADIUS.md }}
+      uiBackground={{ color: COLORS.surface }}
+    >
+      <Label value={props.text} fontSize={TYPE.label} color={COLORS.textPrimary} textAlign="middle-left" textWrap="wrap" uiTransform={{ flexGrow: 1, flexShrink: 1, height: 32 }} />
+      <Button
+        value={props.stopLabel}
+        fontSize={TYPE.small}
+        color={Color4.White()}
+        uiTransform={{ width: 80, height: 26, flexShrink: 0, margin: { left: SPACING.sm }, borderRadius: RADIUS.sm }}
+        uiBackground={{ color: COLORS.danger }}
+        onMouseDown={props.onStop}
+      />
+    </UiEntity>
+  )
+}
+
+function songStatus(): string {
+  const song = songRun.song
+  if (song === null || songRun.phase === 'idle') return 'No song running'
+  if (songRun.phase === 'listening') {
+    return `<b>${song.title}</b> · armed, listening for the kickoff · match ${songRun.listenBest.toFixed(2)} (needs ${MATCH_MIN})`
+  }
+  const next = song.markers[songRun.nextMarker]
+  const nextText = next ? ` · next: ${next.label} at ${formatTime(next.at)}` : ''
+  return `<b>${song.title}</b> · ${formatTime(songRun.time)} / ${formatTime(song.end)}${nextText}`
+}
+
+export function SongsTab() {
+  return (
+    <Section title="Set list" noteLines={3} note="Arm a song, then start the backing track: each visitor's timeline starts when their stream matches the song's opening (count-ins and guitar noise are ignored). Start now skips the detection.">
+      <StatusBar text={songStatus()} stopLabel="Stop song" onStop={() => stopSong()} />
+      {SONGS.map((song) => {
+        const current = songRun.song?.id === song.id && songRun.phase !== 'idle'
+        return (
+          <Row>
+            <Label
+              value={`${song.title} <color=#888888>${formatTime(song.end)}</color>`}
+              fontSize={TYPE.body}
+              color={current ? COLORS.primary : COLORS.textPrimary}
+              textAlign="middle-left"
+              uiTransform={{ width: 210, height: 26 }}
+            />
+            <UiEntity uiTransform={{ flexDirection: 'row' }}>
+              <SmallButton value="Arm" active={current} onClick={() => armSong(song.id)} width={52} />
+              <SmallButton value="Start now" onClick={() => startSongNow(song.id)} width={76} />
+            </UiEntity>
+          </Row>
+        )
+      })}
+    </Section>
+  )
+}
+
+function testStatus(): string {
+  const song = SONGS.find((x) => x.id === testRun.songId)
+  if (testRun.mode === 'idle' || !song) return testRun.error ? `<color=#ff6666>${testRun.error}</color>` : 'Nothing playing'
+  if (testRun.mode === 'loading') return `<b>${song.title}</b> · loading…`
+  const next = songRun.song ? song.markers[songRun.nextMarker] : undefined
+  const nextText = next ? ` · next: ${next.label} at ${formatTime(next.at)}` : ''
+  const muted = testRun.mode === 'visuals' ? ' (visuals only, muted)' : ''
+  return `<b>${song.title}</b>${muted} · ${formatTime(testRun.time)} / ${formatTime(song.end)}${nextText}`
+}
+
+export function TestTab() {
+  const current = SONGS.find((x) => x.id === testRun.songId && testRun.mode !== 'idle')
+  return (
+    <Section
+      title="Test player"
+      noteLines={3}
+      note="Local preview only, heard by you alone. Plays the backing track from songs/ and runs its timeline in sync. Jumping to a marker replays the visuals muted (a stream cannot seek)."
+    >
+      <StatusBar text={testStatus()} stopLabel="Stop" onStop={() => stopTest()} />
+      {current ? (
+        <UiEntity uiTransform={{ width: '100%', flexDirection: 'column', margin: { bottom: SPACING.md } }}>
+          {current.markers.map((mk) => (
+            <Row>
+              <Label value={`${formatTime(mk.at)}  ${mk.label}`} fontSize={TYPE.small} color={COLORS.textSecondary} textAlign="middle-left" uiTransform={{ width: 250, height: 22 }} />
+              <SmallButton value="From here" onClick={() => testVisualsFrom(current.id, mk.at)} width={76} />
+            </Row>
+          ))}
+        </UiEntity>
+      ) : null}
+      {SONGS.map((song) => {
+        const playing = testRun.songId === song.id && testRun.mode !== 'idle'
+        return (
+          <Row>
+            <Label
+              value={`${song.title} <color=#888888>${formatTime(song.end)}</color>`}
+              fontSize={TYPE.body}
+              color={playing ? COLORS.primary : COLORS.textPrimary}
+              textAlign="middle-left"
+              uiTransform={{ width: 250, height: 24 }}
+            />
+            <SmallButton value={playing ? 'Restart' : 'Play'} active={playing} onClick={() => testPlay(song.id)} width={64} />
+          </Row>
+        )
+      })}
+    </Section>
+  )
+}
