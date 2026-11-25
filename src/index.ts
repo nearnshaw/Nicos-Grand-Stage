@@ -17,14 +17,21 @@ import { setupLunaSpots } from './show/lunaSpots'
 import { setupBeast } from './show/beast'
 import { setupRain } from './show/rain'
 import { setupLiquid } from './show/liquid'
+import { setupTossa } from './show/tossa'
 import { setupTestPlayer } from './show/testPlayer'
 import { setupSea } from './sea'
+import { setupSceneWearables } from './sceneWearables'
+import { setupGuitarTest } from './guitarTest'
 
 
 export function main() {
     // uncomment the line below to initialize UI from src/ui/index.tsx
     //setupUi()
 
+    // the green PRS guitar on the local player (scene wearable)
+    setupSceneWearables()
+    // throwaway test panel: switch guitars and loop the guitar emotes
+    setupGuitarTest()
     // the stream's audio analysis, read once per frame
     setupAudio()
     // the sea around the venue: tighter waves than the Water Plane's own
@@ -51,6 +58,9 @@ export function main() {
     // 5 años después: the rain, the 70s liquid light show
     setupRain()
     setupLiquid()
+    // Tossa de Mar: the low sun and its glitter on the sea, seagulls, gentle lights, the old town
+    // across the bay, dolphins, a sailboat sailing into the sunset
+    setupTossa()
     // admin-controlled effect presets and the song timelines (panel tabs in Admin Tools)
     setupShow()
     // admin test player: plays the local backing tracks in the preview

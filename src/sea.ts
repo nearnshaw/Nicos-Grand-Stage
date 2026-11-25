@@ -1,4 +1,4 @@
-import { ColliderLayer, engine, Entity, Material, MeshCollider, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { ColliderLayer, engine, Entity, Material, MaterialTransparencyMode, MeshCollider, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { FLOOR_Y } from './venue'
@@ -17,6 +17,9 @@ import { FLOOR_Y } from './venue'
 //    one shines in the light's own color. (Tried rougher and half-metallic: the shine vanished.)
 //  - Nobody goes in the water (owner): while the sea shows, invisible walls line the pier's edges,
 //    and anyone who still ends up below the floor over the sea is put back on the nearest edge.
+//  - 'sea-day' (effect): a daytime Mediterranean blue for Tossa de Mar's afternoon, instead of the
+//    moonlit songs' dark blue. Still not metallic, so the sun's shine on it stays the sun's color.
+//    Opaque, so the glints of src/show/tossa.ts draw on top of it.
 //  - 'venue-walls' (effect): the same walls on land, so players stay on the pier and cannot walk
 //    out to the scenery around it (owner, Resistiendo: the eyes and tentacles in the dark). Anyone
 //    already out there when they come up is put back on the nearest edge.
@@ -25,6 +28,11 @@ const LAYERS = ['Water Layer 1', 'Water Layer 2', 'Water Layer 3', 'Water Layer 
 const ROUGHNESS = 0.22
 const METALLIC = 0
 const ALBEDO = { r: 0.04, g: 0.07, b: 0.11, a: 0.7 }
+const DAY_ALBEDO = { r: 0.01, g: 0.12, b: 0.24, a: 1 }
+// By day the top layer is drawn opaque: as a blended surface the whole sea sorts in front of the
+// sun's glitter (one particle system, sorted as a whole) and hid every glint over the water.
+const TOP_LAYER = 'Water Layer 1'
+let topLayerMode: MaterialTransparencyMode | undefined | null = null // the item's own, before day
 const CHECK_EVERY = 2 // seconds
 const RESCUE_EVERY = 0.5
 
@@ -52,12 +60,20 @@ const WALLS = [
 const ground: Entity[] = []
 const walls: Entity[] = []
 let seaOpen = false
+let day = false
+let surfaceDue = false
 let wallsOn = false
 let applied: boolean | null = null
 let wallsApplied: boolean | null = null
 
 export function setSea(open: boolean) {
   seaOpen = open
+}
+
+export function setSeaDay(on: boolean) {
+  if (on === day) return
+  day = on
+  surfaceDue = true
 }
 
 export function setVenueWalls(on: boolean) {
@@ -117,8 +133,13 @@ function fitSurface() {
     const pbr = m.material.pbr
     if (pbr.roughness !== ROUGHNESS) pbr.roughness = ROUGHNESS
     if (pbr.metallic !== METALLIC) pbr.metallic = METALLIC
+    const want = day ? DAY_ALBEDO : ALBEDO
     const c = pbr.albedoColor
-    if (c === undefined || c.r !== ALBEDO.r || c.g !== ALBEDO.g || c.b !== ALBEDO.b || c.a !== ALBEDO.a) pbr.albedoColor = { ...ALBEDO }
+    if (c === undefined || c.r !== want.r || c.g !== want.g || c.b !== want.b || c.a !== want.a) pbr.albedoColor = { ...want }
+    if (name !== TOP_LAYER) return
+    if (topLayerMode === null) topLayerMode = pbr.transparencyMode
+    const mode = day ? MaterialTransparencyMode.MTM_OPAQUE : topLayerMode
+    if (pbr.transparencyMode !== mode) pbr.transparencyMode = mode
   })
 }
 
@@ -148,8 +169,9 @@ export function setupSea() {
   engine.addSystem((dt: number) => {
     apply()
     sinceSurface += dt
-    if (sinceSurface >= CHECK_EVERY) {
+    if (sinceSurface >= CHECK_EVERY || surfaceDue) {
       sinceSurface = 0
+      surfaceDue = false
       fitSurface()
     }
     sinceRescue += dt

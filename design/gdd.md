@@ -423,6 +423,39 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 - **Budget:** 13 code entities, one more particle emitter (14 authored in the scene; already over the mobile soft limit of 8 before this song, `[OPEN: fold some emitters together if mobile matters]`), no lights.
 - **Not checked in the preview yet:** the scene type-checks; an Explorer window was open but not connected to the Creator Hub, so the agent didn't launch one.
 
+## Tossa de Mar — an afternoon on the Costa Brava (owner, 2026-11-25)
+
+**Owner's vision:** a sweet, romantic instrumental. The sea is present; reflections of the sun on the water; floating particles and gentle lights; mostly acoustic, with a lead guitar in the second half; maybe seagulls flying by; plus something interesting that fits the vibe (`[agent-decided]`: dolphins in the sunny interlude, the old walled town across the bay, a sailboat sailing into the sunset in the outro).
+
+| File time | Owner | Built |
+|---|---|---|
+| 0:00 | (intro) | `tossaOpen` (hazy afternoon, rosé haze, clouds breathing every 8 bars); the open sea in a daytime blue; the low sun over the sea behind stage left, its glitter on the water; golden dust in the light; across the bay, the Vila Vella on its headland |
+| 0:11.12 | Main melody starts | `tossaMelody`; seagulls circling (`gulls-few`); gentle lights around the crowd pulsing with the bass (`orbs-soft`) |
+| 0:38.55 | (owner 0:39) teaser of melody B, different parts | `tossaTeaser` (rosier); brighter glitter; warmer, more lights |
+| 1:05.97 | (owner 1:06) main melody, more instruments | `tossaFull` (richer gold, more responsive) |
+| 1:33.40 | Sunny, bright interlude | `tossaSunny` (clear blue, white clouds, the brightest sun); more gulls; two pods of dolphins leap along the pier's sides, each dolphin once a bar, one beat after the one ahead |
+| 2:00.83 | (owner 2:00) main melody, lead guitar soloing | `tossaSolo` (gold, clouds lit by the highs); the glitter's rate rides on the guitars (`glitter-solo`) |
+| 2:28.26 | Melody B, still acoustic | `tossaB` (rose-gold) |
+| 2:55.69 | (owner 2:55) the lead turns on distortion, main melody | `tossaBlaze` (saturated orange-gold, snapping); blazing glitter; the lights bigger and hotter (`orbs-blaze`); many gulls |
+| 3:23.12 | Melody B, distorted lead | `tossaBlazeB` (rose and crimson) |
+| 3:50.55 | Main melody super slow, no drums, getting slower | `tossaSlow` (a still sunset gold over 20 s); time stretches: gulls glide in slow motion, the lights barely drift and breathe slowly, slower still toward the end; slow golden dust |
+| 4:23.53 | Soothing outro, going off into the distance, nostalgic | `tossaOutro` (nostalgic sunset); a sailboat on the horizon sails into the sun's path and is gone by 5:05; the gulls fly off toward the sunset; the lights drift out over the sea toward it, rising and shrinking (40 s) |
+| 4:50.96 | (owner ~4:50) fade, over by 5:05 | `tossaFade` (dusk over 15 s); the lighthouse's lamp on the headland comes on, flashing every 6 s |
+
+- **Beat** (measured with an onset grid search): a steady **140.0 BPM** (felt as 70), beat at 4.28 s, 4/4; every section is 16 bars (27.43 s) and every owner time is within 1 s of a section start; markers sit 0.02 s before it. The slow section is free time (33 s instead of 27.4); the outro comes back on the same grid (4:23.55). The file's music starts at 4.24 s; its last sound is at 5:05.1.
+- **The sun** (`sun-low`, `src/show/tossa.ts`): its disc shows at azimuth 300° (behind stage left, where Luna Roja's sun set), sinking along the song from 15° to 7° at 3:50, 3.5° at 4:23 and 0.4° at the end.
+- **Sun glitter** (`glitter-*`): a path of golden four-point glints (`sun-glint.png`) twinkling on the water from each viewer toward the sun, placed from the camera so everyone sees their own path, as on a real sea. Its rate follows the mids and highs (the guitars), hottest in the distorted sections; colors above 1 so they outshine the silver water and bloom.
+- **The sea by day** (`sea-day`, `src/sea.ts`): a Mediterranean blue instead of the night songs' dark blue, and the top water layer drawn opaque. Found in the preview: the blended water sorts in front of the whole glitter emitter and hid every glint over the water; only glints against the sky showed. The horizon colors are a soft rosé haze because the sea mirrors them: a bright peach horizon turned the sea beige, a blue one made the afternoon cold.
+- **Gentle lights** (`orbs-*`): 24 soft glowing orbs floating around the crowd and over the water by the pier. They swell and glow with the bass using the oil-blob recipe above (bands 0–1, auto-gain, squared, 16/s up and 3/s down; size × (1 + swell·level), glow × (0.55 + 0.9·level)), on different visuals as the owner asked. The slow section follows at 4/s up and 0.8/s down.
+- **Seagulls** (`gulls-*`): 8 gull sprites (`gull-flap.png`, 8 frames of one wingbeat) circling 14–30 m up over the sea and the venue, banking into their turns, gliding in the "M" pose with bursts of wingbeats.
+- **The headland** (`tossa-coast`): `tossa-headland.png`, the walled town with round towers, a church tower and the lighthouse on the point, at azimuth 44° (right of the stage), placed from the camera like the red moon so it stays on the horizon. Checked in the preview: it reads well across the water.
+- **Dolphins** (`dolphins`): six sprites (`dolphin.png`), two pods of three along lanes at x 30 and x 98, the second setting off 4 bars after the first; each leap is 1.1 s and 2.6 m high, its nose following the arc, with a splash on exit and entry. Checked in the preview: they leap in sequence and the nose follows the arc.
+- **Sailboat and lighthouse:** `sailboat.png` (backlit silhouette with a warm rim) and a soft lamp on the lighthouse's top.
+- Textures from `tools/make-tossa-textures.py`. Colors, sizes, rates, the sun's path and every visual idea beyond the owner's list are `[agent-decided]`.
+- **Admin panel:** two new sets, "Tossa · Sky" and "Tossa".
+- **Budget:** about 45 code entities (8 gulls, 24 lights, 6 dolphins, headland, lamp, boat), three particle emitters (glitter up to 520, dust up to 300, splash up to 80: 900, inside the 1,000 budget with no other song's emitters on), no lights.
+- **Checked in the desktop preview** (2026-11-25, test player): the afternoon sky and sun, the headland, gulls, the gentle lights and the dolphins all show; the glitter showed only against the sky before the fix above. **Not checked:** the opaque-top-layer fix (the preview connection dropped), the solo onward, the slow section, the outro's sailboat and drift-away, the lighthouse.
+
 ## Sky ↔ FFT mapping (experiment)
 
 Status: first build running (`src/skyReactive.ts`). The sky is pinned at 21:00 so the colors and spotlights read.
@@ -464,7 +497,7 @@ Mapping values (palette, gains, smoothing) are proposed `[agent-decided]` and ar
 ## Open questions
 
 - `[OPEN: is the show audio the Stage Screen stream?]`
-- `[OPEN: owner supplies timelines for the other 11 songs]` (Chan Chan's, Eucalidian Membrane's, Pause for a Little While's, Demasiado's, Luna Roja's, How Deep Is Your Love's, Resistiendo's and 5 años después's are in)
+- `[OPEN: owner supplies timelines for the other 11 songs]` (Chan Chan's, Eucalidian Membrane's, Pause for a Little While's, Demasiado's, Luna Roja's, How Deep Is Your Love's, Resistiendo's, 5 años después's and Tossa de Mar's are in)
 - `[OPEN: confirm "high valence sounds" = sharp high-frequency hits for the lightning]`
 - The surroundings beyond the scene edge, now that the landscape is hidden: TBD: not discussed yet. (placeholders in `src/show/songs.ts`)
 - What the placeholder effects (particles, spotlight pulse, screen glow pulse) should look like: TBD: not discussed yet. (Pause for a Little While's red snow and spotlight dance are separate, real effects.)

@@ -25,3 +25,5 @@ cursorignore
 # Reference backing tracks, streamed live, never uploaded
 songs
 tools
+# Wearable builds (uploaded through the Builder, not part of the scene)
+/wearables

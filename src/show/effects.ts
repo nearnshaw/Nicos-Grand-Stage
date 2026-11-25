@@ -5,13 +5,14 @@ import { setEmbers } from './embers'
 import { setLeaves } from './leaves'
 import { setPlanet } from './planet'
 import { setMoon, setMoonLight, setSeaLights } from './luna'
-import { setSea, setVenueWalls } from '../sea'
+import { setSea, setSeaDay, setVenueWalls } from '../sea'
 import { setLunaSpots } from './lunaSpots'
 import { setBeastEye, setFillLights, setLurkers, setPendulum, setTentacles, setVeins, TentacleMode } from './beast'
 import { RockMode, setRockMode, setShake } from './rock'
 import { RainMode, setRain } from './rain'
 import { LiquidMode, setLiquid } from './liquid'
 import { setSongSpots, setSpotsDance, SongSpotStyle } from './spots'
+import { DustMode, GlitterMode, GullMode, OrbMode, setDolphins, setGlitter, setGulls, setOrbs, setSunDust, setTossaCoast, setTossaSun } from './tossa'
 import {
   MoodName,
   setClimax,
@@ -169,7 +170,40 @@ export const EFFECTS: Effect[] = [
   { id: 'spots-groove', label: 'Spots · 70s sway', set: 'Años', group: 'song-spots' },
   { id: 'spots-funk', label: 'Spots · funk (crossing)', set: 'Años', group: 'song-spots' },
   { id: 'spots-clash', label: 'Spots · clash', set: 'Años', group: 'song-spots' },
-  { id: 'spots-sweep', label: 'Spots · slow sweep into the rain', set: 'Años', group: 'song-spots' }
+  { id: 'spots-sweep', label: 'Spots · slow sweep into the rain', set: 'Años', group: 'song-spots' },
+  { id: 'sky-tossa-open', label: 'Sky · Soft afternoon', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-melody', label: 'Sky · Main melody', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-teaser', label: 'Sky · Melody B teaser (rosy)', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-full', label: 'Sky · Main melody, fuller', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-sunny', label: 'Sky · Sunny interlude', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-solo', label: 'Sky · Lead solo (gold)', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-b', label: 'Sky · Melody B (rose-gold)', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-blaze', label: 'Sky · Distorted lead (orange)', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-blaze-b', label: 'Sky · Melody B distorted (crimson)', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-slow', label: 'Sky · Slow, still sunset (20 s)', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-outro', label: 'Sky · Outro, nostalgic sunset', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sky-tossa-fade', label: 'Sky · Dusk (15 s)', set: 'Tossa · Sky', group: 'sky' },
+  { id: 'sea-day', label: 'Sea · daytime blue', set: 'Tossa' },
+  { id: 'sun-low', label: 'Low sun over the sea, sinking', set: 'Tossa' },
+  { id: 'tossa-coast', label: 'The old town on the headland', set: 'Tossa' },
+  { id: 'lighthouse', label: 'Lighthouse lamp', set: 'Tossa' },
+  { id: 'glitter-soft', label: 'Sun glitter · soft', set: 'Tossa', group: 'glitter' },
+  { id: 'glitter-shine', label: 'Sun glitter · shining', set: 'Tossa', group: 'glitter' },
+  { id: 'glitter-solo', label: 'Sun glitter · follows the lead', set: 'Tossa', group: 'glitter' },
+  { id: 'glitter-blaze', label: 'Sun glitter · blazing', set: 'Tossa', group: 'glitter' },
+  { id: 'gulls-few', label: 'Seagulls · a few', set: 'Tossa', group: 'gulls' },
+  { id: 'gulls-many', label: 'Seagulls · many', set: 'Tossa', group: 'gulls' },
+  { id: 'gulls-slow', label: 'Seagulls · slow motion', set: 'Tossa', group: 'gulls' },
+  { id: 'gulls-away', label: 'Seagulls · fly off to the sunset', set: 'Tossa', group: 'gulls' },
+  { id: 'orbs-soft', label: 'Gentle lights · soft', set: 'Tossa', group: 'orbs' },
+  { id: 'orbs-warm', label: 'Gentle lights · warm', set: 'Tossa', group: 'orbs' },
+  { id: 'orbs-blaze', label: 'Gentle lights · blazing', set: 'Tossa', group: 'orbs' },
+  { id: 'orbs-slow', label: 'Gentle lights · slow', set: 'Tossa', group: 'orbs' },
+  { id: 'orbs-away', label: 'Gentle lights · drift away (40 s)', set: 'Tossa', group: 'orbs' },
+  { id: 'sun-dust', label: 'Golden dust floating', set: 'Tossa', group: 'dust' },
+  { id: 'sun-dust-slow', label: 'Golden dust, slow', set: 'Tossa', group: 'dust' },
+  { id: 'dolphins', label: 'Dolphins leaping', set: 'Tossa' },
+  { id: 'sailboat', label: 'Sailboat sails into the sunset', set: 'Tossa' }
 ]
 
 export const EFFECT_SETS: string[] = EFFECTS.map((e) => e.set).filter((s, i, all) => all.indexOf(s) === i)
@@ -237,7 +271,19 @@ const SKY_BY_EFFECT: Record<string, SkyPresetName> = {
   'sky-anos-jazz': 'anosJazz',
   'sky-anos-clash': 'anosClash',
   'sky-anos-return': 'anosReturn',
-  'sky-anos-dawn': 'anosDawn'
+  'sky-anos-dawn': 'anosDawn',
+  'sky-tossa-open': 'tossaOpen',
+  'sky-tossa-melody': 'tossaMelody',
+  'sky-tossa-teaser': 'tossaTeaser',
+  'sky-tossa-full': 'tossaFull',
+  'sky-tossa-sunny': 'tossaSunny',
+  'sky-tossa-solo': 'tossaSolo',
+  'sky-tossa-b': 'tossaB',
+  'sky-tossa-blaze': 'tossaBlaze',
+  'sky-tossa-blaze-b': 'tossaBlazeB',
+  'sky-tossa-slow': 'tossaSlow',
+  'sky-tossa-outro': 'tossaOutro',
+  'sky-tossa-fade': 'tossaFade'
 }
 
 const ROCK_BY_EFFECT: Record<string, RockMode> = {
@@ -277,6 +323,33 @@ const SONG_SPOTS_BY_EFFECT: Record<string, SongSpotStyle> = {
   'spots-funk': 'funk',
   'spots-clash': 'clash',
   'spots-sweep': 'sweep'
+}
+
+const GLITTER_BY_EFFECT: Record<string, GlitterMode> = {
+  'glitter-soft': 'soft',
+  'glitter-shine': 'shine',
+  'glitter-solo': 'solo',
+  'glitter-blaze': 'blaze'
+}
+
+const GULLS_BY_EFFECT: Record<string, GullMode> = {
+  'gulls-few': 'few',
+  'gulls-many': 'many',
+  'gulls-slow': 'slow',
+  'gulls-away': 'away'
+}
+
+const ORBS_BY_EFFECT: Record<string, OrbMode> = {
+  'orbs-soft': 'soft',
+  'orbs-warm': 'warm',
+  'orbs-blaze': 'blaze',
+  'orbs-slow': 'slow',
+  'orbs-away': 'away'
+}
+
+const DUST_BY_EFFECT: Record<string, DustMode> = {
+  'sun-dust': 'float',
+  'sun-dust-slow': 'slow'
 }
 
 // The Membrane visuals take their colors from the sky they are under; any other sky gets 'calm'.
@@ -353,5 +426,17 @@ export function applyEffects(active: readonly string[]) {
   setLiquid(liquid === undefined ? null : LIQUID_BY_EFFECT[liquid])
   const songSpots = active.find((id) => SONG_SPOTS_BY_EFFECT[id] !== undefined)
   setSongSpots(songSpots === undefined ? null : SONG_SPOTS_BY_EFFECT[songSpots])
+  setSeaDay(active.includes('sea-day'))
+  setTossaSun(active.includes('sun-low'))
+  setTossaCoast(active.includes('tossa-coast'), active.includes('lighthouse'), active.includes('sailboat'))
+  const glitter = active.find((id) => GLITTER_BY_EFFECT[id] !== undefined)
+  setGlitter(glitter === undefined ? null : GLITTER_BY_EFFECT[glitter])
+  const gulls = active.find((id) => GULLS_BY_EFFECT[id] !== undefined)
+  setGulls(gulls === undefined ? null : GULLS_BY_EFFECT[gulls])
+  const orbs = active.find((id) => ORBS_BY_EFFECT[id] !== undefined)
+  setOrbs(orbs === undefined ? null : ORBS_BY_EFFECT[orbs])
+  const dust = active.find((id) => DUST_BY_EFFECT[id] !== undefined)
+  setSunDust(dust === undefined ? null : DUST_BY_EFFECT[dust])
+  setDolphins(active.includes('dolphins'))
   // Placeholder effects: wire their behaviour here when they exist.
 }

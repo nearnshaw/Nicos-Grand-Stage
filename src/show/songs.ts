@@ -277,11 +277,43 @@ const ANOS_DESPUES: SongMarker[] = [
 ]
 const ANOS_DESPUES_BEAT = { bpm: 90, first: 0.035 }
 
+// Tossa de Mar: a sweet, romantic afternoon on the Costa Brava, all acoustic but the lead guitar in
+// the second half. The open sea under a low sun that sinks through the song, the sun's glitter on
+// the water, seagulls, gentle lights pulsing with the bass, golden dust in the light, and across the
+// bay the old walled town on its headland. The main melody at 0:11; a teaser of melody B at 0:39;
+// fuller at 1:06; the sunny interlude at 1:33 brings dolphins leaping along the pier; the lead solos
+// at 2:00 (the glitter follows it); melody B at 2:28; distorted lead at 2:55 and 3:23 (everything
+// burns hotter); at 3:50 the melody slows with no drums and time stretches (slow-motion gulls, the
+// lights barely drifting, slower still toward the end); the outro at 4:23 sends it all off into the
+// distance (a sailboat sails into the sun's path, the gulls and lights drift away to the sunset);
+// at 4:50 the fade brings dusk and the lighthouse's lamp. Last sound 5:05.
+// Measured from the file (onset grid search): a steady 140.0 BPM (felt as 70) with a beat at 4.28 s,
+// 4/4, so bars start at 4.28 + 1.714 n s and every section is 16 bars (27.43 s). Every owner time
+// is a section start: 0:11.14, 0:38.57, 1:05.99, 1:33.42, 2:00.85, 2:28.28, 2:55.71, 3:23.14, 3:50.57;
+// markers sit 0.02 s before. The slow section is free time (33 s instead of 27.4); the outro comes
+// back on the same grid at 4:23.55. 4:50 (owner "around 4:50") is bar 16 of the outro, 4:50.98.
+const TOSSA_BASE = ['sea', 'sea-day', 'sun-low', 'tossa-coast']
+const TOSSA_DE_MAR: SongMarker[] = [
+  { at: 0, label: 'The sea in the afternoon sun', effects: ['sky-tossa-open', ...TOSSA_BASE, 'glitter-soft', 'sun-dust'] },
+  { at: m(0, 11.12), label: 'Main melody: seagulls, gentle lights', effects: ['sky-tossa-melody', ...TOSSA_BASE, 'glitter-soft', 'sun-dust', 'gulls-few', 'orbs-soft'] },
+  { at: m(0, 38.55), label: 'Melody B teaser', effects: ['sky-tossa-teaser', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-few', 'orbs-warm'] },
+  { at: m(1, 5.97), label: 'Main melody, more instruments', effects: ['sky-tossa-full', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-few', 'orbs-warm'] },
+  { at: m(1, 33.4), label: 'Sunny interlude: dolphins', effects: ['sky-tossa-sunny', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-many', 'orbs-soft', 'dolphins'] },
+  { at: m(2, 0.83), label: 'Lead guitar solo: the water sparkles with it', effects: ['sky-tossa-solo', ...TOSSA_BASE, 'glitter-solo', 'sun-dust', 'gulls-few', 'orbs-warm'] },
+  { at: m(2, 28.26), label: 'Melody B, acoustic', effects: ['sky-tossa-b', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-few', 'orbs-warm'] },
+  { at: m(2, 55.69), label: 'Distorted lead over the main melody', effects: ['sky-tossa-blaze', ...TOSSA_BASE, 'glitter-blaze', 'sun-dust', 'gulls-many', 'orbs-blaze'] },
+  { at: m(3, 23.12), label: 'Melody B, distorted lead', effects: ['sky-tossa-blaze-b', ...TOSSA_BASE, 'glitter-blaze', 'sun-dust', 'gulls-many', 'orbs-blaze'] },
+  { at: m(3, 50.55), label: 'Super slow, no drums: time stretches', effects: ['sky-tossa-slow', ...TOSSA_BASE, 'glitter-soft', 'sun-dust-slow', 'gulls-slow', 'orbs-slow'] },
+  { at: m(4, 23.53), label: 'Outro: off into the distance', effects: ['sky-tossa-outro', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-away', 'orbs-away', 'sailboat'] },
+  { at: m(4, 50.96), label: 'Fading: dusk, the lighthouse', effects: ['sky-tossa-fade', ...TOSSA_BASE, 'lighthouse', 'glitter-soft', 'orbs-away', 'sailboat'] }
+]
+const TOSSA_DE_MAR_BEAT = { bpm: 140, first: 4.28 }
+
 // Order: the numbered files first, then alphabetical. TBD: the real running order.
 export const SONGS: Song[] = [
   song('demasiado', 'Demasiado', '1 - Demasiado-backing-track-remake.mp3', DEMASIADO, DEMASIADO_BEAT),
   song('5-anos-despues', '5 años después', '3 - 5 años despues - backing.wav', ANOS_DESPUES, ANOS_DESPUES_BEAT),
-  song('tossa-de-mar', 'Tossa de Mar', '5 -Tossa de Mar.wav', OPENING),
+  song('tossa-de-mar', 'Tossa de Mar', '5 -Tossa de Mar.wav', TOSSA_DE_MAR, TOSSA_DE_MAR_BEAT),
   song('base-impro', 'Base impro', 'base-impro.mp3', OPENING),
   song('bossa-super-nova-2', 'Bossa Super Nova 2', 'bossa-super-nova-2-BACKING.mp3', OPENING),
   song('chan-chan', 'Chan Chan', 'ChanChanRemake ( c arreglos)-1.mp3', CHAN_CHAN, CHAN_CHAN_BEAT),

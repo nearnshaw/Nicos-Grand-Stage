@@ -127,7 +127,7 @@ const MOON_DIR = { x: Math.sin(rad(MOON_AZ)), z: Math.cos(rad(MOON_AZ)) }
 
 // Song time at which `id` came on: the first marker of the latest unbroken run of markers that
 // include it. null when no song is playing (the effect was toggled by hand).
-function songSince(id: string): number | null {
+export function songSince(id: string): number | null {
   const song = songRun.song
   if (songRun.phase !== 'playing' || song === null) return null
   let start: number | null = null
