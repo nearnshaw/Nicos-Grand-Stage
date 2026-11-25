@@ -2,6 +2,7 @@ import { engine, Entity, Material, MeshRenderer, Transform, VisibilityComponent 
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
 import { flashSky } from '../skyReactive'
+import { FLOOR_Y } from '../venue'
 
 // Visual-only weather for Chan Chan (no sound: the music is the only audio).
 //  'lightning'        big jagged bolts in the distance, triggered only by hard accents: an overall
@@ -68,8 +69,8 @@ function shape(bolt: Bolt) {
   const behind = Math.random() < 0.6
   const x = behind ? rand(16, 112) : Math.random() < 0.5 ? rand(4, 28) : rand(100, 124)
   const z = behind ? rand(95, 125) : rand(60, 122)
-  const top = Vector3.create(x, rand(75, 95), z)
-  const bottom = rand(0, 12)
+  const top = Vector3.create(x, FLOOR_Y + rand(75, 95), z)
+  const bottom = FLOOR_Y + rand(0, 12)
   const pts: Vector3[] = [top]
   for (let i = 1; i <= SEGMENTS; i++) {
     const p = pts[i - 1]

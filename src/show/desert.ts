@@ -12,6 +12,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
+import { FLOOR_Y } from '../venue'
 import { getSongBeat } from './show'
 
 // Chan Chan's desert road. Everything here is created once at scene start, hidden, and shown by the
@@ -89,7 +90,7 @@ const WALL_HEIGHT = 20
 const ROAD_CENTER_X = (ROAD_X0 + ROAD_X1) / 2
 const STAGE_FRONT_Z = 79 // the stage platform runs z 80-86 across the full road width
 const STAGE_BACK_Z = 87
-const STAGE_LOOK_AT = Vector3.create(ROAD_CENTER_X, 6, 86)
+const STAGE_LOOK_AT = Vector3.create(ROAD_CENTER_X, FLOOR_Y + 6, 86)
 const KEEP_CHECK = 0.5 // seconds between position checks
 
 let desertOn = false
@@ -125,7 +126,7 @@ function sideX(side: -1 | 1): number {
 function flatPlane(x0: number, x1: number, texture: string, tileX: number, tileZ: number, y: number, road = false): Entity {
   const e = engine.addEntity()
   Transform.create(e, {
-    position: Vector3.create((x0 + x1) / 2, y, SIZE / 2),
+    position: Vector3.create((x0 + x1) / 2, FLOOR_Y + y, SIZE / 2),
     rotation: Quaternion.fromEulerDegrees(90, 0, 0),
     scale: Vector3.create(x1 - x0, SIZE, 1)
   })
@@ -188,7 +189,7 @@ function writeMover(m: Mover) {
   const far = m.pole ? Math.max(0, Math.min(1, (Z_MAX - m.z) / FADE)) : 1
   const k = m.waiting ? 0 : Math.min(near, far) * (m.born >= 0 ? popScale(clock - m.born) : 1)
   Transform.createOrReplace(m.entity, {
-    position: Vector3.create(m.x, 0, m.z),
+    position: Vector3.create(m.x, FLOOR_Y, m.z),
     rotation: Quaternion.fromEulerDegrees(0, m.rotY, 0),
     scale: Vector3.scale(m.scale, k)
   })
@@ -230,7 +231,7 @@ const TUMBLEWEEDS = 12
 function resetDebris(d: Debris, anywhere: boolean) {
   d.x = anywhere ? rand(0, SIZE) : rand(-6, 0)
   d.z = rand(Z_MIN, Z_MAX)
-  d.y = d.roll ? d.size.y / 2 : rand(1, 14)
+  d.y = FLOOR_Y + (d.roll ? d.size.y / 2 : rand(1, 14))
   d.vx = d.roll ? rand(8, 13) : rand(12, 22)
   d.phase = rand(0, Math.PI * 2)
 }
@@ -271,7 +272,7 @@ function keepPlayerOnRoad() {
   // Middle of the road at the same distance along it; beside the stage, step in front of it.
   let z = Math.max(Z_MIN, Math.min(Z_MAX, pos.z))
   if (z > STAGE_FRONT_Z && z < STAGE_BACK_Z) z = STAGE_FRONT_Z - 2
-  void movePlayerTo({ newRelativePosition: Vector3.create(ROAD_CENTER_X, 0.2, z), cameraTarget: STAGE_LOOK_AT })
+  void movePlayerTo({ newRelativePosition: Vector3.create(ROAD_CENTER_X, FLOOR_Y + 0.2, z), cameraTarget: STAGE_LOOK_AT })
 }
 
 function setWalls(on: boolean) {
@@ -390,7 +391,7 @@ export function setupDesert() {
   // Invisible walls along both road edges; their colliders exist only while the desert is on.
   for (const x of [ROAD_X0 - 0.25, ROAD_X1 + 0.25]) {
     const w = engine.addEntity()
-    Transform.create(w, { position: Vector3.create(x, WALL_HEIGHT / 2, SIZE / 2), scale: Vector3.create(0.5, WALL_HEIGHT, SIZE) })
+    Transform.create(w, { position: Vector3.create(x, FLOOR_Y + WALL_HEIGHT / 2, SIZE / 2), scale: Vector3.create(0.5, WALL_HEIGHT, SIZE) })
     walls.push(w)
   }
   createMovers()

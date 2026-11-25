@@ -1,6 +1,6 @@
 # Stage — live guitar show venue 🎸
 
-_Working design document. Last updated 2026-11-23._
+_Working design document. Last updated 2026-11-25._
 
 Markers: `[OPEN: …]` reached but not answered · `TBD:` nobody knows yet · `[agent-decided]` chosen by the assistant, waiting for the owner's yes.
 
@@ -13,7 +13,8 @@ A Decentraland concert venue where the owner performs live: **pre-recorded backi
 - **Capacity (owner):** the stage should fit 40 people easily, with room for more.
   - Read as the venue/audience area, not performers on the stage itself, since the performer is one guitarist. `[agent-decided]` — confirm.
 - **Scene size (owner):** larger than the original single parcel, with empty padding around the stage to give the effects room.
-  - Parcel layout: first 4×4 (owner, 2026-11-23), then **8×8 parcels, 128 × 128 m** (owner, 2026-11-23; parcels 0,0 → 7,7).
+  - Parcel layout: first 4×4 (owner, 2026-11-23), then 8×8, then **12×12 parcels, 192 × 192 m** (owner, 2026-11-23, for Luna Roja's sea; parcels −2,0 → 9,11, base 0,0, so x runs −32..160 and z 0..192).
+  - **Raised venue over the sea** (owner, 2026-11-23): the venue floor is 2 m up (`src/venue.ts` → `FLOOR_Y`) on a T-shaped pier: the audience pier (Venue Ground, x 40–88, z 10–80, with Venue Ramp from the south edge at z 0–10) and the terrace behind the stage (Venue Terrace, x 28–100, z 80–96). The Sea Water Plane covers the whole scene at y ≈ 0.4. The Stage group is lifted 2 m and every show module adds `FLOOR_Y` to its heights.
   - The stage sits at the center back: platform x 52–76, front edge at z = 80, screen at z ≈ 85.
   - That leaves ~42 m behind the stage and ~52 m on each side. The audience area runs from about z = 45 to z = 79.
   - Spawn is at x 60–68, z 52–58, facing the stage.
@@ -38,6 +39,20 @@ A Decentraland concert venue where the owner performs live: **pre-recorded backi
 - The sky override (`Skybox`, `Sun`, `EnvironmentFog`) is **desktop-only** as well; mobile and Bevy players see the normal sky.
 - **Ambient light comes from the sky colors.** There is no separate ambient-light field. The sky's zenith color sets the sky ambient, the horizon color sets the equator ambient, and the nadir color (the sky below the horizon, mostly hidden by terrain) sets the ground ambient. So "sky color" and "ambient color" can't be fully independent. The experiment below uses nadir as the main ambient control because it's barely visible as sky.
 - Rapid flashing must stay at or below 3 flashes per second (photosensitivity). Strobe-like effects need an off/tone-down switch.
+
+### Proven recipe: the bass pulse of the oil blobs (owner, 2026-11-25)
+
+**Owner:** the way 5 años después's oil blobs pulse with the music is perfect: "the frequencies they respond to and the timing is spotless". Reuse this response in other songs, but on **different visuals**: do not repeat the blobs. Source: `src/show/liquid.ts`, `update()` and `paint()`.
+
+- **Input:** the bass only, `bands[0] + bands[1]` (sub-bass and bass, about 20–110 Hz: the kick and the bass guitar).
+- **Auto-gain:** divided by its own decaying peak, `peak = max(raw, 0.01, peak × (1 − 0.15·dt))`, so quiet and loud passages both use the full range.
+- **Shaping:** `target = min(1, raw / peak)²`. Squaring keeps the in-between level low, so only real hits stand out.
+- **Timing:** follow the target at **16/s rising** and **3/s falling** (`level += (target − level) × min(1, rate·dt)`). The pulse lands with the note and dies away over about a third of a second.
+- **What it drives in the blobs:**
+  - Size: `× (1 + swell·level)`, written every frame. `swell` is 0.2 in the groove, 0.3 heavier, 0.45 for the lone blob in the bass break.
+  - Glow: `glow × (0.55 + 0.9·level)`, painted 10 times a second. It never drops below 55 %.
+- **Beat-locked layer** (heavier sections): a squash on beats 2 and 4 from the song's beat clock, `exp(−5 × fraction of the beat)`, 0.1–0.12 deep. It sits on top of the bass swell, not in place of it.
+- **Without analysis** (mobile, Bevy, silence) the level stays 0: everything rests at its base size and 55 % glow.
 
 ## Songs, set list and timeline
 
@@ -238,6 +253,176 @@ Built in `src/show/spots.ts`, `src/show/embers.ts`, the new sky presets in `src/
 - Both textures come from `tools/make-pause-textures.py`.
 - The sky now takes the shorter way round when the time of day changes (21:00 → 18:30 used to sweep through almost a full day).
 
+## Demasiado — heavy epic rock (owner, 2026-11-23)
+
+**Owner's vision:** heavy, energetic rock in mixolydian, epic at times, a huge sound. Spotlights and flares (textured particle effects) from the sides of the stage, on the beat, accenting the biggest moments. Camera shake on the 4/4 beat and something huge thumping into the ground on the beat.
+
+**Tempo** (measured from the file with an onset grid search): a steady **140.0 BPM** throughout, downbeat at 0.07 s (the count-in clicks), so beat n is at 0.07 + n × 0.4286 s. librosa's own beat tracker reported 143.55 BPM here, which is one of its fixed tempo bins, not the song's tempo. (Pause for a Little While's 143.55 BPM came from the same tracker. TBD: re-measure it the same way.)
+
+| File time | Owner | Built as |
+|---|---|---|
+| 0:00 | Starts soft, leaves falling softly | `autumn` sky (amber dusk), falling leaves |
+| 0:13.8 | Strong build-up | `rise` sky climbing to a gold glare; monoliths rise out of the ground and tremble; flames sputter faster and faster; spotlights converge and climb skyward |
+| 0:17.2 | Huge guitar riff; camera shake on the beat; something huge thumping the ground on the beat | `anthem` sky (dark over fire); monoliths slam once a bar, from 7.7 m (round 2); flames on the 1 of each bar; spots snap to a new pose every bar; a softer view bump with each slam |
+| 0:44.6 | Big build-up | as 0:13.8 |
+| 0:48.1 | More energetic, double time | `anthemHot` sky; monoliths slam every beat (owner: fine as is); flames on beats 1 and 3; spots change pose every 2 beats |
+| 1:15.5 | More epic, more energetic | Round 2 (owner: hide the pillars, something slow and awe-inspiring): the monoliths sink into the ground and a ringed gas giant rises slowly out of it behind the stage. `epic` sky (royal blue over blazing gold) swells slowly; spotlights sweep slowly up into the sky; one tall pair of flames every 2 bars |
+| 1:44.2 (owner 1:43) | Soft again, falling leaves | as 0:00; the planet sets back into the ground over 12 s |
+| 2:06.1 | Build-up | as 0:13.8 |
+| 2:10.4 | The massive riff returns | as 0:17.2 |
+| 2:36.1 | Build-up | as 0:13.8 |
+| 2:37.8 | Riff B: a succession of 4 big build-ups | `crimson` sky; monoliths slam once a bar (round 2). Each 4-bar cycle: beams converge and climb, flames sputter up, then a crash (all flames, slam, sky flash, view bump) on beats 8 + 16n: 2:41, 2:48, 2:55, 3:01.8 (measured) |
+| 3:01.8 | Intense solo | `solo` sky (electric violet/cyan); slams every 2 beats; flames also answer sharp high-band accents in the guitar |
+| 3:29.2 (owner 3:28) | Riff B, even bigger | riff B plus "even bigger": slams every 2 beats, flames every 2 bars, everything stronger; crashes at 3:29, 3:36, 3:43, 3:50, 3:56.6 |
+| 3:57.1 | Riff B ends, softer drums, near silence | `hush` sky (dark, ember horizon); monoliths rest on the ground; spots fade out |
+| 4:10.4 | Final, biggest build-up | as 0:13.8 plus "even bigger" |
+| 4:13.8 | Ends in a super satisfying note | `blaze` sky (white-gold), the biggest hit of the show, spots straight up, flames held through the note |
+| 4:15.5 | (after the note) | `afterglow`: cools back to the dusk over 10 s; everything else off `[agent-decided]` |
+
+Markers sit on the beat where each change is heard, 0.02 s early. Owner's times are kept except 1:43 → 1:44.2 (where the riff actually stops) and 3:28 → 3:29.2 (the jump in the file, which is also the first crash of the bigger riff B).
+
+Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/spots.ts`, new sky presets in `src/skyReactive.ts` and `DEMASIADO` in `src/show/songs.ts`. Everything below is `[agent-decided]` unless stated above:
+- **The huge thing thumping the ground:** two basalt monoliths (6 × 20 × 6 m) at x 34 and x 94, flanking the stage. They rise out of the ground over 3 s when the stage show starts, then fall 3.5 m to land exactly on the beat. Each landing flares a molten band at their foot, kicks up a dust burst and sends a glowing shockwave ring across the ground. In builds they hang at 7 m, trembling harder, and drop to land on the first beat of the next section.
+- **The planet** (`src/show/planet.ts`): an 18 m-radius banded gas giant (`assets/Images/planet-bands.png`) with a 34 m ring (`planet-ring.png`), centred 45 m up behind the screen (x 64, z 108). It rises from below the ground over 26 s, slowing as it nears the top, and turns once every 90 s. Its axis points mostly at the audience, 28° below level, so from the crowd the ring reads as a narrow tilted ellipse and stays inside the scene (z 92–124, 15–75 m up). The ring glows a little brighter with the music, smoothed over seconds.
+- **Flares:** two flame jets just outside the speakers (x 47.5 and 80.5), additive particles with an animated flame sprite sheet (`assets/Images/flare-flame.png`). Shot length, height and density scale with the hit.
+- **Camera shake** (effect `shake`, can be turned off in the panel): Decentraland has no camera-shake API, and a scene camera would take the view away from the player. So each beat gives the local player a small upward impulse (`Physics.applyImpulseToPlayer`), and the view jolts with the slam. It is skipped while a player is mid-jump or off the ground. TBD: tune the strength (`BUMP = 5`) in-world.
+- **Spotlights:** the same 7 heads as the Pause dance (5 lights), in a warm rock palette (white, amber, gold, deep orange). Poses are symmetric (V, crossing, all left, all right, wide up, down the middle) and snap on the bar. In builds and riff B, every beam converges on one point that climbs from the crowd to high above the stage. The beams widen and the lights brighten on every hit.
+- **Leaves:** one emitter of up to 260 flat, tumbling leaves (`assets/Images/leaf.png`), tinted straw yellow to rust.
+- Textures come from `tools/make-demasiado-textures.py` (leaf, flame sheet, shockwave ring).
+- **Budgets:** 8 particle emitters in the scene now (the mobile soft limit is 8). Demasiado's live particles peak at about 480 (flames 300, dust 180); leaves (260) only fall in the soft parts. Lights stay at 5.
+- **Admin panel:** two new sets, "Dem · Sky" and "Dem · Stage". The stage modes form one exclusive group; "Even bigger" and "Camera bump" are separate toggles. The set buttons now wrap onto two rows.
+
+**Round 2** (owner, 2026-11-23):
+- The bump was too much on the main riff. It now comes only with the riff's slams (once a bar), at 70 % strength.
+- Monolith slams on the main riff are a quarter as often (once a bar), and riff B's are half as often (once a bar; every 2 beats when bigger). Double time is unchanged. Slower slams fall from higher (3.5 / 5.6 / 7.7 m for every 1 / 2 / 4 beats).
+- Flames are about half as often everywhere, including the build-up sputters and the solo's guitar accents (at least 0.8 s apart).
+- The epic section hides the monoliths and raises the planet instead (see the table).
+
+**Round 3** (owner, 2026-11-23):
+- The slams felt on the wrong beat in the second riff (2:10), and the final build-up felt one beat late at both ends.
+  - Checked in the file first: no skipped beat. Round 2 of the riff lines up with round 1 bar for bar, and the final build and note land on beats 584 and 592.
+  - Cause (agent's read, not yet confirmed in-world): the song clocks (test player and live timeline) added up frame times. A stalled frame (e.g. textures loading at a section change) drops time from that sum while the music keeps playing. So the visuals fell further behind: about half a beat by 2:10 (slams between beats), about a beat by 4:10.
+  - Fix: both clocks now follow real time from the moment the song started. The test player logs how far the old clock would have drifted every 30 s (`[test player] … lag real time by … s`), so the next test run shows whether this was the cause.
+- The solo's spotlights move at 40 % of their previous speed; colours unchanged.
+
+**Not checked in the preview yet:** the scene type-checks, but the Explorer wasn't reachable (it was likely at the sign-in screen).
+
+## Luna Roja — red moon over the sea (owner, 2026-11-23)
+
+**Owner's vision:** a romantic song with upbeat parts, a bit Santana. The key image: a red moon rising on the horizon over the sea, with the audience seeing its reflection on the water.
+
+| Time | Owner | Built |
+|---|---|---|
+| 0:00 | Soft, cozy: falling leaves, sunset | `lunaSunset` sky (rose/peach horizon, breathing clouds), falling leaves; the sun sits low behind stage left and sinks until 2:14 |
+| 0:24.06 | Main guitar (live); the red moon barely shows over the horizon, rising very slowly | the moon starts rising; `lunaMoonrise` sky falls into night over 68 s |
+| 1:32.06 | Fully over the horizon | the moon is clear of the water; leaves stop |
+| 1:48.86 | Break, soft interlude | `lunaInterlude` sky (violet night, rose clouds breathing every 2 bars); warm lights drift up from the sea |
+| 2:14.46 | Upbeat, prominent bass, distortion; sky and clouds respond with soft easing down; accent loud drum hits | `lunaGroove` sky (attack 7, release 0.45); loud bass hits flare the moon's halo and burst the glints on the water |
+| 4:22.46 | Super hard riff, intense version of the interlude: lights, fire, more | `lunaBlaze` sky (the interlude layout burning crimson/gold); the sea lights become a fire-spark storm; flames on the riff's kicks and rock spots (`rock-luna`); the moon blazes and flares on every kick |
+| 5:01.26 | Silence, slow build back | `lunaHush` sky; everything calms, the moon stays |
+| 5:13.66 | Soft drum; keeps escalating softly | `lunaSwell` sky builds over 66 s; lights from the sea return; soft flares on drum hits |
+| 6:20.06 | Fading out, over by ~7:00 | `lunaFade` sky over 40 s; the moon sets back into the sea over 40 s |
+
+- **Beat:** a steady 150.0 BPM with a beat at 0.083 s; 8-beat bars (kicks on beats 1 and 6; the riff adds beat 4). Markers 0.02 s before the beat where the change is heard.
+- **The sea** (`src/sea.ts`): the Sea Water Plane over the whole scene, shown only while `sea` is on (Luna Roja). Otherwise solid ground at floor height covers everything around the pier, so other songs have land. Waves at the Water Plane's own scale (~13.5 m per repeat, more of them on a bigger sea), glossy (roughness 0.22), not metallic, dark blue, so the moonlight's shine stays red. While the sea shows, invisible walls line the pier and anyone below the floor over the water is moved back onto it.
+- **The pier:** Venue Ground + Venue Ramp + Venue Terrace, one strip x 40–88, z 0–96 (the terrace trimmed to the pier's width so it doesn't hide the reflection).
+- **Moonlight** (`moon-light`): the sun's disc is hidden and its light comes from the moon's direction, low, tinted moon-red and twice the sky look's strength, so the water's own shine draws the moon's path on the sea. Loud flares briefly brighten it.
+- **The moon:** a camera-facing disc (`assets/Images/moon-disc.png`, with a halo) at azimuth 50°, 3° in radius, cut off at eye level so it rises from beyond the sea. It's placed every frame relative to the camera, as far out as the scene allows (up to 170 m), and scaled with the distance, so it never moves or changes size as you walk. It clears the horizon 68 s after 0:24, then climbs slowly; it sets from 6:20. When another song's look takes over it disappears at once.
+- **Snare flares** (`moon-pulse`): on the snare's measured places in the 8-beat bar (beats 3 and 7; the riff adds 4½ and 8), sized by the live snare band.
+- **Night falls in the upbeat:** `lunaGroove` at 2:14.5 darkens over the section's first 4 bars (12.8 s) to deep night (21:00) with the stars fading in. The earlier sections stay at late dusk.
+- **Yellow spots** (`luna-spots`, `src/show/lunaSpots.ts`): in the upbeat, two yellow spotlights at the stage's front corners, beams raised into the sky, swaying every two bars, pulsing with the bass.
+- **Corner bursts** (rock mode `luna`): in the hard riff, flames burst outward from the screen's upper corners on the snare (beats 3 and 7 both corners, 4½ and 8 alternating) and on the riff's first beat.
+- **Between songs** (`src/show/show.ts`): arming or starting a song applies its opening look at once; stopping a song (panel or test player) resets to the default look.
+- **Admin panel:** two new sets, "Luna · Sky" and "Luna".
+
+## How Deep Is Your Love — after Luna Roja, same moonlit sea (owner, 2026-11-24)
+
+**Owner's vision:** played right after Luna Roja; reuse much of its look and keep the moon and the stars. Start very soft and get more intense from the distorted breeze part on.
+
+| Time | Owner | Built |
+|---|---|---|
+| 0:00 | Very soft | `hdiylNight` sky (Luna's deep night, slightly lifted, stars); the sea, moonlight and the red moon already risen (`moon-up`: if Luna Roja left it set, it comes back up over a few seconds as the song is armed) |
+| 0:22.55 | Main guitar (live): something subtle | `hdiylGlow` warms over 10 s, clouds breathe every 2 bars; soft lights drift up from the sea |
+| 0:42.58 | Breeze part: leaves fall | `hdiylBreeze` (amber-rose horizon); falling leaves |
+| 0:57.60 | Verse | `hdiylVerse`; lights from the sea |
+| 1:22.64 | Chorus | `hdiylChorus` (follows the music); yellow spots; the moon flares on the snare |
+| 1:42.66 | Breeze part | as 0:42 |
+| 1:57.69 | (owner: 1:56) verse | as 0:57 |
+| 2:22.72 | Chorus | as 1:22 |
+| 2:42.75 | Breeze part, distorted guitar; more intense from here | `hdiylSurge` (a milder `lunaBlaze`); leaves, spots, snare flares |
+| 2:57.77 | (owner: 2:56) | `hdiylSurge`, spots, flares, lights from the sea |
+| 3:20.30 → 3:25.31 | Build-up → highlight | `hdiylBuild` glare over 2 bars, the moon swells (`moon-swell`) and lands on a big flare and a sky flash; highlight in `lunaBlaze` with the fire-spark storm; after 2 bars back to `hdiylSurge` with the moon left blazing |
+| 3:52.85 → 3:57.85 | Build-up → highlight | as above; afterwards the fire sparks stay too |
+| 4:25.39 → 4:30.40 | Build-up → highlight | as above, plus falling leaves |
+| 4:35.41 | Fade out | `lunaFade` sky; the moon stays up; the leaves keep falling |
+
+- **Beat:** a steady 95.865 BPM with a downbeat at 0.04 s; 4/4, kicks on 1 and 3, snare on 2 and 4. The moon flares on the snare hits heard in the stream (`snare: 'live'`), not on fixed beat places. Markers 0.02 s before the bar line nearest the owner's time. 1:56 and 2:56 moved to 1:57.7 and 2:57.8: the verse starts six bars into the breeze part, as at 0:42 → 0:57.6. The three highlights are 13 bars apart.
+- **New effects** ("How Deep" set in the admin panel): seven sky looks, `moon-up`, `moon-swell`. Everything else is Luna Roja's.
+
+## Resistiendo — something lurking, waiting to attack (owner, 2026-11-24)
+
+**Owner's vision:** a long, slow, menacing and epic buildup; something lurking, waiting to attack. A very marked tic-toc from the guitar arpeggios in the first half. New elements not seen in other songs.
+
+| File time | Owner | Built |
+|---|---|---|
+| 0:00 | Slow buildup, tic-toc arpeggio | `resistDark` sky (near black, cold haze); a giant crescent pendulum lowers in over the front of the crowd and swings with a tic at one end and a toc at the other, every 2 beats, its edge glinting on each |
+| 0:43.97 | (agent: a new layer on beat 80) | the first eyes open in the dark around the venue, one by one |
+| 1:10.15 | Main bass riff (to the end) | `resistRiff` (zenith throbs red with the bass); cracks in the ground under the crowd glow with the bass (`veins`) |
+| 1:45.06 | (owner 1:46) slightly louder | `resistSwell`; more eyes |
+| 2:02.52 | Distorted guitars | `resistDistort` (rust horizon); the eyes and the blade's glint turn red |
+| 2:19.97 | Drums much louder, marked snares, louder every loop, fills | `resistDrums` (snapping red); six tentacles rise around the venue, a step higher every loop, coil through each fill and recoil with a sky flash on the loop's first beat; they twitch and the eyes widen on the snare hits (live detection) |
+| 3:12.34 | Much quieter, tic-toc back, drums climbing every loop | `resistHush`; tentacles sink to their tips; fewer eyes, which start creeping closer (85 s) |
+| 3:29.79 | (agent: next loop) | `resistCreep`: a 70 s blend up to the climax; more eyes; the tentacle tips rise a little each loop |
+| 4:37.43 | (owner 4:38) the fill before the climax | the pendulum is pulled up; `resistWake` (the sky splits behind the stage); a colossal slit-pupil eye opens behind the stage over that bar |
+| 4:39.61 | Climax: loud drums, funky guitar, synth, the riff again and again | `resistAttack`; the eye fully open (flash), following each player with its gaze; red lasers from its pupil sweep the crowd (patterns change every 2 bars, width follows the synth); tentacles thrash; a swarm of eyes |
+| 5:49.43 | (owner 5:59) drums die, bass riff and dim drone | `resistDrone`; the eye drops to a slit, peeps for a few seconds and shuts, the tentacles sink, the eyes back off; the veins (the bass) stay |
+| 6:06.88 | (agent: the fade) | the last eyes close |
+
+- **Beat:** a steady 110.0 BPM, beat at 0.355 s; the riff's loops are 32 beats from beat 128 (1:10.17). Markers 0.02 s before the beat. Every owner time is within about 1 s of a measured change, except the drums dying out: **5:49.4 in the file, not 5:59** (`[OPEN: owner to confirm]`).
+- Built in `src/show/beast.ts`, ten sky presets in `src/skyReactive.ts`, `RESISTIENDO` in `src/show/songs.ts`; textures from `tools/make-resistiendo-textures.py`. Placement, sizes, colours, rates and the eye/laser/tentacle design are `[agent-decided]`.
+- **Admin panel:** two new sets, "Resist · Sky" and "Resist · Stage".
+- **Budget:** about 250 code entities (36 eye pairs, 6 tentacles × 10 segments, the pendulum, the sky eye, 6 lasers, the veins plane), no particles, no lights.
+- **Round 1 not checked in the preview by the agent**; the owner reviewed it (round 2 below).
+
+**Round 2** (owner, 2026-11-24):
+- **Drum fills:** new `fill-lights` effect, on in the drum section, the eye's fill bar and the climax. One point light 10 m over the crowd flashes warm orange on the kick and cold white on the snare (live detection in the stream); the veins flare on the kick, the eyes widen on the snare. Full strength in the last two bars of each loop (the fills), 45 % before. At most one flash every 0.34 s, so never more than 3 a second (photosensitivity). Lights in the scene: 8 (the mobile budget).
+- **Pendulum:** comes in with the bass riff at 1:10 instead of at the start. A thicker arm (0.55 m) with three collars, a hub at the pivot and a socket on the blade, all steel with a faint glow of their own, so it reads as a pendulum rather than a crescent moon. It descends only from 27 m to 21 m above the floor (blade centre); its lowest edge stays 18 m up, above the sightline to the screen's top (owner: it covered too much of the screen).
+- **Tentacles:** no more jolts. The wave's phase now advances with a speed that glides between modes (it used to be time × speed, so a speed change at a marker jumped it), and recoils are a damped spring kicked by the hits instead of an instant bend.
+- **The eye in the sky:** stray lines removed. Hidden parents now hide their children (`propagateToChildren`); before, the eye (squashed shut), closed eyes in the dark and hidden tentacles still drew their children. The eye no longer opens by squashing: its lids are a plane in front of it showing one of 32 frames (`beast-lids.png`, closed → open), so the iris stays round and the lids close over it. It shows shut for the first quarter of the bar, then opens.
+- **Eyes in the dark:** eyeshine instead of cartoon slit eyes: small soft glows (`eyeshine.png`, 0.34 m), 0.2–0.35 m apart, amber or pale green-gold, red from 2:02 as before. Lower: 0.3–1.2 m above the floor, the few big ones 1.6–2.8 m. Only on the venue's sides now, always at least 30 m from its middle (beyond the pier's walls), even when creeping in.
+- **Walls** (new `venue-walls` effect, General set; owner: as in the other songs): the sea's pier walls, on land, for the whole of Resistiendo. Players stay on the pier (x 40–88, z 0–96); anyone already outside is put back on the nearest edge.
+
+**Round 3** (owner, 2026-11-25):
+- The pendulum's handle (arm, collars, hub, socket) looked white. It now has the blade body's grey and glows exactly as much as the blade's body, glinting with it.
+- The eye's closing felt laggy (it took 9 s). Now the lids drop to a slit in 0.7 s, it peeps through it for 2.5 s (the lids flutter slightly and it keeps following you), then shuts in 0.35 s.
+
+## 5 años después — five years later: rain, a 70s light show, dawn (owner, 2026-11-25)
+
+**Owner's vision:** a song of many contrasting parts: a sad, gentle piano and bluesy guitar opening; a gentle build with drums and bass; a funky bass break into a full 70s fuzz rock groove; a weird, dissonant jazz section; the sad melody back with much more momentum; a fade. The visual concept is `[agent-decided]`: a night in the rain that turns into a 70s liquid light show, falls apart, and ends with the rain stopping at dawn.
+
+| File time | Owner | Built |
+|---|---|---|
+| 0:00 | Sad, gentle piano, bluesy guitar, no drums | `anosRain` sky (overcast night, a dim sodium city glow on the horizon that lifts with the piano); soft rain (`rain-soft`) |
+| 0:32.02 | (owner 0:31) drums and bass come in gently, building slowly | `anosDrift` over 20 s; the rain eases (`rain-light`) |
+| 1:04.02 | (agent: bar 24, where the build gets louder) | `anosClearing` over 30 s: the rain stops, a warm glow grows, the clouds open |
+| 1:36.02 | The melody stops; the bass does something funky | `anosFunk` (dark, the zenith throbbing magenta with the bass); one big oil blob alone behind the stage, swelling with each note (`liquid-lone`) |
+| 1:46.68 | (owner 1:47) full 70s fuzz rock groove | `anos70s` (burnt orange to mustard, plum zenith); twelve oil blobs fill the sky (`liquid-groove`, a new color every bar); the spotlights sway once a bar in 70s colors, dipping on the snare (`spots-groove`) |
+| 2:29.35 | Heavier and funkier | `anosHeavy`; blobs faster and hotter, squashed on beats 2 and 4 (`liquid-heavy`); spots twice as fast, alternate heads crossing (`spots-funk`) |
+| 3:01.35 | Weird dissonant jazz, mostly acoustic, drums all over the place, diminished scale | `anosJazz` (sickly green under violet, each part of the sky wobbling in hue on its own); the blobs shrink, turn sickly and are knocked about at random by the hits heard in the stream (`liquid-scatter`); spots off |
+| 3:33.35 | Drums back in a groove, still dissonant, somewhat funky, building | `anosClash` over 40 s (acid green against magenta); blobs back on the beat in clashing colors changing every beat, growing and brightening until 4:58 (`liquid-clash`); spots snap to their own poses every 2 beats (`spots-clash`) |
+| 4:58.68 | The sad melody returns, much more momentum and intensity | `anosReturn` (stormy blue, gold breaking through low on the horizon); heavy rain lit warm (`rain-heavy`); slow, wide, warm-white sweeps up into the rain (`spots-sweep`); the blobs sink away |
+| 6:02.68 | Fade-out starts | `anosDawn` over 35 s (a pale dawn); the rain eases |
+| 6:21.35 | (agent: the rain stops) | dawn only; the song file's last sound is at 6:29.9, the silent tail is ignored |
+
+- **Beat** (measured with an onset grid search): a steady **90.0 BPM in 4/4** from start to end, beat at 0.035 s, so bars start at 0.035 + 2.667 n s. The snare is on beat 3 until 1:36 and on 2 and 4 in the grooves. Every owner time is a bar line; markers sit 0.02 s before it. The drums come in at 0:32.0 (a pickup at 0:31.4), the groove at 1:46.7. The jazz section's drums are free, so nothing in it is locked to the beat.
+- **Rain** (`src/show/rain.ts`): one emitter over the audience and the stage front, thin streak billboards (`rain-streak.png`), up to 700 live drops. Soft 160/s, light 60/s, heavy 330/s with faster drops tinted warm.
+- **Liquid light show** (`src/show/liquid.ts`, owner: the pulse is perfect; its response is the reusable recipe in [Audio reactivity](#proven-recipe-the-bass-pulse-of-the-oil-blobs-owner-2026-11-25)): 12 planes with oil-blob textures (`oil-blobs.png`, 4 shapes), 70–90 m from the crowd behind and around the stage, facing the middle of the crowd. They drift, wobble (one axis grows as the other shrinks), turn slowly and swell with the bass. Painted 10 times a second.
+- **Spotlights:** the dance heads (`src/show/spots.ts`) get four new styles, driven by `setSongSpots`. Color changes are at most 1.5 a second (photosensitivity).
+- Sky presets in `src/skyReactive.ts`, all at 21:00 so the time of day never sweeps; textures from `tools/make-anos-textures.py`. Colors, sizes, rates and the whole visual concept are `[agent-decided]`.
+- **Admin panel:** two new sets, "Años · Sky" and "Años".
+- **Budget:** 13 code entities, one more particle emitter (14 authored in the scene; already over the mobile soft limit of 8 before this song, `[OPEN: fold some emitters together if mobile matters]`), no lights.
+- **Not checked in the preview yet:** the scene type-checks; an Explorer window was open but not connected to the Creator Hub, so the agent didn't launch one.
+
 ## Sky ↔ FFT mapping (experiment)
 
 Status: first build running (`src/skyReactive.ts`). The sky is pinned at 21:00 so the colors and spotlights read.
@@ -279,7 +464,7 @@ Mapping values (palette, gains, smoothing) are proposed `[agent-decided]` and ar
 ## Open questions
 
 - `[OPEN: is the show audio the Stage Screen stream?]`
-- `[OPEN: owner supplies timelines for the other 11 songs]` (Chan Chan's, Eucalidian Membrane's and Pause for a Little While's are in)
+- `[OPEN: owner supplies timelines for the other 11 songs]` (Chan Chan's, Eucalidian Membrane's, Pause for a Little While's, Demasiado's, Luna Roja's, How Deep Is Your Love's, Resistiendo's and 5 años después's are in)
 - `[OPEN: confirm "high valence sounds" = sharp high-frequency hits for the lightning]`
 - The surroundings beyond the scene edge, now that the landscape is hidden: TBD: not discussed yet. (placeholders in `src/show/songs.ts`)
 - What the placeholder effects (particles, spotlight pulse, screen glow pulse) should look like: TBD: not discussed yet. (Pause for a Little While's red snow and spotlight dance are separate, real effects.)

@@ -12,6 +12,7 @@ import {
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
 import { RGB, rotateHue } from '../skyReactive'
+import { FLOOR_Y } from '../venue'
 import { getSongBeat } from './show'
 
 // Eucalidian Membrane's visuals. Everything is created once at scene start, hidden, and shown by the
@@ -227,7 +228,7 @@ const FRAMES = 16
 const T_NEAR = 2 // frames travel between these, inside the scene bounds
 const T_FAR = 126
 const SPACING = (T_FAR - T_NEAR) / FRAMES // one frame passes per beat: 7.75 m, 12.9 m/s at 100 BPM
-const T_Y = 16 // frame centre height
+const T_Y = FLOOR_Y + 16 // frame centre height
 const T_HALF = 20 // half the frame's side
 const T_EDGE = 0.35
 const T_END_FADE = 12 // metres over which frames grow in / shrink out at the ends
@@ -475,7 +476,7 @@ function createPolys() {
       entity: e,
       scale: Vector3.create(kind.scale[0] * s, kind.scale[1] * s, kind.scale[2] * s),
       orbitR: rand(16, 46),
-      y: rand(7, 30),
+      y: FLOOR_Y + rand(7, 30),
       angle: rand(0, Math.PI * 2),
       angSpeed: rand(0.03, 0.07) * (Math.random() < 0.5 ? -1 : 1),
       bob: rand(0, Math.PI * 2),
@@ -541,7 +542,7 @@ type Bubble = { entity: Entity; center: Vector3; radius: number; phase: number; 
 const bubbles: Bubble[] = []
 
 function placeBubble(b: Bubble) {
-  b.center = Vector3.create(rand(30, 98), rand(12, 30), rand(60, 115))
+  b.center = Vector3.create(rand(30, 98), FLOOR_Y + rand(12, 30), rand(60, 115))
   b.radius = rand(3, 7)
 }
 
@@ -607,7 +608,7 @@ function createParticles() {
     shape: ParticleSystem.Shape.Cone({ angle: 12, radius: 18 })
   })
   motes = engine.addEntity()
-  Transform.create(motes, { position: Vector3.create(CX, 15, 66) })
+  Transform.create(motes, { position: Vector3.create(CX, FLOOR_Y + 15, 66) })
   ParticleSystem.create(motes, {
     active: false,
     rate: MOTES_RATE,
@@ -748,9 +749,9 @@ function update(dt: number) {
 export function setupMembrane() {
   createTunnel()
   // The tesseract floats above the stage, inside the corridor; two 5-cells flank it in the breakdown.
-  createShape(tesseract(), Vector3.create(CX, 23, 98), 7, [0.21, 0.13, 0.17, 0.05, 0, 0.09], hyperGroup)
-  createShape(pentachoron(), Vector3.create(34, 17, 90), 5, [0.3, 0.1, 0.22, 0, 0.12, 0.07], polyGroup)
-  createShape(pentachoron(), Vector3.create(94, 17, 90), 5, [0.12, 0.27, 0.15, 0.08, 0, 0.1], polyGroup)
+  createShape(tesseract(), Vector3.create(CX, FLOOR_Y + 23, 98), 7, [0.21, 0.13, 0.17, 0.05, 0, 0.09], hyperGroup)
+  createShape(pentachoron(), Vector3.create(34, FLOOR_Y + 17, 90), 5, [0.3, 0.1, 0.22, 0, 0.12, 0.07], polyGroup)
+  createShape(pentachoron(), Vector3.create(94, FLOOR_Y + 17, 90), 5, [0.12, 0.27, 0.15, 0.08, 0, 0.1], polyGroup)
   createPolys()
   createBubbles()
   createParticles()

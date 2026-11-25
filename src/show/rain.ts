@@ -1,0 +1,73 @@
+import { engine, Entity, ParticleSystem, PBParticleSystem_BlendMode, PBParticleSystem_SimulationSpace, Transform } from '@dcl/sdk/ecs'
+import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { FLOOR_Y } from '../venue'
+
+// 5 años después: rain over the audience and the stage, one emitter.
+//  'soft'   the sad opening: a thin, steady drizzle, pale blue
+//  'light'  easing off: fewer drops (also the fade at the end)
+//  'heavy'  the sad melody's return, with momentum: dense, faster drops, lit warm by the spots
+// Drops are thin streaks on billboards (tools/make-anos-textures.py), so they read as falling lines
+// from anywhere in the crowd. They live in world space; switching modes rewrites the emitter's
+// rate and look, and turning it off lets the drops in the air finish falling.
+// At most 700 live particles; no other song's particle systems are on during this song.
+
+const TEXTURE = 'assets/Images/rain-streak.png'
+const AREA = { x: 64, z: 60, width: 64, depth: 66 } // audience area and the stage front
+const HIGH = FLOOR_Y + 20
+const FALL_SPEED = 11 // m/s, terminal
+const LIFETIME = 2.1 // seconds: from HIGH to just under the floor at FALL_SPEED
+
+export type RainMode = 'soft' | 'light' | 'heavy'
+
+type Look = { rate: number; size: number; color: Color4; speed: number }
+
+const LOOKS: Record<RainMode, Look> = {
+  soft: { rate: 160, size: 0.75, color: Color4.create(0.7, 0.8, 1, 0.38), speed: FALL_SPEED },
+  light: { rate: 60, size: 0.7, color: Color4.create(0.75, 0.82, 1, 0.3), speed: FALL_SPEED },
+  heavy: { rate: 330, size: 1, color: Color4.create(1, 0.88, 0.7, 0.5), speed: FALL_SPEED * 1.25 }
+}
+
+let emitter: Entity | null = null
+let mode: RainMode | null = null
+
+export function setRain(next: RainMode | null) {
+  if (next === mode || emitter === null) return
+  mode = next
+  const ps = ParticleSystem.getMutable(emitter)
+  ps.active = mode !== null
+  if (mode === null) return
+  const look = LOOKS[mode]
+  ps.rate = look.rate
+  ps.initialSize = { start: look.size * 0.8, end: look.size * 1.2 }
+  ps.initialColor = { start: look.color, end: Color4.create(look.color.r * 0.85, look.color.g * 0.9, look.color.b, look.color.a * 0.7) }
+  ps.limitVelocity = { speed: look.speed, dampen: 1 }
+  ps.lifetime = (LIFETIME * FALL_SPEED) / look.speed
+}
+
+export function setupRain() {
+  emitter = engine.addEntity()
+  // A box emits along the emitter's forward (+Z): point it down, so the box lies flat over the crowd.
+  Transform.create(emitter, {
+    position: Vector3.create(AREA.x, HIGH, AREA.z),
+    rotation: Quaternion.lookRotation(Vector3.create(0, -1, 0), Vector3.create(0, 0, 1))
+  })
+  const look = LOOKS.soft
+  ParticleSystem.create(emitter, {
+    active: false,
+    rate: look.rate,
+    maxParticles: 700,
+    lifetime: LIFETIME,
+    initialSize: { start: look.size * 0.8, end: look.size * 1.2 },
+    initialVelocitySpeed: { start: 3, end: 5 },
+    initialColor: { start: look.color, end: look.color },
+    // Faint high up, so drops never pop into view; clearest at eye level.
+    colorOverTime: { start: Color4.create(1, 1, 1, 0.25), end: Color4.create(1, 1, 1, 1) },
+    gravity: 2.5,
+    limitVelocity: { speed: look.speed, dampen: 1 },
+    additionalForce: Vector3.create(0.4, 0, -0.3), // a faint slant toward the audience
+    texture: { src: TEXTURE },
+    blendMode: PBParticleSystem_BlendMode.PSB_ALPHA,
+    simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD,
+    shape: ParticleSystem.Shape.Box({ size: Vector3.create(AREA.width, AREA.depth, 3) })
+  })
+}

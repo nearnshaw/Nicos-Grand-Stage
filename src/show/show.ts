@@ -28,6 +28,16 @@ const RESYNC_MARGIN = 0.08 // how much better the new match must score
 
 export type SongPhase = 'idle' | 'listening' | 'playing'
 
+// A playing song's clock follows real time, not a sum of frame times: a stalled frame drops time
+// from the sum while the stream keeps playing, which left the visuals up to a beat behind the music
+// by the end of a song (owner, 2026-11-23). See the same fix in testPlayer.ts.
+let songWall = 0 // wall clock (s) when songRun.time was last anchored
+let songWallTime = 0 // songRun.time at that moment
+
+function wallNow() {
+  return Date.now() / 1000
+}
+
 export const songRun = {
   phase: 'idle' as SongPhase,
   song: null as Song | null,
@@ -82,6 +92,8 @@ function beginSong(song: Song, time: number, score: number) {
   songRun.time = time
   songRun.nextMarker = 0
   songRun.matchScore = score
+  songWall = wallNow()
+  songWallTime = time
 }
 
 // Beat position in the running song (fractional beats since its first known downbeat), or null when
@@ -114,16 +126,23 @@ export function stopLocalSong() {
   testDriven = false
   songRun.phase = 'idle'
   songRun.song = null
+  applyEffects(DEFAULT_EFFECTS) // clean up, as a stop from the panel does
 }
 
+// Clean up between songs (owner): stopping a song clears the stage back to the default look, and
+// arming or starting one switches straight to its opening look, so nothing from the previous song
+// (a moon, a desert, a planet) lingers while the next one begins. A song that simply ends keeps
+// its final look until the next one is armed.
 function handleSongCommand(command: string, songId: string) {
   testDriven = false
   const song = SONGS.find((s) => s.id === songId) ?? null
   if (command === 'stop' || song === null) {
     songRun.phase = 'idle'
     songRun.song = null
+    applyEffects(DEFAULT_EFFECTS)
     return
   }
+  applyEffects(song.markers[0].effects)
   if (command === 'start') {
     beginSong(song, 0, 1)
     return
@@ -165,7 +184,7 @@ function runSong(dt: number) {
   }
   if (songRun.phase !== 'playing') return
 
-  if (!testDriven) songRun.time += dt
+  if (!testDriven) songRun.time = songWallTime + (wallNow() - songWall)
   while (songRun.nextMarker < song.markers.length && song.markers[songRun.nextMarker].at <= songRun.time) {
     applyEffects(song.markers[songRun.nextMarker].effects)
     songRun.nextMarker += 1

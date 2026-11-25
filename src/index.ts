@@ -9,7 +9,16 @@ import { setupLightning } from './show/lightning'
 import { setupMembrane } from './show/membrane'
 import { setupSpots } from './show/spots'
 import { setupEmbers } from './show/embers'
+import { setupLeaves } from './show/leaves'
+import { setupRock } from './show/rock'
+import { setupPlanet } from './show/planet'
+import { setupLuna } from './show/luna'
+import { setupLunaSpots } from './show/lunaSpots'
+import { setupBeast } from './show/beast'
+import { setupRain } from './show/rain'
+import { setupLiquid } from './show/liquid'
 import { setupTestPlayer } from './show/testPlayer'
+import { setupSea } from './sea'
 
 
 export function main() {
@@ -18,6 +27,8 @@ export function main() {
 
     // the stream's audio analysis, read once per frame
     setupAudio()
+    // the sea around the venue: tighter waves than the Water Plane's own
+    setupSea()
     // sky, cloud and ambient colors follow the audio under the active sky preset
     setupSkyReactive()
     // visual-only show scenery: Chan Chan's desert road and the storm's lightning
@@ -28,6 +39,18 @@ export function main() {
     // Pause for a Little While: dancing spotlights and the red snow
     setupSpots()
     setupEmbers()
+    // Demasiado: falling leaves, flame jets, slamming monoliths, the beat bump, the rising planet
+    setupLeaves()
+    setupRock()
+    setupPlanet()
+    // Luna Roja: the sea, the rising red moon and its reflection, lights and sparks from the sea
+    setupLuna()
+    setupLunaSpots()
+    // Resistiendo: the pendulum, eyes in the dark, ground veins, tentacles, the eye in the sky
+    setupBeast()
+    // 5 años después: the rain, the 70s liquid light show
+    setupRain()
+    setupLiquid()
     // admin-controlled effect presets and the song timelines (panel tabs in Admin Tools)
     setupShow()
     // admin test player: plays the local backing tracks in the preview

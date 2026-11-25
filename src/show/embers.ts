@@ -1,5 +1,6 @@
 import { engine, Entity, ParticleSystem, PBParticleSystem_BlendMode, PBParticleSystem_SimulationSpace, Transform } from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
+import { FLOOR_Y } from '../venue'
 
 // Pause for a Little While: soft red particles over the audience and the stage, one emitter.
 //  'embers-fall'   they drift down like snow from a layer high above
@@ -12,8 +13,8 @@ import { Color4, Vector3 } from '@dcl/sdk/math'
 
 const TEXTURE = 'assets/Images/soft-dot.png'
 const AREA = { x: 64, z: 60, width: 60, depth: 64 } // audience area and the stage front
-const HIGH = 24 // falling particles start here
-const LOW = 0.6 // rising particles start here
+const HIGH = FLOOR_Y + 24 // falling particles start here
+const LOW = FLOOR_Y + 0.6 // rising particles start here
 const RATE = 26
 const LIFETIME = 22
 

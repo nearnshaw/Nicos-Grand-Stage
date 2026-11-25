@@ -22,6 +22,25 @@ export const testRun = {
 const featureCache = new Map<string, AnalysisFrames>()
 let stream: Entity | null = null
 let baseUrl = ''
+// The song clock follows real time from when playback started, not a sum of frame times: frame
+// times lose whatever a stalled frame skips, and the visuals fell behind the music by about a beat
+// over Demasiado (owner, 2026-11-23). The audio plays on regardless of frame stalls.
+let startWall = 0 // wall clock (s) at file time `startFrom`
+let startFrom = 0
+let dtSum = 0 // the old frame-time clock, kept only to log how far it would have drifted
+let nextDriftLog = 0
+const DRIFT_LOG_EVERY = 30 // seconds
+
+function wallNow() {
+  return Date.now() / 1000
+}
+
+function startClock(from: number) {
+  startWall = wallNow()
+  startFrom = from
+  dtSum = from
+  nextDriftLog = from + DRIFT_LOG_EVERY
+}
 
 function contentUrl(id: string) {
   return `${baseUrl}/content/contents/${id}`
@@ -78,6 +97,7 @@ async function begin(songId: string, from: number, withAudio: boolean) {
       if (stream === null) stream = engine.addEntity()
       AudioStream.createOrReplace(stream, { url: contentUrl(ids.audio), playing: true, volume: 1 })
     } else {
+      startClock(from)
       startLocalSong(songId, from)
     }
   } catch (e) {
@@ -107,6 +127,7 @@ function update(dt: number) {
     if (stream !== null && AudioStream.getAudioState(stream)?.state === MediaState.MS_PLAYING) {
       testRun.mode = 'playing'
       testRun.time = 0
+      startClock(0)
       startLocalSong(testRun.songId, 0)
     } else if (stream !== null && AudioStream.getAudioState(stream)?.state === MediaState.MS_ERROR) {
       testRun.error = 'the song stream failed to play'
@@ -115,7 +136,12 @@ function update(dt: number) {
     return
   }
   if (testRun.mode !== 'playing' && testRun.mode !== 'visuals') return
-  testRun.time += dt
+  testRun.time = startFrom + (wallNow() - startWall)
+  dtSum += dt
+  if (testRun.time >= nextDriftLog) {
+    nextDriftLog += DRIFT_LOG_EVERY
+    console.log(`[test player] ${testRun.time.toFixed(1)} s: summed frame times lag real time by ${(testRun.time - dtSum).toFixed(3)} s`)
+  }
   seekLocalSong(testRun.time)
   const song = SONGS.find((s) => s.id === testRun.songId)
   if (song && testRun.time > song.end + 2) stopTest()

@@ -2,7 +2,16 @@ import { setSkyPreset, SkyPresetName } from '../skyReactive'
 import { setDesert, setRoadMoving, setWind } from './desert'
 import { setDistantThunder, setLightning } from './lightning'
 import { setEmbers } from './embers'
-import { setSpotsDance } from './spots'
+import { setLeaves } from './leaves'
+import { setPlanet } from './planet'
+import { setMoon, setMoonLight, setSeaLights } from './luna'
+import { setSea, setVenueWalls } from '../sea'
+import { setLunaSpots } from './lunaSpots'
+import { setBeastEye, setFillLights, setLurkers, setPendulum, setTentacles, setVeins, TentacleMode } from './beast'
+import { RockMode, setRockMode, setShake } from './rock'
+import { RainMode, setRain } from './rain'
+import { LiquidMode, setLiquid } from './liquid'
+import { setSongSpots, setSpotsDance, SongSpotStyle } from './spots'
 import {
   MoodName,
   setClimax,
@@ -36,6 +45,7 @@ export const EFFECTS: Effect[] = [
   { id: 'spots-pulse', label: 'Spotlight pulse', set: 'General', placeholder: true },
   { id: 'spots-dance', label: 'Spotlights · Dance', set: 'General' },
   { id: 'screen-glow-pulse', label: 'Screen glow pulse', set: 'General', placeholder: true },
+  { id: 'venue-walls', label: 'Walls: keep players on the pier', set: 'General' },
   { id: 'sky-desert', label: 'Sky · Desert sun', set: 'Chan Chan', group: 'sky' },
   { id: 'sky-clouds', label: 'Sky · Clouds', set: 'Chan Chan', group: 'sky' },
   { id: 'sky-storm', label: 'Sky · Storm', set: 'Chan Chan', group: 'sky' },
@@ -65,7 +75,101 @@ export const EFFECTS: Effect[] = [
   { id: 'sky-dusk-rise', label: 'Sky · Dusk, building', set: 'Pause', group: 'sky' },
   { id: 'embers-fall', label: 'Red snow, falling', set: 'Pause', group: 'embers' },
   { id: 'embers-rise', label: 'Red snow, rising', set: 'Pause', group: 'embers' },
-  { id: 'embers-drift', label: 'Red snow drifts forward', set: 'Pause' }
+  { id: 'embers-drift', label: 'Red snow drifts forward', set: 'Pause' },
+  { id: 'sky-autumn', label: 'Sky · Autumn dusk', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-rise', label: 'Sky · Build-up glare', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-anthem', label: 'Sky · Riff (fire)', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-anthem-hot', label: 'Sky · Riff, hotter', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-epic', label: 'Sky · Epic gold', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-crimson', label: 'Sky · Riff B crimson', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-solo', label: 'Sky · Solo (electric)', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-hush', label: 'Sky · Hush', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-blaze', label: 'Sky · Final blaze', set: 'Dem · Sky', group: 'sky' },
+  { id: 'sky-afterglow', label: 'Sky · Afterglow', set: 'Dem · Sky', group: 'sky' },
+  { id: 'leaves', label: 'Falling leaves', set: 'Dem · Stage' },
+  { id: 'planet', label: 'Ringed planet rising', set: 'Dem · Stage' },
+  { id: 'rock-build', label: 'Stage · Build-up', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-riff', label: 'Stage · Riff (slam every beat)', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-drive', label: 'Stage · Double time', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-epic', label: 'Stage · Epic', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-riff-b', label: 'Stage · Riff B (4-bar builds)', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-solo', label: 'Stage · Solo', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-hush', label: 'Stage · Hush', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-finale', label: 'Stage · Final note', set: 'Dem · Stage', group: 'rock' },
+  { id: 'rock-max', label: 'Stage · Even bigger', set: 'Dem · Stage' },
+  { id: 'shake', label: 'Camera bump on the beat', set: 'Dem · Stage' },
+  { id: 'sky-luna-sunset', label: 'Sky · Cozy sunset', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sky-luna-moonrise', label: 'Sky · Nightfall (68 s)', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sky-luna-interlude', label: 'Sky · Moonlit interlude', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sky-luna-groove', label: 'Sky · Upbeat, night falls (4 bars)', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sky-luna-blaze', label: 'Sky · Riff on fire', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sky-luna-hush', label: 'Sky · Silence', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sky-luna-swell', label: 'Sky · Slow build (66 s)', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sky-luna-fade', label: 'Sky · Fade to night (40 s)', set: 'Luna · Sky', group: 'sky' },
+  { id: 'sea', label: 'Open sea (ground around the pier goes)', set: 'Luna' },
+  { id: 'moon-light', label: 'Light from the moon (no sun disc)', set: 'Luna' },
+  { id: 'moon', label: 'Red moon rising', set: 'Luna' },
+  { id: 'moon-set', label: 'Moon sets into the sea', set: 'Luna' },
+  { id: 'moon-pulse', label: 'Moon flares on drum hits', set: 'Luna' },
+  { id: 'moon-blaze', label: 'Moon blazing (riff)', set: 'Luna' },
+  { id: 'luna-spots', label: 'Yellow spots (pulse with bass)', set: 'Luna' },
+  { id: 'sea-lanterns', label: 'Lights rising from the sea', set: 'Luna', group: 'sea-lights' },
+  { id: 'sea-sparks', label: 'Fire sparks from the sea', set: 'Luna', group: 'sea-lights' },
+  { id: 'rock-luna', label: 'Stage · Riff (flames, spots)', set: 'Luna', group: 'rock' },
+  { id: 'sky-hdiyl-night', label: 'Sky · Soft moonlit night', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-glow', label: 'Sky · Guitar glow (10 s)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-breeze', label: 'Sky · Breeze (amber, breathing)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-verse', label: 'Sky · Verse', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-chorus', label: 'Sky · Chorus (follows the music)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-surge', label: 'Sky · Intense (distortion)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-build', label: 'Sky · Build-up glare (2 bars)', set: 'How Deep', group: 'sky' },
+  { id: 'moon-up', label: 'Moon already risen', set: 'How Deep' },
+  { id: 'moon-swell', label: 'Moon swells (build-up)', set: 'How Deep' },
+  { id: 'sky-resist-dark', label: 'Sky · Dark, lurking', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-riff', label: 'Sky · Bass riff (red throb)', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-swell', label: 'Sky · Riff, louder', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-distort', label: 'Sky · Distortion (rust)', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-drums', label: 'Sky · Drums (snapping red)', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-hush', label: 'Sky · Quiet again', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-creep', label: 'Sky · Slow climb (70 s)', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-wake', label: 'Sky · The sky splits (1 bar)', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-attack', label: 'Sky · Climax (attack)', set: 'Resist · Sky', group: 'sky' },
+  { id: 'sky-resist-drone', label: 'Sky · Drone', set: 'Resist · Sky', group: 'sky' },
+  { id: 'pendulum', label: 'Pendulum (tic-toc, lowering)', set: 'Resist · Stage' },
+  { id: 'eyes-few', label: 'Eyes in the dark · few', set: 'Resist · Stage', group: 'eyes' },
+  { id: 'eyes-many', label: 'Eyes in the dark · many', set: 'Resist · Stage', group: 'eyes' },
+  { id: 'eyes-swarm', label: 'Eyes in the dark · swarm', set: 'Resist · Stage', group: 'eyes' },
+  { id: 'eyes-red', label: 'Eyes turn red', set: 'Resist · Stage' },
+  { id: 'eyes-creep', label: 'Eyes creep closer (85 s)', set: 'Resist · Stage' },
+  { id: 'veins', label: 'Ground veins (pulse with bass)', set: 'Resist · Stage' },
+  { id: 'tentacles-lurk', label: 'Tentacles · lurking', set: 'Resist · Stage', group: 'tentacles' },
+  { id: 'tentacles-rise', label: 'Tentacles · rise each loop', set: 'Resist · Stage', group: 'tentacles' },
+  { id: 'tentacles-thrash', label: 'Tentacles · thrash', set: 'Resist · Stage', group: 'tentacles' },
+  { id: 'the-eye', label: 'The eye in the sky opens', set: 'Resist · Stage' },
+  { id: 'eye-lasers', label: 'Lasers from the eye', set: 'Resist · Stage' },
+  { id: 'fill-lights', label: 'Drum lights (kick + snare)', set: 'Resist · Stage' },
+  { id: 'sky-anos-rain', label: 'Sky · Night rain', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-drift', label: 'Sky · Rain easing (20 s)', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-clearing', label: 'Sky · Clearing, warm glow (30 s)', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-funk', label: 'Sky · Funky bass (dark)', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-70s', label: 'Sky · 70s groove', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-heavy', label: 'Sky · Heavier, funkier', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-jazz', label: 'Sky · Dissonant jazz', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-clash', label: 'Sky · Dissonant groove (40 s)', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-return', label: 'Sky · The melody returns', set: 'Años · Sky', group: 'sky' },
+  { id: 'sky-anos-dawn', label: 'Sky · Dawn (35 s)', set: 'Años · Sky', group: 'sky' },
+  { id: 'rain-soft', label: 'Rain · soft', set: 'Años', group: 'rain' },
+  { id: 'rain-light', label: 'Rain · light', set: 'Años', group: 'rain' },
+  { id: 'rain-heavy', label: 'Rain · heavy', set: 'Años', group: 'rain' },
+  { id: 'liquid-lone', label: 'Liquid light · one blob', set: 'Años', group: 'liquid' },
+  { id: 'liquid-groove', label: 'Liquid light · 70s groove', set: 'Años', group: 'liquid' },
+  { id: 'liquid-heavy', label: 'Liquid light · heavier', set: 'Años', group: 'liquid' },
+  { id: 'liquid-scatter', label: 'Liquid light · scattered (jazz)', set: 'Años', group: 'liquid' },
+  { id: 'liquid-clash', label: 'Liquid light · clashing, building', set: 'Años', group: 'liquid' },
+  { id: 'spots-groove', label: 'Spots · 70s sway', set: 'Años', group: 'song-spots' },
+  { id: 'spots-funk', label: 'Spots · funk (crossing)', set: 'Años', group: 'song-spots' },
+  { id: 'spots-clash', label: 'Spots · clash', set: 'Años', group: 'song-spots' },
+  { id: 'spots-sweep', label: 'Spots · slow sweep into the rain', set: 'Años', group: 'song-spots' }
 ]
 
 export const EFFECT_SETS: string[] = EFFECTS.map((e) => e.set).filter((s, i, all) => all.indexOf(s) === i)
@@ -88,7 +192,91 @@ const SKY_BY_EFFECT: Record<string, SkyPresetName> = {
   'sky-frenzy': 'frenzy',
   'sky-dusk': 'dusk',
   'sky-dusk-flow': 'duskFlow',
-  'sky-dusk-rise': 'duskRise'
+  'sky-dusk-rise': 'duskRise',
+  'sky-autumn': 'autumn',
+  'sky-rise': 'rise',
+  'sky-anthem': 'anthem',
+  'sky-anthem-hot': 'anthemHot',
+  'sky-epic': 'epic',
+  'sky-crimson': 'crimson',
+  'sky-solo': 'solo',
+  'sky-hush': 'hush',
+  'sky-blaze': 'blaze',
+  'sky-afterglow': 'afterglow',
+  'sky-luna-sunset': 'lunaSunset',
+  'sky-luna-moonrise': 'lunaMoonrise',
+  'sky-luna-interlude': 'lunaInterlude',
+  'sky-luna-groove': 'lunaGroove',
+  'sky-luna-blaze': 'lunaBlaze',
+  'sky-luna-hush': 'lunaHush',
+  'sky-luna-swell': 'lunaSwell',
+  'sky-luna-fade': 'lunaFade',
+  'sky-hdiyl-night': 'hdiylNight',
+  'sky-hdiyl-glow': 'hdiylGlow',
+  'sky-hdiyl-breeze': 'hdiylBreeze',
+  'sky-hdiyl-verse': 'hdiylVerse',
+  'sky-hdiyl-chorus': 'hdiylChorus',
+  'sky-hdiyl-surge': 'hdiylSurge',
+  'sky-hdiyl-build': 'hdiylBuild',
+  'sky-resist-dark': 'resistDark',
+  'sky-resist-riff': 'resistRiff',
+  'sky-resist-swell': 'resistSwell',
+  'sky-resist-distort': 'resistDistort',
+  'sky-resist-drums': 'resistDrums',
+  'sky-resist-hush': 'resistHush',
+  'sky-resist-creep': 'resistCreep',
+  'sky-resist-wake': 'resistWake',
+  'sky-resist-attack': 'resistAttack',
+  'sky-resist-drone': 'resistDrone',
+  'sky-anos-rain': 'anosRain',
+  'sky-anos-drift': 'anosDrift',
+  'sky-anos-clearing': 'anosClearing',
+  'sky-anos-funk': 'anosFunk',
+  'sky-anos-70s': 'anos70s',
+  'sky-anos-heavy': 'anosHeavy',
+  'sky-anos-jazz': 'anosJazz',
+  'sky-anos-clash': 'anosClash',
+  'sky-anos-return': 'anosReturn',
+  'sky-anos-dawn': 'anosDawn'
+}
+
+const ROCK_BY_EFFECT: Record<string, RockMode> = {
+  'rock-build': 'build',
+  'rock-riff': 'riff',
+  'rock-drive': 'drive',
+  'rock-epic': 'epic',
+  'rock-riff-b': 'riff-b',
+  'rock-solo': 'solo',
+  'rock-hush': 'hush',
+  'rock-finale': 'finale',
+  'rock-luna': 'luna'
+}
+
+const TENTACLES_BY_EFFECT: Record<string, TentacleMode> = {
+  'tentacles-lurk': 'lurk',
+  'tentacles-rise': 'rise',
+  'tentacles-thrash': 'thrash'
+}
+
+const RAIN_BY_EFFECT: Record<string, RainMode> = {
+  'rain-soft': 'soft',
+  'rain-light': 'light',
+  'rain-heavy': 'heavy'
+}
+
+const LIQUID_BY_EFFECT: Record<string, LiquidMode> = {
+  'liquid-lone': 'lone',
+  'liquid-groove': 'groove',
+  'liquid-heavy': 'heavy',
+  'liquid-scatter': 'scatter',
+  'liquid-clash': 'clash'
+}
+
+const SONG_SPOTS_BY_EFFECT: Record<string, SongSpotStyle> = {
+  'spots-groove': 'groove',
+  'spots-funk': 'funk',
+  'spots-clash': 'clash',
+  'spots-sweep': 'sweep'
 }
 
 // The Membrane visuals take their colors from the sky they are under; any other sky gets 'calm'.
@@ -137,5 +325,33 @@ export function applyEffects(active: readonly string[]) {
   setDissolve(active.includes('dissolve'))
   setSpotsDance(active.includes('spots-dance'))
   setEmbers(active.includes('embers-fall'), active.includes('embers-rise'), active.includes('embers-drift'))
+  setLeaves(active.includes('leaves'))
+  setPlanet(active.includes('planet'))
+  const rock = active.find((id) => ROCK_BY_EFFECT[id] !== undefined)
+  setRockMode(rock === undefined ? null : ROCK_BY_EFFECT[rock], active.includes('rock-max'))
+  setShake(active.includes('shake'))
+  setSea(active.includes('sea'))
+  setVenueWalls(active.includes('venue-walls'))
+  setLunaSpots(active.includes('luna-spots'))
+  setMoonLight(active.includes('moon-light'))
+  setMoon(active.includes('moon'), active.includes('moon-set'), active.includes('moon-pulse'), active.includes('moon-blaze'), {
+    up: active.includes('moon-up'),
+    swell: active.includes('moon-swell')
+  })
+  setSeaLights(active.includes('sea-lanterns'), active.includes('sea-sparks'))
+  setPendulum(active.includes('pendulum'))
+  const eyes = active.includes('eyes-swarm') ? 'swarm' : active.includes('eyes-many') ? 'many' : active.includes('eyes-few') ? 'few' : null
+  setLurkers(eyes, active.includes('eyes-red'), active.includes('eyes-creep'))
+  setVeins(active.includes('veins'))
+  const tentacles = active.find((id) => TENTACLES_BY_EFFECT[id] !== undefined)
+  setTentacles(tentacles === undefined ? null : TENTACLES_BY_EFFECT[tentacles])
+  setBeastEye(active.includes('the-eye'), active.includes('eye-lasers'))
+  setFillLights(active.includes('fill-lights'))
+  const rain = active.find((id) => RAIN_BY_EFFECT[id] !== undefined)
+  setRain(rain === undefined ? null : RAIN_BY_EFFECT[rain])
+  const liquid = active.find((id) => LIQUID_BY_EFFECT[id] !== undefined)
+  setLiquid(liquid === undefined ? null : LIQUID_BY_EFFECT[liquid])
+  const songSpots = active.find((id) => SONG_SPOTS_BY_EFFECT[id] !== undefined)
+  setSongSpots(songSpots === undefined ? null : SONG_SPOTS_BY_EFFECT[songSpots])
   // Placeholder effects: wire their behaviour here when they exist.
 }

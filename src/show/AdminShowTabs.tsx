@@ -70,9 +70,9 @@ export function EffectsTab() {
   const effectSet = chosenSet || EFFECT_SETS[0]
   return (
     <Section title="Effect presets" note="Applies for everyone. Sky presets replace each other. During a song, a toggle lasts until the song's next marker.">
-      <UiEntity uiTransform={{ width: '100%', flexDirection: 'row', margin: { bottom: SPACING.sm } }}>
+      <UiEntity uiTransform={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', margin: { bottom: SPACING.sm } }}>
         {EFFECT_SETS.map((set) => (
-          <SmallButton value={set} width={100} active={set === effectSet} onClick={() => (chosenSet = set)} />
+          <SmallButton value={set} width={84} active={set === effectSet} onClick={() => (chosenSet = set)} />
         ))}
       </UiEntity>
       {EFFECTS.filter((effect) => effect.set === effectSet).map((effect) => {

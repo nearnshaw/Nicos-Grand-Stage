@@ -1,4 +1,5 @@
 import { engine, Skybox, SkyboxTime, Sun, EnvironmentFog, TransitionMode } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
 import { audio } from './audio'
 
 // Audio-reactive sky (see design/gdd.md → "Sky ↔ FFT mapping").
@@ -42,6 +43,9 @@ export type SkyPreset = {
   shimmer?: number
   // Clouds breathe: opacity, brightness and hue swing on a slow wave roughened by smooth noise.
   pulse?: Pulse
+  // The sky below the horizon (seen past the scene's edge) continues the sea: the horizon color
+  // times this factor, instead of `nadir`. Also lights the ground (nadir is the ground ambient).
+  seaNadir?: number
 }
 
 type Pulse = {
@@ -214,6 +218,186 @@ export const SKY_PRESETS = {
     pulse: { period: 1.67, opacity: 0.3, brightness: 0.5, hue: 0.05, dither: 0.25 },
     transition: 12
   },
+  // Demasiado, soft passages: late-autumn dusk. Slate-blue zenith, amber horizon, a low warm sun
+  // through light haze; swells gently with the music. Every Demasiado look shares 19:00, so the
+  // sun never sweeps between them.
+  autumn: {
+    fixedTime: 68400, // 19:00
+    zenith: [[0.12, 0.14, 0.24], [0.2, 0.2, 0.32]],
+    horizon: [[0.7, 0.36, 0.14], [0.95, 0.55, 0.2]],
+    rim: [[0.95, 0.5, 0.18], [1.3, 0.75, 0.28]],
+    nadir: [[0.12, 0.08, 0.06], [0.22, 0.14, 0.09]],
+    clouds: [[0.55, 0.35, 0.3], [0.85, 0.55, 0.38]],
+    cloudOpacity: 0.65,
+    attack: 2.5,
+    release: 0.35,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.8, color: [1.0, 0.65, 0.35] },
+    fog: { color: [0.4, 0.26, 0.18], density: 0.003 },
+    transition: 4
+  },
+  // Demasiado, build-ups: the long transition is the build itself, climbing toward a hot gold glare.
+  rise: {
+    fixedTime: 68400,
+    zenith: [[0.3, 0.12, 0.08], [0.6, 0.28, 0.1]],
+    horizon: [[1.1, 0.55, 0.15], [1.5, 0.9, 0.3]],
+    rim: [[1.6, 0.9, 0.3], [2.2, 1.5, 0.6]],
+    nadir: [[0.25, 0.14, 0.08], [0.4, 0.26, 0.12]],
+    clouds: [[1.0, 0.6, 0.3], [1.5, 1.1, 0.6]],
+    cloudOpacity: 0.85,
+    attack: 10,
+    release: 1,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 1.1, color: [1.0, 0.75, 0.45] },
+    fog: { color: [0.45, 0.25, 0.12], density: 0.002 },
+    transition: 3.4
+  },
+  // Demasiado, the big riff: a heavy dark sky over a fiery horizon that slams with the bass and riff.
+  anthem: {
+    fixedTime: 68400,
+    zenith: [[0.04, 0.02, 0.03], [0.4, 0.06, 0.03]],
+    horizon: [[0.2, 0.05, 0.02], [1.0, 0.35, 0.05]],
+    rim: [[0.4, 0.1, 0.03], [1.9, 0.75, 0.15]],
+    nadir: [[0.08, 0.04, 0.03], [0.4, 0.18, 0.06]],
+    clouds: [[0.08, 0.05, 0.05], [1.2, 0.6, 0.2]],
+    cloudOpacity: 0.95,
+    attack: 20,
+    release: 3.5,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.3, color: [1.0, 0.45, 0.2] },
+    fog: { color: [0.12, 0.04, 0.02], density: 0.004 },
+    stars: 0,
+    transition: 1
+  },
+  // Demasiado, 0:48 double time: the same riff sky running hotter, redder and faster.
+  anthemHot: {
+    fixedTime: 68400,
+    zenith: [[0.1, 0.02, 0.02], [0.65, 0.08, 0.03]],
+    horizon: [[0.35, 0.06, 0.02], [1.3, 0.4, 0.06]],
+    rim: [[0.7, 0.15, 0.03], [2.3, 0.9, 0.2]],
+    nadir: [[0.12, 0.05, 0.03], [0.55, 0.22, 0.07]],
+    clouds: [[0.2, 0.06, 0.04], [1.6, 0.7, 0.2]],
+    cloudOpacity: 1,
+    attack: 26,
+    release: 5,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.35, color: [1.0, 0.4, 0.15] },
+    fog: { color: [0.16, 0.04, 0.02], density: 0.004 },
+    stars: 0,
+    transition: 0.6
+  },
+  // Demasiado, 1:15: more epic. Deep royal blue above a blazing gold horizon, golden clouds.
+  // Slow, majestic swells rather than snaps (owner, round 2: slow, awe-inspiring).
+  epic: {
+    fixedTime: 68400,
+    zenith: [[0.04, 0.06, 0.25], [0.15, 0.2, 0.7]],
+    horizon: [[0.6, 0.35, 0.1], [1.5, 1.0, 0.35]],
+    rim: [[1.0, 0.6, 0.2], [2.6, 1.9, 0.8]],
+    nadir: [[0.12, 0.1, 0.12], [0.5, 0.4, 0.3]],
+    clouds: [[0.4, 0.3, 0.25], [1.9, 1.5, 0.8]],
+    cloudOpacity: 0.85,
+    attack: 5,
+    release: 0.8,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.9, color: [1.0, 0.8, 0.5] },
+    fog: { color: [0.15, 0.12, 0.2], density: 0.002 },
+    stars: 2,
+    transition: 3
+  },
+  // Demasiado, riff B: crimson and violet, its build cycles flashed at each crash.
+  crimson: {
+    fixedTime: 68400,
+    zenith: [[0.12, 0.02, 0.12], [0.5, 0.05, 0.35]],
+    horizon: [[0.4, 0.04, 0.08], [1.3, 0.25, 0.2]],
+    rim: [[0.7, 0.1, 0.15], [2.2, 0.6, 0.5]],
+    nadir: [[0.1, 0.04, 0.08], [0.45, 0.15, 0.25]],
+    clouds: [[0.25, 0.05, 0.15], [1.5, 0.5, 0.6]],
+    cloudOpacity: 0.9,
+    attack: 18,
+    release: 3,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.3, color: [1.0, 0.4, 0.6] },
+    fog: { color: [0.14, 0.03, 0.08], density: 0.004 },
+    stars: 1,
+    transition: 1
+  },
+  // Demasiado, 3:02 solo: electric violet and cyan that flicker with the lead guitar (highs drive the clouds).
+  solo: {
+    fixedTime: 68400,
+    zenith: [[0.06, 0.02, 0.2], [0.35, 0.1, 0.8]],
+    horizon: [[0.05, 0.2, 0.35], [0.3, 0.9, 1.2]],
+    rim: [[0.3, 0.15, 0.6], [1.4, 0.8, 2.2]],
+    nadir: [[0.06, 0.05, 0.15], [0.35, 0.25, 0.6]],
+    clouds: [[0.15, 0.1, 0.3], [1.2, 0.9, 2.0]],
+    cloudOpacity: 0.8,
+    attack: 24,
+    release: 5,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.3, color: [0.7, 0.6, 1.0] },
+    fog: { color: [0.06, 0.05, 0.16], density: 0.003 },
+    stars: 4,
+    hueCycle: 1 / 20,
+    transition: 1
+  },
+  // Demasiado, 3:57: the near-silence. Dark, barely moving, a faint ember glow on the horizon.
+  hush: {
+    fixedTime: 68400,
+    zenith: [[0.02, 0.02, 0.04], [0.04, 0.03, 0.06]],
+    horizon: [[0.12, 0.05, 0.03], [0.2, 0.08, 0.04]],
+    rim: [[0.2, 0.08, 0.04], [0.32, 0.12, 0.05]],
+    nadir: [[0.04, 0.03, 0.03], [0.07, 0.05, 0.04]],
+    clouds: [[0.05, 0.04, 0.05], [0.1, 0.07, 0.07]],
+    cloudOpacity: 0.6,
+    attack: 3,
+    release: 0.5,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.1, color: [1.0, 0.5, 0.3] },
+    fog: { color: [0.04, 0.03, 0.03], density: 0.006 },
+    stars: 2,
+    transition: 2.5
+  },
+  // Demasiado, 4:14: the final note. A white-gold blaze, the brightest moment of the show.
+  blaze: {
+    fixedTime: 68400,
+    zenith: [[0.6, 0.45, 0.3], [0.9, 0.7, 0.45]],
+    horizon: [[1.8, 1.3, 0.7], [2.4, 1.9, 1.1]],
+    rim: [[2.6, 2.0, 1.2], [3.2, 2.6, 1.6]],
+    nadir: [[0.5, 0.4, 0.3], [0.7, 0.55, 0.4]],
+    clouds: [[1.8, 1.5, 1.0], [2.4, 2.0, 1.4]],
+    cloudOpacity: 0.9,
+    attack: 8,
+    release: 1,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 1.6, color: [1.0, 0.9, 0.75] },
+    fog: { color: [0.6, 0.45, 0.3], density: 0.002 },
+    transition: 0.4
+  },
+  // Demasiado, after the last note: the blaze cools slowly back into the autumn dusk.
+  afterglow: {
+    fixedTime: 68400,
+    zenith: [[0.12, 0.12, 0.22], [0.14, 0.14, 0.24]],
+    horizon: [[0.75, 0.38, 0.14], [0.8, 0.42, 0.16]],
+    rim: [[1.0, 0.52, 0.18], [1.1, 0.6, 0.2]],
+    nadir: [[0.12, 0.08, 0.06], [0.14, 0.09, 0.07]],
+    clouds: [[0.6, 0.38, 0.3], [0.65, 0.42, 0.32]],
+    cloudOpacity: 0.6,
+    attack: 1,
+    release: 0.2,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.8, color: [1.0, 0.65, 0.35] },
+    fog: { color: [0.4, 0.26, 0.18], density: 0.003 },
+    transition: 10
+  },
   // Eucalidian Membrane, opening: calm, pleasing twilight. Violet zenith, teal horizon, lavender
   // clouds and the first stars; swells slowly with the music.
   membrane: {
@@ -343,6 +527,684 @@ export const SKY_PRESETS = {
     fog: { color: [0.02, 0.02, 0.05], density: 0.02 },
     stars: 1.5,
     transition: 20
+  },
+  // Luna Roja, opening: a soft, cozy sunset over the sea. Rose and peach horizon under a dusky
+  // violet sky, clouds breathing slowly. Every Luna Roja look shares 19:00, so the sun never sweeps;
+  // night falls through the colors and a dimming, reddening sun (the moonlight).
+  lunaSunset: {
+    fixedTime: 68400, // 19:00
+    zenith: [[0.18, 0.12, 0.3], [0.28, 0.16, 0.36]],
+    horizon: [[0.95, 0.45, 0.25], [1.15, 0.62, 0.3]],
+    rim: [[1.25, 0.6, 0.28], [1.55, 0.85, 0.4]],
+    nadir: [[0.16, 0.1, 0.1], [0.26, 0.16, 0.13]],
+    seaNadir: 0.55,
+    clouds: [[0.9, 0.45, 0.45], [1.15, 0.7, 0.5]],
+    cloudOpacity: 0.7,
+    attack: 2,
+    release: 0.3,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.9, color: [1.0, 0.62, 0.38] },
+    fog: { color: [0.45, 0.28, 0.25], density: 0.0025 },
+    pulse: { period: 6.4, opacity: 0.2, brightness: 0.2, hue: 0.02, dither: 0.4 },
+    transition: 4
+  },
+  // Luna Roja, 0:24 → 1:32: late dusk while the red moon rises. The 68 s transition lands as the
+  // moon clears the horizon: deep blue sky, a rose glow low down, no stars yet (night only falls
+  // in the upbeat, owner round 4).
+  lunaMoonrise: {
+    fixedTime: 68400,
+    zenith: [[0.1, 0.08, 0.25], [0.14, 0.1, 0.3]],
+    horizon: [[0.6, 0.2, 0.2], [0.75, 0.28, 0.22]],
+    rim: [[0.85, 0.28, 0.2], [1.05, 0.38, 0.24]],
+    nadir: [[0.12, 0.07, 0.1], [0.18, 0.1, 0.12]],
+    seaNadir: 0.55,
+    clouds: [[0.55, 0.22, 0.3], [0.75, 0.32, 0.36]],
+    cloudOpacity: 0.6,
+    attack: 2,
+    release: 0.3,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.6, color: [1.0, 0.38, 0.3] },
+    fog: { color: [0.25, 0.1, 0.14], density: 0.0025 },
+    stars: 0,
+    transition: 68
+  },
+  // Luna Roja, 1:48 interlude: soft dusk under the moon. Blue-violet sky, rose clouds breathing
+  // once every two bars. The 4:22 riff (lunaBlaze) is this same sky set on fire.
+  lunaInterlude: {
+    fixedTime: 68400,
+    zenith: [[0.09, 0.06, 0.22], [0.13, 0.08, 0.28]],
+    horizon: [[0.5, 0.15, 0.22], [0.65, 0.22, 0.28]],
+    rim: [[0.75, 0.22, 0.24], [0.95, 0.32, 0.3]],
+    nadir: [[0.11, 0.06, 0.1], [0.16, 0.09, 0.13]],
+    seaNadir: 0.55,
+    clouds: [[0.6, 0.24, 0.38], [0.85, 0.36, 0.45]],
+    cloudOpacity: 0.6,
+    attack: 1.5,
+    release: 0.25,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.6, color: [1.0, 0.4, 0.36] },
+    fog: { color: [0.22, 0.09, 0.15], density: 0.0025 },
+    pulse: { period: 6.4, opacity: 0.3, brightness: 0.3, hue: 0.03, dither: 0.35 },
+    stars: 0,
+    transition: 3
+  },
+  // Luna Roja, 2:14 upbeat: sky and clouds follow the music, rising fairly quickly and easing down
+  // slowly (owner: soft easing coming down); bass lights the zenith magenta, highs the clouds. Night
+  // falls over the section's first 4 bars (owner): the 12.8 s transition from the interlude's dusk
+  // is the nightfall, and the stars fade in with it. Night time (21:00) from here on.
+  lunaGroove: {
+    fixedTime: 75600, // 21:00
+    zenith: [[0.015, 0.012, 0.05], [0.22, 0.03, 0.22]],
+    horizon: [[0.12, 0.04, 0.08], [0.6, 0.14, 0.16]],
+    rim: [[0.22, 0.06, 0.09], [1.0, 0.28, 0.2]],
+    nadir: [[0.03, 0.02, 0.04], [0.18, 0.06, 0.09]],
+    seaNadir: 0.55,
+    clouds: [[0.1, 0.04, 0.08], [0.9, 0.32, 0.35]],
+    cloudOpacity: 0.6,
+    attack: 7,
+    release: 0.45,
+    peakDecay: 0.08,
+    floorRise: 0.25,
+    sun: { intensity: 0.9, color: [1.0, 0.38, 0.3] },
+    fog: { color: [0.05, 0.02, 0.04], density: 0.0025 },
+    stars: 6,
+    transition: 12.8 // 4 bars at 150 BPM, 8 beats a bar
+  },
+  // Luna Roja, 4:22: the interlude's sky, intense. Same violet-over-rose layout, burning crimson
+  // and gold, snapping with the drums.
+  lunaBlaze: {
+    fixedTime: 75600,
+    zenith: [[0.12, 0.02, 0.12], [0.6, 0.04, 0.3]],
+    horizon: [[0.5, 0.06, 0.1], [1.6, 0.3, 0.15]],
+    rim: [[0.9, 0.14, 0.12], [2.4, 0.7, 0.25]],
+    nadir: [[0.12, 0.04, 0.08], [0.5, 0.15, 0.15]],
+    seaNadir: 0.55,
+    clouds: [[0.6, 0.12, 0.25], [2.0, 0.6, 0.45]],
+    cloudOpacity: 0.9,
+    attack: 20,
+    release: 3,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 1, color: [1.0, 0.35, 0.25] },
+    fog: { color: [0.2, 0.04, 0.06], density: 0.003 },
+    stars: 0,
+    transition: 0.8
+  },
+  // Luna Roja, 5:00: silence. Dark and still, a faint red line on the horizon, many stars.
+  lunaHush: {
+    fixedTime: 75600,
+    zenith: [[0.02, 0.015, 0.06], [0.03, 0.02, 0.08]],
+    horizon: [[0.16, 0.04, 0.07], [0.22, 0.06, 0.09]],
+    rim: [[0.28, 0.06, 0.08], [0.36, 0.09, 0.1]],
+    nadir: [[0.04, 0.02, 0.04], [0.06, 0.03, 0.05]],
+    seaNadir: 0.55,
+    clouds: [[0.14, 0.05, 0.1], [0.2, 0.08, 0.13]],
+    cloudOpacity: 0.4,
+    attack: 2,
+    release: 0.3,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.6, color: [1.0, 0.36, 0.3] },
+    fog: { color: [0.06, 0.02, 0.04], density: 0.003 },
+    stars: 6,
+    transition: 3
+  },
+  // Luna Roja, 5:13 → 6:20: the slow escalation. The 66 s transition is the build: the sky warms
+  // and brightens toward a fuller version of the interlude, more responsive to the drums.
+  lunaSwell: {
+    fixedTime: 75600,
+    zenith: [[0.07, 0.03, 0.16], [0.18, 0.05, 0.24]],
+    horizon: [[0.45, 0.1, 0.16], [0.75, 0.2, 0.2]],
+    rim: [[0.8, 0.18, 0.18], [1.2, 0.36, 0.26]],
+    nadir: [[0.1, 0.05, 0.08], [0.2, 0.09, 0.12]],
+    seaNadir: 0.55,
+    clouds: [[0.65, 0.22, 0.35], [1.05, 0.42, 0.45]],
+    cloudOpacity: 0.7,
+    attack: 4,
+    release: 0.4,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.8, color: [1.0, 0.4, 0.32] },
+    fog: { color: [0.14, 0.05, 0.1], density: 0.0025 },
+    pulse: { period: 3.2, opacity: 0.3, brightness: 0.35, hue: 0.03, dither: 0.3 },
+    stars: 3,
+    transition: 66
+  },
+  // Luna Roja, 6:20 → 7:00: fading out into deep night while the moon sets into the sea.
+  lunaFade: {
+    fixedTime: 75600,
+    zenith: [[0.015, 0.01, 0.05], [0.02, 0.015, 0.06]],
+    horizon: [[0.08, 0.03, 0.06], [0.1, 0.04, 0.07]],
+    rim: [[0.14, 0.04, 0.07], [0.18, 0.05, 0.08]],
+    nadir: [[0.03, 0.02, 0.03], [0.04, 0.025, 0.04]],
+    seaNadir: 0.55,
+    clouds: [[0.06, 0.03, 0.06], [0.08, 0.04, 0.07]],
+    cloudOpacity: 0.3,
+    attack: 1,
+    release: 0.2,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.15, color: [0.9, 0.4, 0.4] },
+    fog: { color: [0.03, 0.015, 0.03], density: 0.004 },
+    stars: 7,
+    transition: 40
+  },
+  // How Deep Is Your Love, opening: played right after Luna Roja, so it picks up from lunaFade's
+  // deep night with the stars, lifted just enough for the moonlight on the water. Barely reactive.
+  // Every How Deep look is at 21:00 under Luna Roja's moon; clouds breathe once every two bars (5 s).
+  hdiylNight: {
+    fixedTime: 75600,
+    zenith: [[0.02, 0.015, 0.06], [0.035, 0.025, 0.08]],
+    horizon: [[0.12, 0.04, 0.08], [0.16, 0.06, 0.1]],
+    rim: [[0.2, 0.06, 0.09], [0.26, 0.08, 0.11]],
+    nadir: [[0.035, 0.02, 0.04], [0.05, 0.03, 0.05]],
+    seaNadir: 0.55,
+    clouds: [[0.1, 0.04, 0.08], [0.14, 0.06, 0.1]],
+    cloudOpacity: 0.35,
+    attack: 1,
+    release: 0.2,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.35, color: [1.0, 0.38, 0.32] },
+    fog: { color: [0.04, 0.02, 0.04], density: 0.0035 },
+    stars: 7,
+    transition: 6
+  },
+  // 0:22, the live guitar comes in: something subtle. The horizon warms a little over 10 s and the
+  // clouds start breathing.
+  hdiylGlow: {
+    fixedTime: 75600,
+    zenith: [[0.04, 0.025, 0.11], [0.07, 0.035, 0.15]],
+    horizon: [[0.26, 0.07, 0.12], [0.38, 0.11, 0.16]],
+    rim: [[0.4, 0.1, 0.13], [0.55, 0.15, 0.17]],
+    nadir: [[0.06, 0.03, 0.06], [0.09, 0.05, 0.08]],
+    seaNadir: 0.55,
+    clouds: [[0.3, 0.1, 0.2], [0.45, 0.16, 0.26]],
+    cloudOpacity: 0.45,
+    attack: 1.5,
+    release: 0.25,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.5, color: [1.0, 0.38, 0.32] },
+    fog: { color: [0.08, 0.03, 0.06], density: 0.003 },
+    pulse: { period: 5, opacity: 0.2, brightness: 0.2, hue: 0.02, dither: 0.4 },
+    stars: 6,
+    transition: 10
+  },
+  // The breeze parts (falling leaves): a warm amber-rose horizon, clouds breathing deeper.
+  hdiylBreeze: {
+    fixedTime: 75600,
+    zenith: [[0.06, 0.03, 0.13], [0.1, 0.05, 0.18]],
+    horizon: [[0.45, 0.16, 0.12], [0.6, 0.24, 0.16]],
+    rim: [[0.65, 0.24, 0.14], [0.85, 0.34, 0.2]],
+    nadir: [[0.08, 0.04, 0.06], [0.13, 0.07, 0.09]],
+    seaNadir: 0.55,
+    clouds: [[0.55, 0.22, 0.22], [0.8, 0.34, 0.3]],
+    cloudOpacity: 0.55,
+    attack: 2,
+    release: 0.3,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.6, color: [1.0, 0.4, 0.32] },
+    fog: { color: [0.12, 0.05, 0.07], density: 0.003 },
+    pulse: { period: 5, opacity: 0.25, brightness: 0.25, hue: 0.03, dither: 0.4 },
+    stars: 5,
+    transition: 4
+  },
+  // The verses: back to violet with a rose horizon, a little livelier than the guitar's glow.
+  hdiylVerse: {
+    fixedTime: 75600,
+    zenith: [[0.05, 0.03, 0.13], [0.09, 0.04, 0.18]],
+    horizon: [[0.32, 0.09, 0.15], [0.48, 0.14, 0.2]],
+    rim: [[0.5, 0.13, 0.16], [0.7, 0.2, 0.22]],
+    nadir: [[0.07, 0.035, 0.07], [0.11, 0.06, 0.09]],
+    seaNadir: 0.55,
+    clouds: [[0.38, 0.13, 0.26], [0.6, 0.22, 0.34]],
+    cloudOpacity: 0.5,
+    attack: 2.5,
+    release: 0.3,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.55, color: [1.0, 0.38, 0.32] },
+    fog: { color: [0.09, 0.035, 0.07], density: 0.003 },
+    pulse: { period: 5, opacity: 0.2, brightness: 0.2, hue: 0.02, dither: 0.4 },
+    stars: 6,
+    transition: 4
+  },
+  // The choruses: sky and clouds follow the music (a gentler lunaGroove): bass lights the zenith
+  // magenta, highs the rose clouds. Blends in over one bar.
+  hdiylChorus: {
+    fixedTime: 75600,
+    zenith: [[0.04, 0.02, 0.1], [0.2, 0.04, 0.22]],
+    horizon: [[0.3, 0.08, 0.14], [0.75, 0.2, 0.22]],
+    rim: [[0.45, 0.12, 0.15], [1.1, 0.32, 0.26]],
+    nadir: [[0.06, 0.03, 0.06], [0.18, 0.07, 0.1]],
+    seaNadir: 0.55,
+    clouds: [[0.3, 0.1, 0.18], [1.0, 0.38, 0.4]],
+    cloudOpacity: 0.6,
+    attack: 5,
+    release: 0.4,
+    peakDecay: 0.07,
+    floorRise: 0.25,
+    sun: { intensity: 0.7, color: [1.0, 0.38, 0.3] },
+    fog: { color: [0.08, 0.03, 0.06], density: 0.0028 },
+    stars: 5,
+    transition: 2.5
+  },
+  // From 2:42, distorted guitar: a milder lunaBlaze, crimson and gold, snapping with the drums.
+  hdiylSurge: {
+    fixedTime: 75600,
+    zenith: [[0.08, 0.02, 0.12], [0.4, 0.04, 0.28]],
+    horizon: [[0.4, 0.07, 0.12], [1.2, 0.26, 0.18]],
+    rim: [[0.7, 0.12, 0.14], [1.8, 0.55, 0.25]],
+    nadir: [[0.1, 0.04, 0.07], [0.35, 0.12, 0.13]],
+    seaNadir: 0.55,
+    clouds: [[0.45, 0.1, 0.22], [1.5, 0.5, 0.42]],
+    cloudOpacity: 0.8,
+    attack: 12,
+    release: 1.5,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.9, color: [1.0, 0.36, 0.26] },
+    fog: { color: [0.15, 0.04, 0.06], density: 0.003 },
+    stars: 3,
+    transition: 1.2
+  },
+  // The small build-ups (two bars into each highlight): the 5 s transition is the build, a glare
+  // rising on the horizon. The highlight itself is lunaBlaze.
+  hdiylBuild: {
+    fixedTime: 75600,
+    zenith: [[0.2, 0.05, 0.25], [0.4, 0.08, 0.35]],
+    horizon: [[1.2, 0.4, 0.25], [1.6, 0.6, 0.3]],
+    rim: [[1.8, 0.7, 0.3], [2.4, 1.0, 0.4]],
+    nadir: [[0.25, 0.1, 0.12], [0.4, 0.16, 0.16]],
+    seaNadir: 0.55,
+    clouds: [[1.1, 0.45, 0.4], [1.6, 0.7, 0.5]],
+    cloudOpacity: 0.85,
+    attack: 6,
+    release: 0.6,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 1, color: [1.0, 0.4, 0.28] },
+    fog: { color: [0.25, 0.08, 0.1], density: 0.003 },
+    stars: 2,
+    transition: 5
+  },
+  // Resistiendo: something lurks in the dark. Every look is at 21:00, near black, with a cold haze
+  // that the eyes and the veins glow through. The opening (the tic-toc) barely moves.
+  resistDark: {
+    fixedTime: 75600,
+    zenith: [[0.01, 0.012, 0.02], [0.02, 0.025, 0.035]],
+    horizon: [[0.04, 0.06, 0.07], [0.06, 0.09, 0.1]],
+    rim: [[0.06, 0.08, 0.09], [0.09, 0.12, 0.13]],
+    nadir: [[0.02, 0.025, 0.03], [0.035, 0.04, 0.045]],
+    clouds: [[0.03, 0.035, 0.04], [0.05, 0.06, 0.065]],
+    cloudOpacity: 0.7,
+    attack: 1.5,
+    release: 0.3,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.08, color: [0.5, 0.6, 0.7] },
+    fog: { color: [0.025, 0.03, 0.035], density: 0.006 },
+    stars: 2,
+    transition: 4
+  },
+  // 1:10, the bass riff: the zenith throbs a deep blood red with it; the horizon stays cold.
+  resistRiff: {
+    fixedTime: 75600,
+    zenith: [[0.015, 0.01, 0.02], [0.14, 0.01, 0.03]],
+    horizon: [[0.04, 0.06, 0.07], [0.07, 0.08, 0.09]],
+    rim: [[0.06, 0.08, 0.09], [0.12, 0.1, 0.11]],
+    nadir: [[0.025, 0.02, 0.03], [0.08, 0.025, 0.035]],
+    clouds: [[0.035, 0.03, 0.04], [0.09, 0.04, 0.05]],
+    cloudOpacity: 0.75,
+    attack: 8,
+    release: 1.2,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.1, color: [0.7, 0.4, 0.45] },
+    fog: { color: [0.03, 0.025, 0.035], density: 0.006 },
+    stars: 2,
+    transition: 3
+  },
+  // 1:45, slightly louder: the same, a notch brighter.
+  resistSwell: {
+    fixedTime: 75600,
+    zenith: [[0.025, 0.012, 0.025], [0.2, 0.015, 0.04]],
+    horizon: [[0.06, 0.06, 0.07], [0.12, 0.08, 0.09]],
+    rim: [[0.09, 0.08, 0.09], [0.2, 0.1, 0.1]],
+    nadir: [[0.03, 0.02, 0.03], [0.1, 0.03, 0.04]],
+    clouds: [[0.05, 0.035, 0.045], [0.14, 0.05, 0.06]],
+    cloudOpacity: 0.8,
+    attack: 9,
+    release: 1.3,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.12, color: [0.8, 0.4, 0.4] },
+    fog: { color: [0.04, 0.025, 0.035], density: 0.0055 },
+    stars: 1,
+    transition: 4
+  },
+  // 2:02, distorted guitars: the horizon turns to rust, the clouds catch a dirty red.
+  resistDistort: {
+    fixedTime: 75600,
+    zenith: [[0.03, 0.01, 0.02], [0.25, 0.02, 0.04]],
+    horizon: [[0.16, 0.04, 0.03], [0.4, 0.08, 0.04]],
+    rim: [[0.25, 0.06, 0.03], [0.6, 0.12, 0.05]],
+    nadir: [[0.05, 0.02, 0.02], [0.14, 0.04, 0.03]],
+    clouds: [[0.08, 0.025, 0.025], [0.3, 0.06, 0.04]],
+    cloudOpacity: 0.9,
+    attack: 12,
+    release: 1.8,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 0.15, color: [1.0, 0.3, 0.2] },
+    fog: { color: [0.07, 0.02, 0.02], density: 0.005 },
+    stars: 0,
+    transition: 2
+  },
+  // 2:20, the drums: red and black snapping with every hit, the clouds lit by the cymbals.
+  resistDrums: {
+    fixedTime: 75600,
+    zenith: [[0.03, 0.005, 0.015], [0.4, 0.02, 0.05]],
+    horizon: [[0.2, 0.03, 0.03], [0.75, 0.1, 0.05]],
+    rim: [[0.3, 0.05, 0.03], [1.2, 0.2, 0.06]],
+    nadir: [[0.06, 0.02, 0.02], [0.22, 0.05, 0.04]],
+    clouds: [[0.06, 0.015, 0.02], [0.6, 0.1, 0.06]],
+    cloudOpacity: 1,
+    attack: 16,
+    release: 2.5,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.2, color: [1.0, 0.25, 0.15] },
+    fog: { color: [0.08, 0.015, 0.02], density: 0.005 },
+    stars: 0,
+    transition: 0.8
+  },
+  // 3:12, quiet again: back to the cold dark, the rust gone from the horizon.
+  resistHush: {
+    fixedTime: 75600,
+    zenith: [[0.012, 0.01, 0.02], [0.06, 0.012, 0.025]],
+    horizon: [[0.05, 0.05, 0.06], [0.08, 0.06, 0.07]],
+    rim: [[0.07, 0.06, 0.07], [0.12, 0.08, 0.08]],
+    nadir: [[0.02, 0.02, 0.025], [0.05, 0.025, 0.03]],
+    clouds: [[0.03, 0.03, 0.035], [0.07, 0.04, 0.045]],
+    cloudOpacity: 0.75,
+    attack: 4,
+    release: 0.8,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.08, color: [0.6, 0.5, 0.6] },
+    fog: { color: [0.03, 0.025, 0.03], density: 0.006 },
+    stars: 1,
+    transition: 3
+  },
+  // 3:30 to the climax: a restrained climb. The 70 s blend is the climb: a dark red glow creeps up
+  // the horizon loop by loop, and the sky reacts a little more each time.
+  resistCreep: {
+    fixedTime: 75600,
+    zenith: [[0.03, 0.008, 0.02], [0.22, 0.015, 0.04]],
+    horizon: [[0.22, 0.035, 0.03], [0.45, 0.07, 0.04]],
+    rim: [[0.35, 0.05, 0.03], [0.7, 0.12, 0.05]],
+    nadir: [[0.05, 0.015, 0.02], [0.12, 0.03, 0.03]],
+    clouds: [[0.08, 0.02, 0.025], [0.3, 0.05, 0.04]],
+    cloudOpacity: 0.95,
+    attack: 9,
+    release: 1.4,
+    peakDecay: 0.07,
+    floorRise: 0.2,
+    sun: { intensity: 0.14, color: [1.0, 0.3, 0.2] },
+    fog: { color: [0.06, 0.015, 0.02], density: 0.0055 },
+    stars: 0,
+    transition: 70
+  },
+  // 4:37, the last bar before the climax: the sky splits open behind the stage as the eye opens.
+  resistWake: {
+    fixedTime: 75600,
+    zenith: [[0.25, 0.02, 0.05], [0.4, 0.04, 0.08]],
+    horizon: [[1.2, 0.3, 0.08], [1.6, 0.45, 0.1]],
+    rim: [[1.8, 0.5, 0.1], [2.4, 0.75, 0.15]],
+    nadir: [[0.2, 0.05, 0.04], [0.35, 0.08, 0.05]],
+    clouds: [[0.8, 0.15, 0.06], [1.2, 0.3, 0.08]],
+    cloudOpacity: 1,
+    attack: 8,
+    release: 1,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 0.4, color: [1.0, 0.35, 0.15] },
+    fog: { color: [0.15, 0.03, 0.02], density: 0.004 },
+    stars: 0,
+    transition: 2.2
+  },
+  // 4:39.6, the climax: the attack. Blood red and violet, snapping hard with the drums and the synth.
+  resistAttack: {
+    fixedTime: 75600,
+    zenith: [[0.12, 0.0, 0.1], [0.7, 0.03, 0.4]],
+    horizon: [[0.4, 0.04, 0.05], [1.4, 0.2, 0.1]],
+    rim: [[0.6, 0.08, 0.05], [2.0, 0.45, 0.12]],
+    nadir: [[0.1, 0.02, 0.04], [0.4, 0.06, 0.1]],
+    clouds: [[0.25, 0.02, 0.08], [1.4, 0.2, 0.3]],
+    cloudOpacity: 1,
+    attack: 20,
+    release: 3,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.3, color: [1.0, 0.2, 0.25] },
+    fog: { color: [0.12, 0.01, 0.04], density: 0.0045 },
+    stars: 0,
+    transition: 0.6
+  },
+  // 5:49, the drums die: a dim violet drone, barely moving; the bass in the veins is all that is left.
+  resistDrone: {
+    fixedTime: 75600,
+    zenith: [[0.02, 0.008, 0.03], [0.04, 0.012, 0.05]],
+    horizon: [[0.08, 0.03, 0.06], [0.11, 0.04, 0.08]],
+    rim: [[0.12, 0.04, 0.07], [0.16, 0.05, 0.09]],
+    nadir: [[0.025, 0.015, 0.03], [0.04, 0.02, 0.04]],
+    clouds: [[0.05, 0.02, 0.05], [0.08, 0.03, 0.07]],
+    cloudOpacity: 0.7,
+    attack: 1,
+    release: 0.2,
+    peakDecay: 0.04,
+    floorRise: 0.25,
+    sun: { intensity: 0.08, color: [0.7, 0.3, 0.6] },
+    fog: { color: [0.03, 0.015, 0.03], density: 0.006 },
+    stars: 3,
+    transition: 10
+  },
+  // 5 años después. The whole song stays at 21:00, so the time of day never sweeps between looks.
+  // 0:00, sad piano and bluesy guitar: an overcast night in the rain, a dim sodium glow of a city
+  // on the horizon that lifts a little with the piano.
+  anosRain: {
+    fixedTime: 75600,
+    zenith: [[0.03, 0.04, 0.07], [0.05, 0.065, 0.1]],
+    horizon: [[0.16, 0.12, 0.12], [0.26, 0.18, 0.15]],
+    rim: [[0.2, 0.14, 0.12], [0.34, 0.22, 0.16]],
+    nadir: [[0.05, 0.055, 0.07], [0.08, 0.08, 0.1]],
+    clouds: [[0.08, 0.09, 0.12], [0.14, 0.15, 0.19]],
+    cloudOpacity: 1,
+    attack: 2,
+    release: 0.3,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.1, color: [0.55, 0.62, 0.8] },
+    fog: { color: [0.07, 0.08, 0.1], density: 0.008 },
+    stars: 0,
+    transition: 4
+  },
+  // 0:32, drums and bass come in gently: the rain eases, the clouds thin a little (20 s).
+  anosDrift: {
+    fixedTime: 75600,
+    zenith: [[0.04, 0.05, 0.09], [0.08, 0.08, 0.14]],
+    horizon: [[0.2, 0.14, 0.13], [0.36, 0.22, 0.16]],
+    rim: [[0.26, 0.17, 0.14], [0.45, 0.28, 0.18]],
+    nadir: [[0.06, 0.06, 0.08], [0.1, 0.09, 0.11]],
+    clouds: [[0.1, 0.1, 0.14], [0.2, 0.19, 0.24]],
+    cloudOpacity: 0.9,
+    attack: 4,
+    release: 0.6,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 0.12, color: [0.6, 0.62, 0.8] },
+    fog: { color: [0.08, 0.08, 0.1], density: 0.006 },
+    stars: 0,
+    transition: 20
+  },
+  // 1:04, building slowly: the rain has stopped; a warm glow grows on the horizon and the clouds
+  // open (30 s).
+  anosClearing: {
+    fixedTime: 75600,
+    zenith: [[0.05, 0.05, 0.12], [0.12, 0.08, 0.2]],
+    horizon: [[0.4, 0.2, 0.12], [0.65, 0.32, 0.15]],
+    rim: [[0.55, 0.26, 0.12], [0.9, 0.45, 0.18]],
+    nadir: [[0.08, 0.06, 0.08], [0.15, 0.1, 0.1]],
+    clouds: [[0.18, 0.12, 0.16], [0.4, 0.24, 0.26]],
+    cloudOpacity: 0.65,
+    attack: 6,
+    release: 0.9,
+    peakDecay: 0.06,
+    floorRise: 0.25,
+    sun: { intensity: 0.18, color: [0.9, 0.6, 0.4] },
+    fog: { color: [0.1, 0.07, 0.07], density: 0.004 },
+    stars: 1,
+    transition: 30
+  },
+  // 1:36, the melody stops and the bass plays something funky: dark, the zenith throbbing magenta
+  // with each bass note.
+  anosFunk: {
+    fixedTime: 75600,
+    zenith: [[0.02, 0.01, 0.03], [0.3, 0.03, 0.25]],
+    horizon: [[0.06, 0.03, 0.06], [0.14, 0.05, 0.1]],
+    rim: [[0.08, 0.04, 0.07], [0.2, 0.07, 0.14]],
+    nadir: [[0.03, 0.015, 0.03], [0.12, 0.03, 0.09]],
+    clouds: [[0.04, 0.02, 0.04], [0.1, 0.04, 0.08]],
+    cloudOpacity: 0.6,
+    attack: 12,
+    release: 2,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 0.08, color: [0.7, 0.3, 0.6] },
+    fog: { color: [0.03, 0.015, 0.03], density: 0.005 },
+    stars: 2,
+    transition: 1.2
+  },
+  // 1:47, the 70s fuzz groove: burnt orange to mustard with the guitars, a plum zenith turning hot
+  // magenta with the bass, the parts of the sky sliding a little against each other.
+  anos70s: {
+    fixedTime: 75600,
+    zenith: [[0.12, 0.03, 0.12], [0.5, 0.08, 0.3]],
+    horizon: [[0.6, 0.25, 0.05], [1.1, 0.55, 0.1]],
+    rim: [[0.8, 0.35, 0.08], [1.4, 0.85, 0.15]],
+    nadir: [[0.1, 0.05, 0.05], [0.3, 0.14, 0.08]],
+    clouds: [[0.35, 0.1, 0.25], [1.1, 0.5, 0.4]],
+    cloudOpacity: 0.85,
+    attack: 12,
+    release: 2,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 0.25, color: [1.0, 0.55, 0.25] },
+    fog: { color: [0.12, 0.05, 0.06], density: 0.003 },
+    stars: 0,
+    shimmer: 0.04,
+    transition: 1.5
+  },
+  // 2:29, heavier and funkier: hotter, snapping harder, sliding more.
+  anosHeavy: {
+    fixedTime: 75600,
+    zenith: [[0.2, 0.03, 0.1], [0.75, 0.08, 0.3]],
+    horizon: [[0.8, 0.22, 0.04], [1.4, 0.5, 0.08]],
+    rim: [[1.0, 0.3, 0.06], [1.9, 0.8, 0.15]],
+    nadir: [[0.14, 0.05, 0.05], [0.4, 0.15, 0.08]],
+    clouds: [[0.5, 0.1, 0.25], [1.5, 0.45, 0.35]],
+    cloudOpacity: 0.95,
+    attack: 16,
+    release: 2.6,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.3, color: [1.0, 0.45, 0.2] },
+    fog: { color: [0.15, 0.05, 0.05], density: 0.003 },
+    stars: 0,
+    shimmer: 0.07,
+    transition: 1
+  },
+  // 3:01, the dissonant jazz: a sickly green horizon under a violet zenith, every part of the sky
+  // wobbling in hue on its own, out of step with the others.
+  anosJazz: {
+    fixedTime: 75600,
+    zenith: [[0.05, 0.03, 0.1], [0.2, 0.08, 0.3]],
+    horizon: [[0.12, 0.2, 0.12], [0.3, 0.45, 0.25]],
+    rim: [[0.18, 0.25, 0.12], [0.45, 0.55, 0.25]],
+    nadir: [[0.05, 0.06, 0.06], [0.12, 0.14, 0.12]],
+    clouds: [[0.15, 0.18, 0.12], [0.45, 0.4, 0.3]],
+    cloudOpacity: 0.8,
+    attack: 9,
+    release: 1,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 0.12, color: [0.6, 0.8, 0.5] },
+    fog: { color: [0.06, 0.08, 0.06], density: 0.004 },
+    stars: 1,
+    shimmer: 0.12,
+    transition: 2
+  },
+  // 3:33, the dissonant groove, building: acid green against magenta, arriving over 40 s.
+  anosClash: {
+    fixedTime: 75600,
+    zenith: [[0.15, 0.02, 0.15], [0.7, 0.05, 0.55]],
+    horizon: [[0.2, 0.4, 0.05], [0.6, 1.1, 0.1]],
+    rim: [[0.3, 0.5, 0.08], [0.9, 1.4, 0.15]],
+    nadir: [[0.08, 0.08, 0.06], [0.25, 0.25, 0.12]],
+    clouds: [[0.2, 0.05, 0.25], [0.9, 0.3, 1.0]],
+    cloudOpacity: 0.9,
+    attack: 14,
+    release: 2.2,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.2, color: [0.8, 1.0, 0.4] },
+    fog: { color: [0.08, 0.1, 0.06], density: 0.003 },
+    stars: 0,
+    shimmer: 0.08,
+    transition: 40
+  },
+  // 4:58, the sad melody returns with momentum: a stormy blue night in heavy rain, gold breaking
+  // through low on the horizon and lighting the clouds as the music swells.
+  anosReturn: {
+    fixedTime: 75600,
+    zenith: [[0.03, 0.05, 0.12], [0.12, 0.16, 0.35]],
+    horizon: [[0.45, 0.28, 0.12], [0.9, 0.6, 0.25]],
+    rim: [[0.6, 0.36, 0.14], [1.3, 0.85, 0.35]],
+    nadir: [[0.07, 0.07, 0.1], [0.16, 0.14, 0.15]],
+    clouds: [[0.1, 0.12, 0.18], [0.55, 0.45, 0.35]],
+    cloudOpacity: 1,
+    attack: 8,
+    release: 1,
+    peakDecay: 0.07,
+    floorRise: 0.2,
+    sun: { intensity: 0.3, color: [1.0, 0.75, 0.45] },
+    fog: { color: [0.1, 0.1, 0.12], density: 0.006 },
+    stars: 0,
+    transition: 3
+  },
+  // 6:02, the fade: the rain eases off and a pale dawn comes up over 35 s, barely moving.
+  anosDawn: {
+    fixedTime: 75600,
+    zenith: [[0.25, 0.3, 0.5], [0.3, 0.35, 0.55]],
+    horizon: [[1.0, 0.62, 0.45], [1.1, 0.7, 0.5]],
+    rim: [[1.3, 0.8, 0.5], [1.4, 0.9, 0.55]],
+    nadir: [[0.25, 0.22, 0.25], [0.3, 0.26, 0.28]],
+    clouds: [[0.95, 0.6, 0.65], [1.05, 0.7, 0.7]],
+    cloudOpacity: 0.6,
+    attack: 1,
+    release: 0.2,
+    peakDecay: 0.04,
+    floorRise: 0.25,
+    sun: { intensity: 0.35, color: [1.0, 0.75, 0.55] },
+    fog: { color: [0.5, 0.42, 0.42], density: 0.002 },
+    stars: 0,
+    transition: 35
   }
 } satisfies Record<string, SkyPreset>
 
@@ -397,6 +1259,7 @@ type SkyLook = {
   sunColor: RGB
   fogColor: RGB
   fogDensity: number
+  stars: number // -1 = the renderer's default
 }
 
 let shown: SkyLook | null = null // last look written (before the lightning flash)
@@ -467,13 +1330,14 @@ function lookOf(p: SkyPreset): SkyLook {
     zenith: hue(sample(p.zenith, bass.level), 0.7),
     horizon: hue(sample(p.horizon, mids.level), 1.3),
     rim: hue(sample(p.rim, mids.level), 2.3),
-    nadir: hue(sample(p.nadir, amp.level), 0.5),
+    nadir: p.seaNadir !== undefined ? scaleRGB(hue(sample(p.horizon, mids.level), 1.3), p.seaNadir) : hue(sample(p.nadir, amp.level), 0.5),
     clouds: p.pulse ? scaleRGB(rotateHue(clouds, p.pulse.hue * w), 1 + p.pulse.brightness * w) : clouds,
     cloudOpacity: Math.max(0, Math.min(1, p.cloudOpacity * (1 + (p.pulse?.opacity ?? 0) * w))),
     sunIntensity: sun.intensity,
     sunColor: sun.color,
     fogColor: fog.color,
-    fogDensity: fog.density
+    fogDensity: fog.density,
+    stars: p.stars ?? -1
   }
 }
 
@@ -488,7 +1352,9 @@ function blendLooks(a: SkyLook, b: SkyLook, k: number): SkyLook {
     sunIntensity: lerp(a.sunIntensity, b.sunIntensity, k),
     sunColor: lerpRGB(a.sunColor, b.sunColor, k),
     fogColor: lerpRGB(a.fogColor, b.fogColor, k),
-    fogDensity: lerp(a.fogDensity, b.fogDensity, k)
+    fogDensity: lerp(a.fogDensity, b.fogDensity, k),
+    // Stars fade in and out with the blend (a default on either side snaps to the new look).
+    stars: a.stars < 0 || b.stars < 0 ? b.stars : lerp(a.stars, b.stars, k)
   }
 }
 
@@ -511,15 +1377,55 @@ function writeSky(p: SkyPreset) {
       nadir: flashed(look.nadir, 0.5)
     },
     clouds: { opacity: look.cloudOpacity, speed: CLOUD_SPEED, color: flashed(look.clouds, 1) },
-    stars: p.stars === undefined ? undefined : { brightness: p.stars },
+    stars: look.stars < 0 ? undefined : { brightness: look.stars },
     skyboxTexture: p.texture
   })
-  if (blending || blendFrom !== null) {
-    // Sun and fog only change during a blend; write the final values once when it ends.
-    Sun.createOrReplace(engine.RootEntity, { intensity: look.sunIntensity, color: constant(look.sunColor) })
+  if (blending || blendFrom !== null || sunMoved) {
+    // Sun and fog only change during a blend or when the sun is moved; write the final values once
+    // when it ends.
+    Sun.createOrReplace(engine.RootEntity, {
+      intensity: look.sunIntensity * sunBoost,
+      color: constant(sunColor ?? look.sunColor),
+      direction: sunDirection ?? undefined,
+      visible: sunVisible
+    })
     EnvironmentFog.createOrReplace(engine.RootEntity, { color: constant(look.fogColor), density: look.fogDensity })
     if (!blending) blendFrom = null
+    sunMoved = false
   }
+}
+
+let sunDirection: Vector3 | null = null // fixed sun direction (a song moving the sun), null = time of day
+let sunVisible = true // false hides the sun and moon discs, not their light
+let sunBoost = 1 // multiplier on the preset's sun intensity (flashes)
+let sunColor: RGB | null = null // replaces the preset's sun color (a song tinting the light)
+let sunMoved = false
+
+export function setSunVisible(visible: boolean) {
+  if (visible === sunVisible) return
+  sunVisible = visible
+  sunMoved = true
+}
+
+export function setSunColor(color: RGB | null) {
+  if (color === sunColor) return
+  sunColor = color
+  sunMoved = true
+}
+
+export function setSunBoost(boost: number) {
+  if (Math.abs(boost - sunBoost) < 0.01) return
+  sunBoost = boost
+  sunMoved = true
+}
+
+// Fixes where the sun is (the direction its light travels), or null for the time-of-day path.
+// Written with the next sky update.
+export function setSunDirection(direction: Vector3 | null) {
+  if (direction === null && sunDirection === null) return
+  if (direction !== null && sunDirection !== null && Vector3.distanceSquared(direction, sunDirection) < 1e-8) return
+  sunDirection = direction
+  sunMoved = true
 }
 
 // Lightning: lights the whole sky (and with it the ambient light) for a moment. 0..1.
