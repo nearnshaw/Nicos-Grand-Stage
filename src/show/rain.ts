@@ -1,4 +1,4 @@
-import { engine, Entity, ParticleSystem, PBParticleSystem_BlendMode, PBParticleSystem_SimulationSpace, Transform } from '@dcl/sdk/ecs'
+import { engine, Entity, ParticleSystem, PBParticleSystem_BlendMode, PBParticleSystem_SimulationSpace, TextureWrapMode, Transform } from '@dcl/sdk/ecs'
 import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { FLOOR_Y } from '../venue'
 
@@ -30,10 +30,24 @@ const LOOKS: Record<RainMode, Look> = {
 let emitter: Entity | null = null
 let mode: RainMode | null = null
 
+// The Explorer asks for a particle texture once, when it first sees it, and never again: if that
+// request fails (seen in the published scene, where the drops stayed white quads), nothing retries.
+// Changing the wrap mode makes it a new texture to the Explorer, so it asks again. Clamp and mirror
+// draw a sprite the same, so each time the rain starts it swaps between them.
+let textureTurn = 0
+function rainTexture() {
+  return { src: TEXTURE, wrapMode: textureTurn % 2 === 0 ? TextureWrapMode.TWM_CLAMP : TextureWrapMode.TWM_MIRROR }
+}
+
 export function setRain(next: RainMode | null) {
   if (next === mode || emitter === null) return
+  const starting = mode === null
   mode = next
   const ps = ParticleSystem.getMutable(emitter)
+  if (starting) {
+    textureTurn++
+    ps.texture = rainTexture()
+  }
   ps.active = mode !== null
   if (mode === null) return
   const look = LOOKS[mode]
@@ -65,7 +79,7 @@ export function setupRain() {
     gravity: 2.5,
     limitVelocity: { speed: look.speed, dampen: 1 },
     additionalForce: Vector3.create(0.4, 0, -0.3), // a faint slant toward the audience
-    texture: { src: TEXTURE },
+    texture: rainTexture(),
     blendMode: PBParticleSystem_BlendMode.PSB_ALPHA,
     simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD,
     shape: ParticleSystem.Shape.Box({ size: Vector3.create(AREA.width, AREA.depth, 3) })

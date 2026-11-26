@@ -1,8 +1,9 @@
 import { engine, Entity, Schemas } from '@dcl/sdk/ecs'
 import { syncEntity } from '@dcl/sdk/network'
-import { historyTime } from '../audio'
+import { audio, historyTime } from '../audio'
+import { chirpDebug, fileTimeSince, hearChirp, LEAD_IN } from './chirp'
 import { checkKickoff, isKickoff } from './kickoff'
-import { applyEffects, DEFAULT_EFFECTS, getAppliedEffects, toggledEffects } from './effects'
+import { applyEffects, DEFAULT_EFFECTS, getAppliedEffects, sceneryOf, toggledEffects } from './effects'
 import { Song, SONGS } from './songs'
 
 // Show control. The admin panel writes commands into the synced ShowState; every client applies
@@ -130,9 +131,11 @@ export function stopLocalSong() {
 }
 
 // Clean up between songs (owner): stopping a song clears the stage back to the default look, and
-// arming or starting one switches straight to its opening look, so nothing from the previous song
-// (a moon, a desert, a planet) lingers while the next one begins. A song that simply ends keeps
-// its final look until the next one is armed.
+// arming or starting one switches straight to the scenery of its opening look (the road, the sea,
+// its sky), so nothing from the previous song (a moon, a desert, a planet) lingers while the next
+// one begins. Only the scenery: animations, lights and fires wait for the song itself (owner,
+// 2026-11-25), when the runner reaches the opening marker at 0:00 of the file. A song that simply
+// ends keeps its final look until the next one is armed.
 function handleSongCommand(command: string, songId: string) {
   testDriven = false
   const song = SONGS.find((s) => s.id === songId) ?? null
@@ -142,14 +145,30 @@ function handleSongCommand(command: string, songId: string) {
     applyEffects(DEFAULT_EFFECTS)
     return
   }
-  applyEffects(song.markers[0].effects)
+  applyEffects(sceneryOf(song.markers[0].effects))
   if (command === 'start') {
-    beginSong(song, 0, 1)
+    // Start now is pressed together with play on the chirped file, which reaches the original
+    // file's 0:00 only after its lead-in.
+    beginSong(song, -LEAD_IN, 1)
     return
   }
   songRun.phase = 'listening'
   songRun.song = song
   songRun.listenBest = 0
+}
+
+// While a song is armed, the sync chirp heard in the stream starts it at the exact moment for this
+// player (chirp.ts). The timeline starts at a negative file time: the chirped file plays its
+// lead-in first. Chirps are ignored once a song is playing, so nothing in the music can restart it.
+function listenForChirp() {
+  const now = wallNow()
+  const hit = hearChirp(now, audio.bands)
+  if (hit === null) return
+  if (songRun.phase !== 'listening' || songRun.song === null) {
+    chirpDebug.lastHit += ' · ignored, no song armed'
+    return
+  }
+  beginSong(songRun.song, fileTimeSince(hit.start, now), 1)
 }
 
 let lastCheckedStep = -1
@@ -220,6 +239,7 @@ export function setupShow() {
       seenSongSeq = state.songSeq
       handleSongCommand(state.songCommand, state.songId)
     }
+    if (!testDriven) listenForChirp()
     runSong(dt)
   })
 }

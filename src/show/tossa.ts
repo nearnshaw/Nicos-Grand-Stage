@@ -19,6 +19,7 @@ import { RGB, setSunDirection } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
 import { songSince } from './luna'
 import { getSongBeat, songRun } from './show'
+import { calmRate } from '../comfort'
 
 // Tossa de Mar: a sweet, romantic afternoon on the Costa Brava, all on the open sea (src/sea.ts).
 //  - 'sun-low': the sun hangs low over the sea behind stage left (the same place Luna Roja's sun
@@ -533,7 +534,7 @@ function updateOrbs(dt: number) {
   const raw = audio.bands[0] + audio.bands[1]
   bassPeak = Math.max(raw, 0.01, bassPeak * (1 - 0.15 * dt))
   const target = Math.min(1, raw / bassPeak) ** 2
-  bass += (target - bass) * Math.min(1, (target > bass ? orbDef.rise : orbDef.fall) * dt)
+  bass += (target - bass) * Math.min(1, calmRate(target > bass ? orbDef.rise : orbDef.fall) * dt)
 
   const anyShown = orbs.some((o) => o.shown)
   if (orbMode === null && !anyShown) return

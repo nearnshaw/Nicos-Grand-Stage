@@ -14,6 +14,20 @@ import { LiquidMode, setLiquid } from './liquid'
 import { setSongSpots, setSpotsDance, SongSpotStyle } from './spots'
 import { DustMode, GlitterMode, GullMode, OrbMode, setDolphins, setGlitter, setGulls, setOrbs, setSunDust, setTossaCoast, setTossaSun } from './tossa'
 import {
+  AlienMode,
+  GlyphMode,
+  SaucerMode,
+  setAliens,
+  setBeacon,
+  setGiants,
+  setGlyphs,
+  setMothership,
+  setSaucers,
+  setSchadenMax,
+  setSignal,
+  setWormhole
+} from './aliens'
+import {
   MoodName,
   setClimax,
   setDissolve,
@@ -37,6 +51,9 @@ export type Effect = {
   set: string
   group?: string
   placeholder?: boolean // listed in the panel, does nothing yet
+  // Part of the place itself (the road, the sea, a moon already up), with nothing happening in it.
+  // Shown while a song is armed; everything else waits for the song to start.
+  scenery?: boolean
 }
 
 export const EFFECTS: Effect[] = [
@@ -46,11 +63,11 @@ export const EFFECTS: Effect[] = [
   { id: 'spots-pulse', label: 'Spotlight pulse', set: 'General', placeholder: true },
   { id: 'spots-dance', label: 'Spotlights · Dance', set: 'General' },
   { id: 'screen-glow-pulse', label: 'Screen glow pulse', set: 'General', placeholder: true },
-  { id: 'venue-walls', label: 'Walls: keep players on the pier', set: 'General' },
+  { id: 'venue-walls', label: 'Walls: keep players on the pier', set: 'General', scenery: true },
   { id: 'sky-desert', label: 'Sky · Desert sun', set: 'Chan Chan', group: 'sky' },
   { id: 'sky-clouds', label: 'Sky · Clouds', set: 'Chan Chan', group: 'sky' },
   { id: 'sky-storm', label: 'Sky · Storm', set: 'Chan Chan', group: 'sky' },
-  { id: 'desert', label: 'Desert road', set: 'Chan Chan' },
+  { id: 'desert', label: 'Desert road', set: 'Chan Chan', scenery: true },
   { id: 'road-moving', label: 'Road moving', set: 'Chan Chan' },
   { id: 'wind', label: 'Wind (flying debris)', set: 'Chan Chan' },
   { id: 'lightning', label: 'Lightning (high-band hits)', set: 'Chan Chan' },
@@ -107,8 +124,8 @@ export const EFFECTS: Effect[] = [
   { id: 'sky-luna-hush', label: 'Sky · Silence', set: 'Luna · Sky', group: 'sky' },
   { id: 'sky-luna-swell', label: 'Sky · Slow build (66 s)', set: 'Luna · Sky', group: 'sky' },
   { id: 'sky-luna-fade', label: 'Sky · Fade to night (40 s)', set: 'Luna · Sky', group: 'sky' },
-  { id: 'sea', label: 'Open sea (ground around the pier goes)', set: 'Luna' },
-  { id: 'moon-light', label: 'Light from the moon (no sun disc)', set: 'Luna' },
+  { id: 'sea', label: 'Open sea (ground around the pier goes)', set: 'Luna', scenery: true },
+  { id: 'moon-light', label: 'Light from the moon (no sun disc)', set: 'Luna', scenery: true },
   { id: 'moon', label: 'Red moon rising', set: 'Luna' },
   { id: 'moon-set', label: 'Moon sets into the sea', set: 'Luna' },
   { id: 'moon-pulse', label: 'Moon flares on drum hits', set: 'Luna' },
@@ -124,7 +141,7 @@ export const EFFECTS: Effect[] = [
   { id: 'sky-hdiyl-chorus', label: 'Sky · Chorus (follows the music)', set: 'How Deep', group: 'sky' },
   { id: 'sky-hdiyl-surge', label: 'Sky · Intense (distortion)', set: 'How Deep', group: 'sky' },
   { id: 'sky-hdiyl-build', label: 'Sky · Build-up glare (2 bars)', set: 'How Deep', group: 'sky' },
-  { id: 'moon-up', label: 'Moon already risen', set: 'How Deep' },
+  { id: 'moon-up', label: 'Moon already risen', set: 'How Deep', scenery: true },
   { id: 'moon-swell', label: 'Moon swells (build-up)', set: 'How Deep' },
   { id: 'sky-resist-dark', label: 'Sky · Dark, lurking', set: 'Resist · Sky', group: 'sky' },
   { id: 'sky-resist-riff', label: 'Sky · Bass riff (red throb)', set: 'Resist · Sky', group: 'sky' },
@@ -183,9 +200,9 @@ export const EFFECTS: Effect[] = [
   { id: 'sky-tossa-slow', label: 'Sky · Slow, still sunset (20 s)', set: 'Tossa · Sky', group: 'sky' },
   { id: 'sky-tossa-outro', label: 'Sky · Outro, nostalgic sunset', set: 'Tossa · Sky', group: 'sky' },
   { id: 'sky-tossa-fade', label: 'Sky · Dusk (15 s)', set: 'Tossa · Sky', group: 'sky' },
-  { id: 'sea-day', label: 'Sea · daytime blue', set: 'Tossa' },
-  { id: 'sun-low', label: 'Low sun over the sea, sinking', set: 'Tossa' },
-  { id: 'tossa-coast', label: 'The old town on the headland', set: 'Tossa' },
+  { id: 'sea-day', label: 'Sea · daytime blue', set: 'Tossa', scenery: true },
+  { id: 'sun-low', label: 'Low sun over the sea, sinking', set: 'Tossa', scenery: true },
+  { id: 'tossa-coast', label: 'The old town on the headland', set: 'Tossa', scenery: true },
   { id: 'lighthouse', label: 'Lighthouse lamp', set: 'Tossa' },
   { id: 'glitter-soft', label: 'Sun glitter · soft', set: 'Tossa', group: 'glitter' },
   { id: 'glitter-shine', label: 'Sun glitter · shining', set: 'Tossa', group: 'glitter' },
@@ -203,7 +220,37 @@ export const EFFECTS: Effect[] = [
   { id: 'sun-dust', label: 'Golden dust floating', set: 'Tossa', group: 'dust' },
   { id: 'sun-dust-slow', label: 'Golden dust, slow', set: 'Tossa', group: 'dust' },
   { id: 'dolphins', label: 'Dolphins leaping', set: 'Tossa' },
-  { id: 'sailboat', label: 'Sailboat sails into the sunset', set: 'Tossa' }
+  { id: 'sailboat', label: 'Sailboat sails into the sunset', set: 'Tossa' },
+  { id: 'sky-schaden-still', label: 'Sky · Still alien night', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-hum', label: 'Sky · Green hum (bass)', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-signal', label: 'Sky · Dark for the four notes', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-groove', label: 'Sky · Swung groove (wobbling)', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-cheeky', label: 'Sky · Cheeky piano (bubblegum)', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-warp', label: 'Sky · Synth solo (color warp)', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-cosmos', label: 'Sky · Cosmos image', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-hush', label: 'Sky · Break (holding still)', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'sky-schaden-blaze', label: 'Sky · Guitar solo (blaze)', set: 'Schaden · Sky', group: 'sky' },
+  { id: 'beacon', label: 'Far beacon blinking 3-3-2', set: 'Schaden' },
+  { id: 'saucers-far', label: 'Saucers · lights on the horizon', set: 'Schaden', group: 'saucers' },
+  { id: 'saucers-hover', label: 'Saucers · wobbling over the venue', set: 'Schaden', group: 'saucers' },
+  { id: 'saucers-cheeky', label: 'Saucers · hopping on the swing', set: 'Schaden', group: 'saucers' },
+  { id: 'saucers-bizarre', label: 'Saucers · tumbling everywhere', set: 'Schaden', group: 'saucers' },
+  { id: 'saucers-frenzy', label: 'Saucers · racing round the ship', set: 'Schaden', group: 'saucers' },
+  { id: 'saucers-leave', label: 'Saucers · leaving', set: 'Schaden', group: 'saucers' },
+  { id: 'aliens-groove', label: 'Aliens · groove dances', set: 'Schaden', group: 'aliens' },
+  { id: 'aliens-cheeky', label: 'Aliens · cheeky dances (Macarena…)', set: 'Schaden', group: 'aliens' },
+  { id: 'aliens-bizarre', label: 'Aliens · bizarre dances', set: 'Schaden', group: 'aliens' },
+  { id: 'aliens-stare', label: 'Aliens · slow dance', set: 'Schaden', group: 'aliens' },
+  { id: 'aliens-frenzy', label: 'Aliens · rave dances', set: 'Schaden', group: 'aliens' },
+  { id: 'aliens-leave', label: 'Aliens · beamed back up', set: 'Schaden', group: 'aliens' },
+  { id: 'giants', label: 'Two giant aliens beside the stage', set: 'Schaden' },
+  { id: 'signal-notes', label: 'Four notes (D D F F) · pillars, start on the bar', set: 'Schaden' },
+  { id: 'glyphs-ring', label: 'Alien writing · one slow ring', set: 'Schaden', group: 'glyphs' },
+  { id: 'glyphs-scramble', label: 'Alien writing · two rings, scrambling', set: 'Schaden', group: 'glyphs' },
+  { id: 'glyphs-halo', label: 'Alien writing · fast halo', set: 'Schaden', group: 'glyphs' },
+  { id: 'wormhole', label: 'Wormhole behind the stage', set: 'Schaden' },
+  { id: 'mothership', label: 'Mothership over the stage', set: 'Schaden' },
+  { id: 'schaden-max', label: 'Even weirder (faster, bigger)', set: 'Schaden' }
 ]
 
 export const EFFECT_SETS: string[] = EFFECTS.map((e) => e.set).filter((s, i, all) => all.indexOf(s) === i)
@@ -283,7 +330,16 @@ const SKY_BY_EFFECT: Record<string, SkyPresetName> = {
   'sky-tossa-blaze-b': 'tossaBlazeB',
   'sky-tossa-slow': 'tossaSlow',
   'sky-tossa-outro': 'tossaOutro',
-  'sky-tossa-fade': 'tossaFade'
+  'sky-tossa-fade': 'tossaFade',
+  'sky-schaden-still': 'schadenStill',
+  'sky-schaden-hum': 'schadenHum',
+  'sky-schaden-signal': 'schadenSignal',
+  'sky-schaden-groove': 'schadenGroove',
+  'sky-schaden-cheeky': 'schadenCheeky',
+  'sky-schaden-warp': 'schadenWarp',
+  'sky-schaden-cosmos': 'schadenCosmos',
+  'sky-schaden-hush': 'schadenHush',
+  'sky-schaden-blaze': 'schadenBlaze'
 }
 
 const ROCK_BY_EFFECT: Record<string, RockMode> = {
@@ -352,6 +408,30 @@ const DUST_BY_EFFECT: Record<string, DustMode> = {
   'sun-dust-slow': 'slow'
 }
 
+const SAUCERS_BY_EFFECT: Record<string, SaucerMode> = {
+  'saucers-far': 'far',
+  'saucers-hover': 'hover',
+  'saucers-cheeky': 'cheeky',
+  'saucers-bizarre': 'bizarre',
+  'saucers-frenzy': 'frenzy',
+  'saucers-leave': 'leave'
+}
+
+const ALIENS_BY_EFFECT: Record<string, AlienMode> = {
+  'aliens-groove': 'groove',
+  'aliens-cheeky': 'cheeky',
+  'aliens-bizarre': 'bizarre',
+  'aliens-stare': 'stare',
+  'aliens-frenzy': 'frenzy',
+  'aliens-leave': 'leave'
+}
+
+const GLYPHS_BY_EFFECT: Record<string, GlyphMode> = {
+  'glyphs-ring': 'ring',
+  'glyphs-scramble': 'scramble',
+  'glyphs-halo': 'halo'
+}
+
 // The Membrane visuals take their colors from the sky they are under; any other sky gets 'calm'.
 const MOOD_BY_SKY: Partial<Record<SkyPresetName, MoodName>> = {
   mist: 'mist',
@@ -368,6 +448,17 @@ export function toggledEffects(active: readonly string[], id: string): string[] 
   const group = EFFECTS.find((e) => e.id === id)?.group
   const kept = group ? active.filter((e) => EFFECTS.find((x) => x.id === e)?.group !== group) : [...active]
   return [...kept, id]
+}
+
+// What of a song's opening look shows while the song is armed (owner, 2026-11-25): the place,
+// with nothing happening in it yet. Its sky and the effects marked `scenery`; no animations, lights,
+// fires or particles. A moon only counts when it is already up ('moon-up'): on its own it starts rising.
+export function sceneryOf(effects: readonly string[]): string[] {
+  return effects.filter((id) => {
+    if (id === 'moon') return effects.includes('moon-up')
+    const effect = EFFECTS.find((e) => e.id === id)
+    return effect?.scenery === true || effect?.group === 'sky'
+  })
 }
 
 let applied: string[] = []
@@ -438,5 +529,17 @@ export function applyEffects(active: readonly string[]) {
   const dust = active.find((id) => DUST_BY_EFFECT[id] !== undefined)
   setSunDust(dust === undefined ? null : DUST_BY_EFFECT[dust])
   setDolphins(active.includes('dolphins'))
+  setSchadenMax(active.includes('schaden-max'))
+  setBeacon(active.includes('beacon'))
+  const saucers = active.find((id) => SAUCERS_BY_EFFECT[id] !== undefined)
+  setSaucers(saucers === undefined ? null : SAUCERS_BY_EFFECT[saucers])
+  const aliens = active.find((id) => ALIENS_BY_EFFECT[id] !== undefined)
+  setAliens(aliens === undefined ? null : ALIENS_BY_EFFECT[aliens])
+  setGiants(active.includes('giants'))
+  setSignal(active.includes('signal-notes'))
+  const glyphs = active.find((id) => GLYPHS_BY_EFFECT[id] !== undefined)
+  setGlyphs(glyphs === undefined ? null : GLYPHS_BY_EFFECT[glyphs])
+  setWormhole(active.includes('wormhole'))
+  setMothership(active.includes('mothership'))
   // Placeholder effects: wire their behaviour here when they exist.
 }

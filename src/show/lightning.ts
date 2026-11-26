@@ -1,6 +1,7 @@
 import { engine, Entity, Material, MeshRenderer, Transform, VisibilityComponent } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
+import { comfort } from '../comfort'
 import { flashSky } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
 
@@ -12,12 +13,16 @@ import { FLOOR_Y } from '../venue'
 //  'distant-thunder'  faint flickers in the clouds every few seconds, no bolt.
 // Photosensitivity: a strike is two short flashes and strikes are at least COOLDOWN apart, which
 // keeps it under 3 flashes per second.
+// Calm visuals (comfort.ts): a bolt shows once, steadily, for CALM_BOLT seconds, at most one every
+// CALM_COOLDOWN seconds, and the sky does not flash (skyReactive drops the flash).
 
 const SEGMENTS = 16
 const BRANCH_SEGMENTS = 6
 const BOLTS = 2
 const COOLDOWN = 0.9 // seconds between strikes
 const IDLE_STRIKE = 15 // strike anyway after this many quiet seconds
+const CALM_COOLDOWN = 5
+const CALM_BOLT = 0.4
 
 // Accent detection, at 10 steps per second against the last WINDOW steps. Relative only, so it
 // works whatever the scale of the analysis values (live stream vs test data). Tuned offline on
@@ -139,7 +144,7 @@ function update(dt: number) {
 
   if (lightningOn) {
     sinceStrike += dt
-    if (sinceStrike >= COOLDOWN && (accent > 0 || sinceStrike >= IDLE_STRIKE)) {
+    if (sinceStrike >= (comfort.on ? CALM_COOLDOWN : COOLDOWN) && (accent > 0 || sinceStrike >= IDLE_STRIKE)) {
       strike(accent > 0 ? accent : 0.5)
     }
   }
@@ -147,10 +152,10 @@ function update(dt: number) {
   for (const bolt of bolts) {
     if (bolt.born < 0) continue
     const age = clock - bolt.born
-    const on = PULSES.some(([a, b]) => age >= a && age < b)
+    const on = comfort.on ? age < CALM_BOLT : PULSES.some(([a, b]) => age >= a && age < b)
     show(bolt, on)
     if (age >= PULSES[1][0] && age < PULSES[1][0] + dt) flashSky(0.2)
-    if (age >= PULSES[PULSES.length - 1][1]) bolt.born = -1
+    if (age >= Math.max(CALM_BOLT, PULSES[PULSES.length - 1][1])) bolt.born = -1
   }
 
   if (distantOn) {

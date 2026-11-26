@@ -15,6 +15,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
+import { comfort } from '../comfort'
 import { flashSky, RGB, setSunBoost, setSunColor, setSunDirection, setSunVisible } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
 import { getSongBeat, songRun } from './show'
@@ -265,6 +266,7 @@ function placeMoon(cam: Vector3) {
 }
 
 function hit(strength: number) {
+  if (comfort.on) return // calm visuals: the moon and its light hold steady (swells still build, slowly)
   pulse = Math.max(pulse, Math.min(1, strength))
 }
 

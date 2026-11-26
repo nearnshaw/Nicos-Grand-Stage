@@ -13,6 +13,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
+import { calmRate, comfort } from '../comfort'
 import { flashSky } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
 import { getSongBeat } from './show'
@@ -466,7 +467,7 @@ function updatePendulum(dt: number, beat: number) {
   const len = ARM_START + (ARM_END - ARM_START) * smooth(Math.min(1, pendulumTime / DESCENT_TIME))
   const angle = SWING * Math.cos((Math.PI * beat) / SWING_BEATS)
   const tic = Math.floor(beat / SWING_BEATS + 0.02)
-  if (lastTic !== null && tic !== lastTic) glint = 1
+  if (lastTic !== null && tic !== lastTic) glint = comfort.on ? 0.25 : 1 // calm visuals: a faint glint
   lastTic = tic
   glint = Math.max(0, glint - GLINT_DECAY * dt * glint - 0.2 * dt)
 
@@ -573,7 +574,7 @@ function updateVeins(dt: number, beat: number) {
   // Without analysis (e.g. mobile) a heartbeat on the beat stands in for it.
   const level =
     bassPeak <= 0.0101 ? Math.exp(-6 * (beat - Math.floor(beat))) : Math.max(0, (bass - bassAvg * 0.7) / Math.max(0.01, bassPeak - bassAvg * 0.7))
-  pulse += (level - pulse) * Math.min(1, (level > pulse ? 14 : 2.5) * dt)
+  pulse += (level - pulse) * Math.min(1, calmRate(level > pulse ? 14 : 2.5) * dt)
 
   if (veinsK === 0) {
     if (veinsPainted !== 0) {
@@ -732,7 +733,7 @@ function updateBeast(dt: number, beat: number, snare: number | null) {
   if (beastOn && beastK === 1 && !landed) {
     landed = true
     flashSky(0.7)
-    irisFlare = 1
+    if (!comfort.on) irisFlare = 1
   }
 
   if (beastShown) {
@@ -774,7 +775,7 @@ function updateBeast(dt: number, beat: number, snare: number | null) {
     gazeY += (ty - gazeY) * k
     Transform.getMutable(iris).position = Vector3.create(gazeX * GAZE_X, gazeY * GAZE_Y, -0.3)
 
-    if (snare !== null && beastOn) irisFlare = Math.max(irisFlare, 0.4 + 0.6 * snare)
+    if (snare !== null && beastOn && !comfort.on) irisFlare = Math.max(irisFlare, 0.4 + 0.6 * snare)
     irisFlare = Math.max(0, irisFlare - 3 * dt)
     sinceIrisPaint += dt
     if (sinceIrisPaint >= PAINT_INTERVAL && Math.abs(irisFlare - irisPainted) > 0.04) {
@@ -788,7 +789,8 @@ function updateBeast(dt: number, beat: number, snare: number | null) {
   // Lasers: from the pupil, only while the eye is wide open. Their width follows the synth (mids).
   const synth = audio.bands[3] + audio.bands[4]
   synthPeak = Math.max(synth, 0.01, synthPeak * (1 - 0.1 * dt))
-  const synthLevel = synthPeak <= 0.0101 ? 0.5 : Math.min(1, synth / synthPeak)
+  // Calm visuals: the lasers keep one steady width.
+  const synthLevel = synthPeak <= 0.0101 || comfort.on ? 0.5 : Math.min(1, synth / synthPeak)
   const want = lasersOn && beastOn && openness > 0.95 ? 1 : 0
   laserLevel += (want - laserLevel) * Math.min(1, (want > laserLevel ? 1.5 : 6) * dt)
   if (laserLevel > 0.01 && !lasersShown) {
@@ -816,6 +818,7 @@ function updateBeast(dt: number, beat: number, snare: number | null) {
 // ── Fill lights ──
 
 function flash(strength: number, color: Color3) {
+  if (comfort.on) return false // calm visuals: no drum lights at all
   if (now - lastFlash < FLASH_GAP) return false
   lastFlash = now
   lightLevel = Math.max(lightLevel, strength)

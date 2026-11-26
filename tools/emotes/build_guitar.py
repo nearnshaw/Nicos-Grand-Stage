@@ -191,7 +191,21 @@ def shred(t):                              # 4 s loop: runs up and down the neck
     return d
 
 
-CLIPS = {"guitar_strum": (strum, 60, 2), "guitar_riff": (riff, 60, 2), "guitar_solo": (solo, 120, 2), "guitar_shred": (shred, 120, 1)}
+def chill(t):                              # 4 s loop: relaxed and upright, slow sway, eyes on the fretboard, one soft note per beat
+    notes = [(0, 0.20), (30, 0.245), (45, 0.20), (60, 0.155), (90, 0.215), (105, 0.26), (120, 0.20)]   # (frame, metres from the nut)
+    fret = notes[0][1]
+    for (_, a), (f1, b) in zip(notes, notes[1:]):
+        fret += (b - a) * smooth(t, f1 - 5, f1)
+    hold = smooth(t, 62, 68) - smooth(t, 82, 88)                   # the long note gets a little vibrato
+    slow = math.sin(TAU * t / 120)
+    return dict(stance=0.05, crouch=0.006 + 0.006 * (0.5 - 0.5 * math.cos(TAU * t / 60)), sway=0.025 * slow, side=2.0 * slow,
+                twist=3 * slow, lean=3, head=14 + 4 * math.sin(TAU * t / 60), head_turn=22, head_tilt=4 * slow,
+                fret=fret, fret_across=0.003 * hold * math.sin(TAU * t / 7.5), wiggle=(TAU * t / 24) * (1 - hold) + 0.001,
+                pick=0.115, strum=0.012 * math.sin(TAU * t / 120) + 0.008 * math.cos(TAU * t / 15),
+                pick_lift=0.006 * math.sin(TAU * t / 30) ** 2)
+
+
+CLIPS = {"guitar_chill": (chill, 120, 2), "guitar_strum": (strum, 60, 2), "guitar_riff": (riff, 60, 2), "guitar_solo": (solo, 120, 2), "guitar_shred": (shred, 120, 1)}
 
 # ---------------- preview: mount the wearable on this rig ----------------
 before = set(bpy.data.objects)

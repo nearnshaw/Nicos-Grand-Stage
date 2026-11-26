@@ -10,8 +10,8 @@
     "upgrade-sdk:next": "npm install --save-dev @dcl/sdk@next"
   },
   "devDependencies": {
-    "@dcl/js-runtime": "7.33.1-45222477492.commit-218d1ca",
-    "@dcl/sdk": "^7.33.1-45222477492.commit-218d1ca"
+    "@dcl/js-runtime": "7.33.1-45704230379.commit-6181d0f",
+    "@dcl/sdk": "7.33.1-45704230379.commit-6181d0f"
   },
   "engines": {
     "node": ">=16.0.0",
@@ -26,7 +26,8 @@
   "overrides": {
     "protobufjs@<7.6.3": "^7.6.6",
     "@dcl/asset-packs": {
-      "@dcl/ecs": "7.33.1-45222477492.commit-218d1ca"
+      ".": "2.30.2",
+      "@dcl/ecs": "7.33.1-45704230379.commit-6181d0f"
     }
   }
 }

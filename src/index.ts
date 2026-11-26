@@ -18,10 +18,12 @@ import { setupBeast } from './show/beast'
 import { setupRain } from './show/rain'
 import { setupLiquid } from './show/liquid'
 import { setupTossa } from './show/tossa'
+import { setupAliens } from './show/aliens'
 import { setupTestPlayer } from './show/testPlayer'
 import { setupSea } from './sea'
 import { setupSceneWearables } from './sceneWearables'
 import { setupGuitarTest } from './guitarTest'
+import { setupCalmUi } from './calmUi'
 
 
 export function main() {
@@ -32,6 +34,8 @@ export function main() {
     setupSceneWearables()
     // throwaway test panel: switch guitars and loop the guitar emotes
     setupGuitarTest()
+    // calm visuals switch (bottom right): no flashes, gradual sky, steady lights, for this player only
+    setupCalmUi()
     // the stream's audio analysis, read once per frame
     setupAudio()
     // the sea around the venue: tighter waves than the Water Plane's own
@@ -61,6 +65,9 @@ export function main() {
     // Tossa de Mar: the low sun and its glitter on the sea, seagulls, gentle lights, the old town
     // across the bay, dolphins, a sailboat sailing into the sunset
     setupTossa()
+    // Schadenfreude: dancing aliens, flying saucers, pillars of light, alien writing, a wormhole,
+    // the mothership
+    setupAliens()
     // admin-controlled effect presets and the song timelines (panel tabs in Admin Tools)
     setupShow()
     // admin test player: plays the local backing tracks in the preview

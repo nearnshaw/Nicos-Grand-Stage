@@ -7,7 +7,7 @@ import { getGuitar, GuitarId, setGuitar } from './sceneWearables'
 
 // Throwaway test panel (bottom-left): pick a guitar wearable and loop a guitar emote.
 // Remove setupGuitarTest() from index.ts to hide it.
-const EMOTES = ['strum', 'riff', 'solo', 'shred']
+const EMOTES = ['chill', 'strum', 'riff', 'solo', 'shred']
 let playing = ''
 
 function play(name: string) {

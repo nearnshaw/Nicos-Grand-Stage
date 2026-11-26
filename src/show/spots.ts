@@ -10,13 +10,16 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
+import { comfort } from '../comfort'
 import { RGB } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
+import { createFixtureHead, FixtureHead, setFixtureLens } from './fixtures'
 import { getSongBeat } from './show'
 
-// 'spots-dance': the stage spotlights go wild. The three truss spots (Smart Items placed in the
-// editor) are taken over while the effect is on, and four more heads join them: two at the top
-// corners of the screen and two uplights on the stage floor. Every head sweeps on its own path,
+// 'spots-dance': the stage spotlights go wild. Every head sits on a yoke of the stage structure
+// (see fixtures.ts): five on the bar over the screen, two on each amp tower's crossbar and two
+// uplights on the deck. The three middle ones on the bar are the truss spots (Smart Items placed
+// in the editor), taken over while the effect is on. Every head sweeps on its own path,
 // switching between unison, mirrored and free-for-all patterns every two bars, and every head
 // changes color on the beat. Spot lights have no visible beam in the air, so each head also carries
 // a fake beam: three crossed planes with a soft wedge texture. When the effect stops, the truss
@@ -24,10 +27,18 @@ import { getSongBeat } from './show'
 // Demasiado drives the same heads in a rock style instead (rockSpots, written by rock.ts): warm
 // colors, symmetric poses that snap on the beat, beams converging skyward through the build-ups,
 // and a flash on every big hit.
+// Calm visuals (comfort.ts): the heads glide slowly, never snap or flash, and change color only
+// every 16 beats.
 // 5 años después drives them in its own styles (setSongSpots, from its effects): see SongSpotStyle.
 
 const DEFAULT_BPM = 128 // when no song with a known tempo is running (effect toggled by hand)
 const FADE_TIME = 1.2 // seconds for beams to grow in / shrink away
+// The dance ('spots-dance') goes out much faster: it ends on a hit, and beams still shrinking and
+// lamps still lit into the calm that follows read as lights left on (owner, 2026-11-25).
+const DANCE_OUT_TIME = 0.3
+const CALM_AIM_RATE = 1.2 // per second, calm visuals: how quickly a head follows its target
+const CALM_SWING = 0.3 // calm visuals: share of the sweep speed
+const CALM_COLOR_BEATS = 16 // calm visuals: beats between color (and pose) changes
 const AIM_RATE = 7 // per second: how quickly a head swings toward its moving target
 const PATTERN_BEATS = 8 // a new movement pattern every two bars
 const BEAM_LENGTH = 38
@@ -57,15 +68,23 @@ type HeadDef = {
   beamWidth: number // metres across at the far end
 }
 
-// Stage group origin (56, FLOOR_Y, 71); the screen spans x 53-75, its frame sits at z 85.6.
+// The mounts, from tools/stage/build_stage.py. Stage centre (the middle of the platform's front
+// edge) is world (64, FLOOR_Y, 80); the amp towers stand at x 48.4 and 79.6, turned 14 degrees in.
+const BAR_Y = FLOOR_Y + 14.12
+const BAR_Z = 84.65
+const TOWER_Y = FLOOR_Y + 16.72
 const HEAD_DEFS: HeadDef[] = [
-  { name: 'Stage Spot Left', position: Vector3.create(58, FLOOR_Y + 14, 85), light: true, yaw: [-15, 50], elevation: [-35, 28], beamWidth: 10 },
-  { name: 'Stage Spot Center', position: Vector3.create(64, FLOOR_Y + 14, 85), light: true, yaw: [0, 55], elevation: [-35, 28], beamWidth: 10 },
-  { name: 'Stage Spot Right', position: Vector3.create(70, FLOOR_Y + 14, 85), light: true, yaw: [15, 50], elevation: [-35, 28], beamWidth: 10 },
-  { position: Vector3.create(53.2, FLOOR_Y + 14.3, 85), light: true, yaw: [-30, 45], elevation: [-10, 35], beamWidth: 9 },
-  { position: Vector3.create(74.8, FLOOR_Y + 14.3, 85), light: true, yaw: [30, 45], elevation: [-10, 35], beamWidth: 9 },
-  { position: Vector3.create(54.5, FLOOR_Y + 1.2, 84), light: false, yaw: [-20, 40], elevation: [58, 18], beamWidth: 8 },
-  { position: Vector3.create(73.5, FLOOR_Y + 1.2, 84), light: false, yaw: [20, 40], elevation: [58, 18], beamWidth: 8 }
+  { name: 'Stage Spot Left', position: Vector3.create(59, BAR_Y, BAR_Z), light: true, yaw: [-15, 50], elevation: [-35, 28], beamWidth: 10 },
+  { name: 'Stage Spot Center', position: Vector3.create(64, BAR_Y, BAR_Z), light: true, yaw: [0, 55], elevation: [-35, 28], beamWidth: 10 },
+  { name: 'Stage Spot Right', position: Vector3.create(69, BAR_Y, BAR_Z), light: true, yaw: [15, 50], elevation: [-35, 28], beamWidth: 10 },
+  { position: Vector3.create(54, BAR_Y, BAR_Z), light: true, yaw: [-30, 45], elevation: [-10, 35], beamWidth: 9 },
+  { position: Vector3.create(74, BAR_Y, BAR_Z), light: true, yaw: [30, 45], elevation: [-10, 35], beamWidth: 9 },
+  { position: Vector3.create(52.8, FLOOR_Y + 1.62, 83), light: false, yaw: [-20, 40], elevation: [58, 18], beamWidth: 8 },
+  { position: Vector3.create(75.2, FLOOR_Y + 1.62, 83), light: false, yaw: [20, 40], elevation: [58, 18], beamWidth: 8 },
+  { position: Vector3.create(45.95, TOWER_Y, 83.74), light: false, yaw: [10, 40], elevation: [-22, 30], beamWidth: 9 },
+  { position: Vector3.create(50.03, TOWER_Y, 84.76), light: false, yaw: [25, 40], elevation: [-28, 28], beamWidth: 9 },
+  { position: Vector3.create(77.97, TOWER_Y, 84.76), light: false, yaw: [-25, 40], elevation: [-28, 28], beamWidth: 9 },
+  { position: Vector3.create(82.05, TOWER_Y, 83.74), light: false, yaw: [-10, 40], elevation: [-22, 30], beamWidth: 9 }
 ]
 
 // Demasiado's styles: 'riff' snaps to a new pose every bar, 'drive' every two beats, 'fan' rolls
@@ -139,6 +158,7 @@ type Head = {
   light: Entity | null // the entity whose LightSource follows the dance
   home: { rotation: Quaternion; color: Color3; intensity: number } | null // a taken-over spot's own setup
   beams: Entity[]
+  fixture: FixtureHead // the can on the yoke, turning with the pivot
   aim: Quaternion
   phase: [number, number] // per-axis phase offsets for the free pattern
   rate: [number, number] // per-axis speed multipliers for the free pattern
@@ -148,6 +168,7 @@ type Head = {
 const heads: Head[] = []
 let on = false
 let danceOn = false
+let quickOut = false // the dance was the last thing on: fade out in DANCE_OUT_TIME
 let rockPose = 0
 let rockColor = 0
 let presence = 0
@@ -185,6 +206,7 @@ function paintBeams(h: Head) {
       transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND
     })
   }
+  setFixtureLens(h.fixture, c)
   if (h.light !== null && LightSource.has(h.light)) LightSource.getMutable(h.light).color = Color3.create(c[0], c[1], c[2])
 }
 
@@ -224,25 +246,44 @@ function createHead(def: HeadDef, i: number) {
     light,
     home: null,
     beams,
+    fixture: createFixtureHead(pivot),
     aim,
     phase: [rand(0, Math.PI * 2), rand(0, Math.PI * 2)],
     rate: [rand(0.6, 1.4), rand(0.7, 1.6)],
     color: PALETTE[i % PALETTE.length]
   }
   paintBeams(h)
+  setFixtureLens(h.fixture, null)
   heads.push(h)
 }
 
-// The editor's truss spots exist once the scene has loaded; take them over the first time the
-// dance starts and remember how they were set up.
+// The editor's truss spots exist once the scene has loaded; find them then and remember how they
+// were set up. While idle, their cans point where their own lights do.
+let allTaken = false
+// A head at rest: its can back to its own aim, the lens in its idle glow (a truss spot's lens
+// in that spot's own color, since its light stays on).
+function restHead(h: Head) {
+  if (h.home !== null) {
+    Transform.getMutable(h.pivot).rotation = { ...h.home.rotation }
+    setFixtureLens(h.fixture, [h.home.color.r, h.home.color.g, h.home.color.b], 2.5)
+  } else {
+    setFixtureLens(h.fixture, null)
+  }
+}
+
 function takeOverSpots() {
+  allTaken = true
   for (const h of heads) {
     if (h.def.name === undefined || h.light !== null) continue
     const e = engine.getEntityOrNullByName(h.def.name)
-    if (e === null || !LightSource.has(e) || !Transform.has(e)) continue
+    if (e === null || !LightSource.has(e) || !Transform.has(e)) {
+      allTaken = false
+      continue
+    }
     h.light = e
     const ls = LightSource.get(e)
     h.home = { rotation: { ...Transform.get(e).rotation }, color: { ...(ls.color ?? Color3.White()) }, intensity: ls.intensity ?? LIGHT_INTENSITY }
+    if (!shown) restHead(h)
   }
 }
 
@@ -324,6 +365,7 @@ function rockTarget(h: Head, i: number, style: RockSpotStyle): Quaternion {
 }
 
 function onBeat(beat: number) {
+  if (comfort.on && beat % CALM_COLOR_BEATS !== 0) return
   const style = rockSpots.style ?? songStyle
   if (style !== null) {
     onRockBeat(beat, style)
@@ -380,9 +422,13 @@ function setShown(show: boolean) {
     for (const b of h.beams) VisibilityComponent.getMutable(b).visible = show
     if (h.light !== null && h.home === null) LightSource.getMutable(h.light).active = show
   }
-  if (show) return
+  if (show) {
+    for (const h of heads) setFixtureLens(h.fixture, h.color)
+    return
+  }
   // Fully faded: hand the truss spots back exactly as they were.
   for (const h of heads) {
+    restHead(h)
     if (h.light === null || h.home === null) continue
     Transform.getMutable(h.light).rotation = { ...h.home.rotation }
     const ls = LightSource.getMutable(h.light)
@@ -398,19 +444,25 @@ export function setSpotsDance(value: boolean) {
 function update(dt: number) {
   const style = rockSpots.style ?? songStyle
   on = danceOn || style !== null
+  if (on) quickOut = style === null
   rockSpots.hit = Math.max(0, rockSpots.hit - HIT_DECAY * dt)
-  presence = on ? Math.min(1, presence + dt / FADE_TIME) : Math.max(0, presence - dt / FADE_TIME)
+  presence = on ? Math.min(1, presence + dt / FADE_TIME) : Math.max(0, presence - dt / (quickOut ? DANCE_OUT_TIME : FADE_TIME))
   if (presence > 0 && !shown) {
     takeOverSpots()
     setShown(true)
   }
-  if (!shown) return
+  if (!shown) {
+    if (!allTaken) takeOverSpots()
+    return
+  }
   if (presence === 0) {
     setShown(false)
     return
   }
 
+  const calm = comfort.on
   updateKick(dt)
+  if (calm) kick = 0
   const sb = getSongBeat()
   const bpm = sb?.bpm ?? DEFAULT_BPM
   freeBeat += (dt * bpm) / 60
@@ -421,16 +473,18 @@ function update(dt: number) {
     lastBeat = beat
   }
   // One full sweep every four beats; bass hits shove it forward.
-  swing += ((dt * bpm) / 60) * (Math.PI / 2) * (1 + kick * 1.5)
+  swing += ((dt * bpm) / 60) * (Math.PI / 2) * (1 + kick * 1.5) * (calm ? CALM_SWING : 1)
 
   const grow = presence * presence * (3 - 2 * presence)
   // The rock poses snap; everything else glides.
-  const k = Math.min(1, (style === 'riff' || style === 'drive' || style === 'clash' ? AIM_RATE * 2.2 : AIM_RATE) * dt)
-  const hit = rockSpots.hit
+  const k = Math.min(1, (calm ? CALM_AIM_RATE : style === 'riff' || style === 'drive' || style === 'clash' ? AIM_RATE * 2.2 : AIM_RATE) * dt)
+  const hit = calm ? 0 : rockSpots.hit
   heads.forEach((h, i) => {
     h.aim = Quaternion.slerp(h.aim, style !== null ? rockTarget(h, i, style) : target(h, i, pattern), k)
     if (h.light !== null && LightSource.has(h.light)) {
-      const want = style !== null ? LIGHT_INTENSITY * (0.75 + 0.75 * hit) : (h.home?.intensity ?? LIGHT_INTENSITY)
+      // A head's own lamp dims with its beam, so it is dark by the time the beam is gone. (A truss
+      // spot goes back to its own setup instead: it is lit in the venue's resting look too.)
+      const want = (style !== null ? LIGHT_INTENSITY * (0.75 + 0.75 * hit) : (h.home?.intensity ?? LIGHT_INTENSITY)) * (h.home === null ? grow : 1)
       if (LightSource.get(h.light).intensity !== want) LightSource.getMutable(h.light).intensity = want
     }
     Transform.getMutable(h.pivot).rotation = h.aim

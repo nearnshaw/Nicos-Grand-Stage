@@ -3,6 +3,9 @@ import { TRACK_FINGERPRINTS, TrackFingerprint } from './trackFingerprints'
 // The set list. All times are positions in the backing-track FILE (owner's rule: markers follow the
 // file's own clock, count-ins and leading silence included), so a marker at 1:09 fires when the file
 // reaches 1:09. The kickoff detector maps the moment it recognises back onto that clock.
+// "The file" is the ORIGINAL in songs/backing-tracks. The copies played live (songs/with-chirp) start
+// with a 1.5 s sync chirp lead-in that the song runner absorbs, so a time read off a chirped file
+// needs 1.5 s subtracted before it goes here (design/sync-chirp.md).
 // Kickoff fingerprints come from songs/backing-tracks via tools/analyze-tracks.py.
 // Songs without their own timeline yet get one opening look (see design/gdd.md).
 
@@ -22,6 +25,9 @@ export type Song = {
   // Unset = Luna Roja's measured places in its 8-beat bar; 'live' = on the snare hits heard in the stream.
   beat?: { bpm: number; first: number; snare?: 'live' }
 }
+
+// While a song is armed (and through the chirp's lead-in) only the scenery of its opening look
+// shows: see sceneryOf in effects.ts. Everything else starts with the song.
 
 function song(id: string, title: string, file: string, markers: SongMarker[], beat?: Song['beat']): Song {
   const fingerprint = TRACK_FINGERPRINTS[file]
@@ -69,7 +75,9 @@ const EUCALIDIAN_MEMBRANE: SongMarker[] = [
 // 4/4 until ~2:39; the riff then switches to 5/4 (bars of 3.0 s) until ~3:44, and again 3:55-4:30.
 const EUCALIDIAN_MEMBRANE_BEAT = { bpm: 100, first: 0.04 }
 
-// Pause for a Little While: an over-the-top opening (color-storm sky, spotlights dancing); at 0:28 a
+// Pause for a Little While: an over-the-top opening (color-storm sky, spotlights dancing) that starts
+// on the music's first hit at 0:01.7 (owner, 2026-11-25: not before; the file opens with silence);
+// the spotlights go out on the frenzy's last hit at 0:28.1 (owner: no lingering lights); at 0:28 a
 // complete change to a calm sunset with red snow; more momentum at 2:14; calm at 2:40; build-ups at
 // 2:54 and 3:20 where the snow floats up, each resolving to calm; the frenzy returns at 3:33.
 // Owner's times; 0:28 and 3:33 snapped to the measured change in the file (0:28.5, 3:33.5).
@@ -77,7 +85,9 @@ const PAUSE_FRENZY = ['sky-frenzy', 'spots-dance']
 const PAUSE_CALM = ['sky-dusk', 'embers-fall']
 const PAUSE_BUILD = ['sky-dusk-rise', 'embers-rise']
 const PAUSE_FOR_A_LITTLE_WHILE: SongMarker[] = [
-  { at: 0, label: 'Upbeat frenzy', effects: PAUSE_FRENZY },
+  { at: 0, label: 'Waiting for the first hit', effects: ['sky-sunset'] },
+  { at: m(0, 1.68), label: 'Upbeat frenzy', effects: PAUSE_FRENZY },
+  { at: m(0, 28.08), label: 'Last hit: the spotlights go out', effects: ['sky-frenzy'] },
   { at: m(0, 28.5), label: 'Calm sunset, red snow', effects: PAUSE_CALM },
   { at: m(2, 14), label: 'More momentum forward', effects: ['sky-dusk-flow', 'embers-fall', 'embers-drift'] },
   { at: m(2, 40), label: 'Calm again', effects: PAUSE_CALM },
@@ -309,6 +319,77 @@ const TOSSA_DE_MAR: SongMarker[] = [
 ]
 const TOSSA_DE_MAR_BEAT = { bpm: 140, first: 4.28 }
 
+// Schadenfreude: bizarre and over the top, a full sci-fi visitation. A chill opening on one clear,
+// simple drum, with a far beacon blinking its pattern; the bass brings lights to the horizon; at 1:02
+// the song's four notes light four colossal pillars behind the stage and the swung beat starts with
+// the wobbling drones: eight saucers wobble in over the venue and beam down dancing aliens; the
+// cheeky piano at 1:36 has the saucers hopping on the swing under a ring of alien writing; the synth
+// solo at 2:08 goes properly bizarre (the saucers tumble through the sky, the aliens swap sizes and
+// stretch, a wormhole opens, the sky turns into a painted cosmos); a held breath at 3:36; at 3:42
+// the four notes again bring the mothership down, and the guitar solo is everything at once: two
+// 18 m aliens dancing beside the stage, the saucers racing round the ship's beam, dancing
+// spotlights; it winds down at 5:12, the opening drum returns at 5:20.8 and the aliens are beamed
+// back up one by one.
+// Measured from the file (onset grid search): the music starts on the file's first frame; a steady
+// 120.0 BPM in 4/4 with a beat at 0.03 s, so bars start at 0.03 + 2 n s, and from 1:03 the off-beats
+// are swung two thirds of the way through the beat (a triplet swing). The opening drum plays 3-3-2
+// in eighths. Every owner time is a 16-bar boundary of that grid: 1:04.03 (the beat, after the notes),
+// 1:36.03, 2:08.03, 3:44.03; markers sit 0.02 s before. The four notes: at 1:02 a pickup at 1:02.33
+// then 1:03.03, 1:03.53, 1:04.03 (the drums come in under the second); at 3:42 four quick ones at
+// 3:43.30, .53, .78 and 3:44.03 (measured from note onsets; less sure than the grid). Agent picks,
+// each a measured change: 0:23.8 (the bass comes in), 2:40 and 3:12 (16-bar thirds of the synth
+// solo: the low end thins out, then returns), 3:36 (the synth drops out), 4:16 and 4:48 (16-bar
+// thirds of the guitar solo; stop-time hits from 4:50), 5:12 (the cymbals thin out), 5:20.8 (the
+// opening drum pattern returns), 5:53.5 (the drums stop; last sound 6:04).
+const SCHADEN_SOLO = ['mothership', 'giants', 'aliens-frenzy', 'saucers-frenzy', 'glyphs-halo', 'spots-dance', 'forward']
+const SCHADENFREUDE: SongMarker[] = [
+  { at: 0, label: 'Chill: a far beacon blinks with the drum', effects: ['sky-schaden-still', 'venue-walls', 'beacon'] },
+  { at: m(0, 23.8), label: 'Bass: lights gather on the horizon', effects: ['sky-schaden-hum', 'venue-walls', 'beacon', 'saucers-far'] },
+  { at: m(1, 2), label: 'The four notes: four pillars of light', effects: ['sky-schaden-signal', 'venue-walls', 'saucers-far', 'signal-notes'] },
+  {
+    at: m(1, 4.01),
+    label: 'Swung beat, wobbling drones: saucers beam down the aliens',
+    effects: ['sky-schaden-groove', 'venue-walls', 'saucers-hover', 'aliens-groove', 'spots-groove']
+  },
+  {
+    at: m(1, 36.01),
+    label: 'Cheeky piano: saucers hop, alien writing',
+    effects: ['sky-schaden-cheeky', 'venue-walls', 'saucers-cheeky', 'aliens-cheeky', 'glyphs-ring', 'spots-groove']
+  },
+  {
+    at: m(2, 8.01),
+    label: 'Synth solo: it gets bizarre',
+    effects: ['sky-schaden-warp', 'venue-walls', 'saucers-bizarre', 'aliens-bizarre', 'glyphs-scramble', 'wormhole', 'spots-funk']
+  },
+  {
+    at: m(2, 40.01),
+    label: 'Synth solo: the sky turns inside out',
+    effects: ['sky-schaden-cosmos', 'venue-walls', 'saucers-bizarre', 'aliens-bizarre', 'glyphs-scramble', 'wormhole', 'spots-funk']
+  },
+  {
+    at: m(3, 12.01),
+    label: 'Synth solo: even weirder',
+    effects: ['sky-schaden-cosmos', 'venue-walls', 'saucers-bizarre', 'aliens-bizarre', 'glyphs-scramble', 'wormhole', 'spots-clash', 'schaden-max']
+  },
+  { at: m(3, 36.01), label: 'Break: everything holds its breath', effects: ['sky-schaden-hush', 'venue-walls', 'saucers-hover', 'aliens-stare', 'wormhole'] },
+  {
+    at: m(3, 42),
+    label: 'The four notes again: the mothership comes down',
+    effects: ['sky-schaden-signal', 'venue-walls', 'saucers-hover', 'aliens-stare', 'wormhole', 'signal-notes', 'mothership']
+  },
+  { at: m(3, 44.01), label: 'Guitar solo: giants, the mothership, everything', effects: ['sky-schaden-blaze', 'venue-walls', ...SCHADEN_SOLO] },
+  { at: m(4, 16.01), label: 'Guitar solo: the cosmos again, even bigger', effects: ['sky-schaden-cosmos', 'venue-walls', ...SCHADEN_SOLO, 'wormhole', 'schaden-max'] },
+  { at: m(4, 48.01), label: 'Guitar solo: the final push', effects: ['sky-schaden-blaze', 'venue-walls', ...SCHADEN_SOLO, 'wormhole', 'schaden-max'] },
+  {
+    at: m(5, 12.01),
+    label: 'Winding down: the mothership and the giants leave',
+    effects: ['sky-schaden-groove', 'venue-walls', 'saucers-hover', 'aliens-groove', 'glyphs-ring', 'spots-groove']
+  },
+  { at: m(5, 20.8), label: 'The opening drum returns: the aliens are beamed up', effects: ['sky-schaden-hum', 'venue-walls', 'saucers-leave', 'aliens-leave', 'beacon'] },
+  { at: m(5, 53.5), label: 'Fading: the beacon, alone again', effects: ['sky-schaden-still', 'venue-walls', 'beacon'] }
+]
+const SCHADENFREUDE_BEAT = { bpm: 120, first: 0.03 }
+
 // Order: the numbered files first, then alphabetical. TBD: the real running order.
 export const SONGS: Song[] = [
   song('demasiado', 'Demasiado', '1 - Demasiado-backing-track-remake.mp3', DEMASIADO, DEMASIADO_BEAT),
@@ -322,6 +403,7 @@ export const SONGS: Song[] = [
   song('luna-roja', 'Luna roja', 'luna roja.mp3', LUNA_ROJA, LUNA_ROJA_BEAT),
   song('pause-for-a-little-while', 'Pause for a Little While', 'pause-for-a-little-while-BACKING.mp3', PAUSE_FOR_A_LITTLE_WHILE, PAUSE_FOR_A_LITTLE_WHILE_BEAT),
   song('resistiendo', 'Resistiendo', 'resistiendo-remake-2024(shorter).mp3', RESISTIENDO, RESISTIENDO_BEAT),
+  song('schadenfreude', 'Schadenfreude', 'Schadenfreude2.mp3', SCHADENFREUDE, SCHADENFREUDE_BEAT),
   song('veiled-incantations', 'Veiled Incantations', 'Veiled Incantations backing (shorter).mp3', OPENING),
   song('vista-desde-arriba', 'Vista desde arriba', 'vista desde arriba.mp3', OPENING),
   song('you-were-already-there', 'You Were Already There', 'you-were-already-there-BACKING.mp3', OPENING)

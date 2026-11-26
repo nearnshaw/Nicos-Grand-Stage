@@ -1,6 +1,7 @@
 import { engine, Entity, Material, MaterialTransparencyMode, MeshRenderer, TextureWrapMode, Transform, VisibilityComponent } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
+import { calmRate, comfort } from '../comfort'
 import { RGB } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
 import { getSongBeat, songRun } from './show'
@@ -217,7 +218,7 @@ function knock(strength: number) {
   const s = 3 + 5 * strength
   b.vel = Vector3.create(b.vel.x + Math.cos(a) * s, b.vel.y + Math.sin(a) * s, b.vel.z)
   b.spin += (random() - 0.5) * 2.5
-  b.flash = Math.max(b.flash, 0.4 + 0.6 * strength)
+  if (!comfort.on) b.flash = Math.max(b.flash, 0.4 + 0.6 * strength)
   const p = def.palette
   b.target = p[Math.floor(random() * p.length)]
 }
@@ -239,7 +240,7 @@ function update(dt: number) {
   const raw = audio.bands[0] + audio.bands[1]
   peak = Math.max(raw, 0.01, peak * (1 - 0.15 * dt))
   const target = Math.min(1, raw / peak) ** 2
-  level += (target - level) * Math.min(1, (target > level ? 16 : 3) * dt)
+  level += (target - level) * Math.min(1, calmRate(target > level ? 16 : 3) * dt)
 
   if (beat !== lastBeat) {
     if (lastBeat !== null && mode !== null && def.colorEvery > 0 && beat % def.colorEvery === 0) recolor(false)
@@ -261,6 +262,8 @@ function update(dt: number) {
   const repaint = sincePaint >= PAINT_INTERVAL
   if (repaint) sincePaint = 0
 
+  // Calm visuals: colors drift to their next one instead of snapping on the beat.
+  const colorK = Math.min(1, calmRate(def.colorRate) * 0.8 * dt)
   blobs.forEach((b, i) => {
     const want = mode !== null && i < def.count ? 1 : 0
     b.presence = want > b.presence ? Math.min(1, b.presence + dt / FADE_IN) : Math.max(0, b.presence - dt / FADE_OUT)
@@ -288,9 +291,9 @@ function update(dt: number) {
     b.roll += b.spin * dt * (mode === 'heavy' || mode === 'clash' ? 2 : 1)
     b.flash = Math.max(0, b.flash - 2.5 * dt)
     b.color = [
-      b.color[0] + (b.target[0] - b.color[0]) * Math.min(1, def.colorRate * dt),
-      b.color[1] + (b.target[1] - b.color[1]) * Math.min(1, def.colorRate * dt),
-      b.color[2] + (b.target[2] - b.color[2]) * Math.min(1, def.colorRate * dt)
+      b.color[0] + (b.target[0] - b.color[0]) * (comfort.on ? colorK : Math.min(1, def.colorRate * dt)),
+      b.color[1] + (b.target[1] - b.color[1]) * (comfort.on ? colorK : Math.min(1, def.colorRate * dt)),
+      b.color[2] + (b.target[2] - b.color[2]) * (comfort.on ? colorK : Math.min(1, def.colorRate * dt))
     ]
 
     const wander = Vector3.create(4 * Math.sin(t * 0.09 * b.rate[0] + b.phase[0]), 3 * Math.sin(t * 0.07 * b.rate[1] + b.phase[1]), 0)

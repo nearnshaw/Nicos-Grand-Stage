@@ -38,7 +38,20 @@ A Decentraland concert venue where the owner performs live: **pre-recorded backi
 - Decentraland gives 8 frequency bands (`bands[0]` sub-bass → `bands[7]` treble) plus an overall `amplitude`. These are only computed on the **desktop client**. On mobile, stream/video audio returns zeros, and the Bevy client ignores analysis entirely. Every reactive effect needs a calm, good-looking fallback for zero input.
 - The sky override (`Skybox`, `Sun`, `EnvironmentFog`) is **desktop-only** as well; mobile and Bevy players see the normal sky.
 - **Ambient light comes from the sky colors.** There is no separate ambient-light field. The sky's zenith color sets the sky ambient, the horizon color sets the equator ambient, and the nadir color (the sky below the horizon, mostly hidden by terrain) sets the ground ambient. So "sky color" and "ambient color" can't be fully independent. The experiment below uses nadir as the main ambient control because it's barely visible as sky.
-- Rapid flashing must stay at or below 3 flashes per second (photosensitivity). Strobe-like effects need an off/tone-down switch.
+- Rapid flashing must stay at or below 3 flashes per second (photosensitivity). Strobe-like effects need an off/tone-down switch: that switch is **Calm visuals**, below.
+
+### Calm visuals (owner, 2026-11-25)
+
+A button at the bottom right of every player's screen (`src/calmUi.tsx`), for people sensitive to flashing lights. It is each player's own choice: never synced, off by default, and not remembered between visits. The switch lives in `src/comfort.ts`; every effect module reads it where it would flash, snap or pulse. While it is on:
+
+- **Sky:** the colors and clouds are a slow follower (2 s time constant) of the look they would otherwise show, so nothing in the sky moves with the beat. Preset changes take at least 4 s, sky flashes are dropped, and sky images are not shown (an image can only appear at once; the preset's colors stand in for it).
+- **Spotlights:** the heads glide slowly and never snap or flash; colors change every 16 beats instead of every beat.
+- **Drum lights, flares and strobes:** Resistiendo's drum lights are off, the moon does not flare on the snare, the oil blobs and the eye's iris do not flash, lightning shows one steady bolt at most every 5 s, Schadenfreude's beacon holds steady and its pillars grow in over a couple of seconds.
+- **Glows that follow the music** (yellow spots, oil blobs, ground veins, gentle lights, saucers) swell slowly instead of pulsing with every hit; color changes drift instead of stepping.
+- **Demasiado:** no view bump, softer flames at most one burst every 1.2 s, the slams' glow and shockwave at 30 %.
+- Not changed: movement of objects (monoliths, saucers, aliens, tentacles, the pendulum), particles (snow, rain, leaves), slow sweeps.
+
+A new effect that flashes, snaps colors or pulses with the beat must check `comfort.on` or use `calmRate`.
 
 ### Proven recipe: the bass pulse of the oil blobs (owner, 2026-11-25)
 
@@ -67,7 +80,7 @@ A Decentraland concert venue where the owner performs live: **pre-recorded backi
 - **What the files actually contain** (measured by `tools/analyze-tracks.py`):
   - Count-in clicks before the music: Demasiado, How Deep Is Your Love, Pause for a Little While, Vista desde arriba. Chan Chan has about 18 s of metronome clicks.
   - True silence: Tossa de Mar (4.2 s), Resistiendo (13.2 s).
-  - Music from the very first frame: 5 años después, base-impro, Bossa Super Nova 2, Eucalidian Membrane.
+  - Music from the very first frame: 5 años después, base-impro, Bossa Super Nova 2, Eucalidian Membrane, Schadenfreude (added 2026-11-25, the 15th track).
   - Quiet build-ups before the loud entrance: Luna roja, You Were Already There, Resistiendo.
   - Several files end with long silent tails (up to 13 min in 5 años después), so each song's duration runs from music start to the last sound, not to the end of the file.
   - A plain "silence, then something loud" rule would fire on the clicks or the guitar, or never fire at all.
@@ -95,6 +108,7 @@ Owner request (2026-11-23): customize the Admin Tools panel with a list of effec
 - Two tabs were added to the panel's header (`assets/asset-packs/admin_tools/AdminPanel.tsx`, contents in `src/show/AdminShowTabs.tsx`):
   - ⭐ **Effect presets:** each preset has an ON/OFF toggle. Effects in the same group replace each other; for now only the sky presets form a group. The change applies for everyone (synced). During a song, a manual toggle lasts until the song's next marker.
   - ▶ **Set list:** shows the status line (song, time, next marker) and lists the songs with **Arm** and **Start now** buttons, plus **Stop song**.
+    - **Arming shows only the scenery** of the song's opening look (owner, 2026-11-25): its sky and the effects marked `scenery` in `effects.ts` (the desert road, the sea, the moonlight, a moon already up, Tossa's sun and coast, the venue walls). Animations, lights, fires and particles wait for the song itself: the opening marker fires when the file reaches 0:00, after the chirp's lead-in. A new effect that is part of the place gets `scenery: true`.
 - Effects list (`src/show/effects.ts`):
   - Real: Sky · Intense, Sky · Sunset, Sky · Desert sun, Sky · Clouds, Sky · Storm (the sky group), Desert road, Road moving, Wind, Lightning, Distant thunder.
   - Placeholders: Falling particles, Spotlight pulse, Screen glow pulse. They show in the panel but don't do anything yet.
@@ -229,7 +243,9 @@ Measured from the file: a steady 143.6 BPM throughout, with a beat at 0.09 s. Th
 
 | File time | Owner's description | What the scene does |
 |---|---|---|
-| 0:00 | Very upbeat; sky shimmering and changing colors, spotlights dancing and changing colors around the screen, over the top and chaotic | `frenzy` sky + spotlight dance |
+| 0:00 | (silence in the file) | the resting sunset, as while armed |
+| 0:01.7 | Very upbeat; sky shimmering and changing colors, spotlights dancing and changing colors around the screen, over the top and chaotic | `frenzy` sky + spotlight dance, from the music's first hit (owner, 2026-11-25: not when the song is armed) |
+| 0:28.1 | (the frenzy's last hit) | the spotlights go out on the hit, in 0.3 s, their lamps dimming with the beams (owner, 2026-11-25: no lingering lights) |
 | 0:28.5 | Complete change of vibe, super calm; sunset, cloud intensity and colors pulsating softly with dithering; red particles falling softly like snow, soft-edged texture | `dusk` sky + red snow falling |
 | 2:14 | Still calm, a bit more momentum forward | `duskFlow` sky (warmer, breathes twice as fast) + the snow drifts toward the audience |
 | 2:40 | Back to the soft calm | as 0:28 |
@@ -456,6 +472,43 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 - **Budget:** about 45 code entities (8 gulls, 24 lights, 6 dolphins, headland, lamp, boat), three particle emitters (glitter up to 520, dust up to 300, splash up to 80: 900, inside the 1,000 budget with no other song's emitters on), no lights.
 - **Checked in the desktop preview** (2026-11-25, test player): the afternoon sky and sun, the headland, gulls, the gentle lights and the dolphins all show; the glitter showed only against the sky before the fix above. **Not checked:** the opaque-top-layer fix (the preview connection dropped), the solo onward, the slow section, the outro's sailboat and drift-away, the lighthouse.
 
+## Schadenfreude — a sci-fi visitation with dancing aliens (owner, 2026-11-25)
+
+**Owner's vision:** a bizarre, over-the-top song that should feel big and weird: "go really out there, full sci-fi weirdness". Dancing aliens, wearing the [Nasca Alien](https://decentraland.org/shop/item/0xb9397d2916f4857f16c79e9cd79f44149f0d0008/0) wearable. The visual concept beyond that is `[agent-decided]`: a visitation that starts as one far light and ends with a mothership over the stage.
+
+| File time | Owner | Built |
+|---|---|---|
+| 0:00 | Starts chill, a very clear but simple drum | `schadenStill` (a still, near-black teal night full of stars); one far light beyond the stage blinks the drum's 3-3-2 pattern (`beacon`) |
+| 0:23.8 | (agent: the bass comes in) | `schadenHum` (a green glow on the horizon throbbing with the bass); eight lights wander low over the horizon behind the stage (`saucers-far`) |
+| 1:02.0 | The song's four notes, loud and clear | `schadenSignal` (everything goes dark); four colossal pillars of light behind the stage light up one per note (D D F F: two cyan, two magenta) and stay lit (`signal-notes`); a sky flash on the fourth |
+| 1:04.01 | The drum starts a slightly swung regular beat; wobbling drones | `schadenGroove` (acid green under violet, wobbling); the lights turn out to be eight flying saucers, which glide in, rock slowly on two axes over the venue (`saucers-hover`) and beam down eight aliens, one a beat, who dance (`aliens-groove`); spotlights sway (`spots-groove`) |
+| 1:36.01 | Piano comes in with a cheeky melody | `schadenCheeky` (bubblegum pink over mint); the saucers hop on the beat and again, smaller, on the swung off-beat, tilting side to side (`saucers-cheeky`); the aliens shrug, clap, dab and blow kisses (`aliens-cheeky`); a slow ring of glowing alien writing circles overhead (`glyphs-ring`) |
+| 2:08.01 | Synth solo: get really bizarre | `schadenWarp` (every color turning round the wheel); the saucers tumble end over end all over the sky with their beams on (`saucers-bizarre`); the aliens switch to the oddest dances (Spaghetti, Popping, Worm, Dab Glitch, Matrix), all in step (`aliens-bizarre`); a second, tilted ring of writing scrambles every beat (`glyphs-scramble`); a wormhole of nested turning rings opens behind the stage (`wormhole`) |
+| 2:40.01 | (agent: 16 bars in, the low end thins) | `schadenCosmos`: the sky becomes a painted cosmos (warped nebula, a spiral eye, ringed worlds) |
+| 3:12.01 | (agent: 16 bars more, the low end returns) | everything faster and bigger (`schaden-max`), spots snapping (`spots-clash`) |
+| 3:36.01 | (agent: the synth drops out) | `schadenHush`; the saucers settle back over the aliens, who stop and stand (`aliens-stare`); the wormhole keeps turning |
+| 3:42.0 | The four notes again | dark again; the pillars light on the four notes (`signal-notes`, the same timing as at 1:02); the aliens keep slow dancing; the mothership starts coming down behind the stage |
+| 3:44.01 | A crazy epic guitar solo, super over the top | `schadenBlaze` (violet over blazing magenta and gold); a 76 m mothership settles over the back of the stage and turns on its beam (`mothership`); two 18 m aliens grow up beside the stage and dance (`giants`); the saucers race round the ship's beam (`saucers-frenzy`); the aliens in a frenzy, dipping on every beat; the rings of writing spin fast (`glyphs-halo`); the dancing spotlights (`spots-dance`) and warp streaks toward the crowd (`forward`) |
+| 4:16.01 | (agent: 16 bars in) | the cosmos sky and the wormhole back, everything at `schaden-max` |
+| 4:48.01 | (agent: 16 bars more; stop-time hits from 4:50) | `schadenBlaze` again, still at max |
+| 5:12.01 | (agent: the cymbals thin out) | `schadenGroove`; the mothership rises away, the giants shrink away, the saucers hover over the dancing aliens |
+| 5:20.8 | (agent: the opening drum pattern returns) | `schadenHum`; the aliens wave and are beamed up one by one, each saucer then leaving into the sky; the beacon blinks again |
+| 5:53.5 | (agent: the drums stop; last sound 6:04) | `schadenStill`; the beacon alone |
+
+- **Beat** (measured with an onset grid search): the music starts on the file's first frame (no count-in, no silence). A steady **120.0 BPM** in 4/4, beat at 0.03 s, bars every 2 s. From 1:03 the off-beats are swung two thirds of the way through the beat (a full triplet swing in the file, so more than "slightly"). The opening drum plays 3-3-2 in eighths. Every owner time is a 16-bar boundary: 1:04.03, 1:36.03, 2:08.03, 3:44.03; markers sit 0.02 s before.
+- **The four notes** (D D F F; owner round 2, 2026-11-25: the first timings were off, find them in the spectrum): the same figure both times, starting 0.34 s after the bar: two D on the swung off-beats, two F on the beats, then the next section's downbeat. Measured from the onsets of the D chord (D4 + A4) and the F chord (F3 + C4 + F4): 1:02.34, 1:02.89, 1:03.04, 1:03.54, clear in a sparse mix. At 3:42 the same four positions (3:42.34, .89, 3:43.04, .54) each show a matching onset, weaker under the fuller mix. `[OPEN: owner to confirm the pillars land on the notes at 3:42]`
+- **The aliens** (`src/show/aliens.ts`): eight `AvatarShape`s wearing only the Nasca Alien skin: six on glowing pads 1.4 m high along the pier's sides, two on the ends of the stage. An `AvatarShape` that is moved walks there and drops its emote, so they never move. Owner round 2 (2026-11-25): they always dance, all the same dance at the same moment, with dances from the Marketplace, and their size never changes (stretching and shrinking read badly); the scale only hides or shows them, and the two giants stand at a fixed 10×. Sixteen looping Marketplace dance emotes, played by urn, one per eight bars: groove Shufflin' / Milly Rock; cheeky Macarena / Carlton Dance / Flossing; bizarre Spaghetti / Popping / Worm / Dab Glitch / Matrix; the break Slow Dance; the solo Rave No1 / Gabber time! / Techno Rage / Everybody Jump Jump / Rhythm Explosion. They land one by one, stand, and start together when the last is down; every change restarts everyone in the same frame. Hidden, before landing, they run through the clips once so they are loaded. `[OPEN: not yet seen in the preview: Marketplace emotes on scene avatars, and whether the dances stay in step]`
+- **The giants:** the same avatar at 10× scale, at x 22 and x 106 beside the stage, outside the pier.
+- **Saucers:** built from primitives (hull, dome, belly light, six rim lamps with one running round a step a beat, a cone beam). They change color every two bars; pads follow.
+- **Pillars, writing, wormhole, mothership:** light pillars 120 m tall at x 37 / 55 / 73 / 91 behind the stage, lit cumulatively (never flashed); 40 glyph planes on two rings from a 16-glyph sheet; six nested rings up to 82 m across at z 126; the ship's hull is a flattened sphere with a lit underside plate and a 50 m beam.
+- **Photosensitivity:** nothing strobes. Colors step at most twice a second (on the beat); the only sky flash is one per four-note figure.
+- **Walls:** `venue-walls` for the whole song (the giants and the ship's beam are outside the pier).
+- Textures from `tools/make-schadenfreude-textures.py` (`alien-glyphs.png`, `mothership.png`, `schaden-sky.jpg`). Nine sky looks, all at 21:00.
+- **Admin panel:** two new sets, "Schaden · Sky" and "Schaden". The song is in the set list and the test player as "Schadenfreude".
+- **Kickoff fingerprint** (offline check): the true start scores 1.0; no false match against the other 14 tracks (best 0.67) or their guitar-like stand-ins (best 0.59); with loud guitar over the start, median 0.91, worst 0.52 (below the 0.72 threshold: Start now is the fallback).
+- **Budget:** about 165 code entities and 10 avatars; no new particle emitter (it reuses the Membrane's warp streaks) and no new lights.
+- **Not checked in the preview:** the scene type-checks; an Explorer window was open on another scene, so the agent didn't launch one. Things only the preview can settle: that the skin loads on the NPC avatars; that scaling an avatar every frame doesn't interrupt its emote; that the glyph and mothership planes face the right way; which way round the cosmos image sits.
+
 ## Sky ↔ FFT mapping (experiment)
 
 Status: first build running (`src/skyReactive.ts`). The sky is pinned at 21:00 so the colors and spotlights read.
@@ -497,7 +550,7 @@ Mapping values (palette, gains, smoothing) are proposed `[agent-decided]` and ar
 ## Open questions
 
 - `[OPEN: is the show audio the Stage Screen stream?]`
-- `[OPEN: owner supplies timelines for the other 11 songs]` (Chan Chan's, Eucalidian Membrane's, Pause for a Little While's, Demasiado's, Luna Roja's, How Deep Is Your Love's, Resistiendo's, 5 años después's and Tossa de Mar's are in)
+- `[OPEN: owner supplies timelines for the other 11 songs]` (Chan Chan's, Eucalidian Membrane's, Pause for a Little While's, Demasiado's, Luna Roja's, How Deep Is Your Love's, Resistiendo's, 5 años después's, Tossa de Mar's and Schadenfreude's are in; Schadenfreude is a 15th song)
 - `[OPEN: confirm "high valence sounds" = sharp high-frequency hits for the lightning]`
 - The surroundings beyond the scene edge, now that the landscape is hidden: TBD: not discussed yet. (placeholders in `src/show/songs.ts`)
 - What the placeholder effects (particles, spotlight pulse, screen glow pulse) should look like: TBD: not discussed yet. (Pause for a Little While's red snow and spotlight dance are separate, real effects.)

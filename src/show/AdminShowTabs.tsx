@@ -6,6 +6,7 @@ import { EFFECT_SETS, EFFECTS, getAppliedEffects } from './effects'
 import { SONGS } from './songs'
 import { armSong, songRun, startSongNow, stopSong, toggleEffect } from './show'
 import { MATCH_MIN } from './kickoff'
+import { chirpDebug } from './chirp'
 import { stopTest, testPlay, testRun, testVisualsFrom } from './testPlayer'
 
 // Extra admin-panel tabs for the show: effect presets, the set list and the local test player.
@@ -115,11 +116,17 @@ function StatusBar(props: { text: string; stopLabel: string; onStop: () => void 
   )
 }
 
+// What the chirp detector hears, for calibrating it on the real stream.
+function chirpStatus(): string {
+  const band = chirpDebug.loudest < 0 ? 'silence' : `loudest band ${chirpDebug.loudest}`
+  return `Sync chirp · ${band} · last heard: ${chirpDebug.lastHit || 'none yet'}`
+}
+
 function songStatus(): string {
   const song = songRun.song
   if (song === null || songRun.phase === 'idle') return 'No song running'
   if (songRun.phase === 'listening') {
-    return `<b>${song.title}</b> · armed, listening for the kickoff · match ${songRun.listenBest.toFixed(2)} (needs ${MATCH_MIN})`
+    return `<b>${song.title}</b> · armed, listening for the chirp or the kickoff · match ${songRun.listenBest.toFixed(2)} (needs ${MATCH_MIN})`
   }
   const next = song.markers[songRun.nextMarker]
   const nextText = next ? ` · next: ${next.label} at ${formatTime(next.at)}` : ''
@@ -128,8 +135,9 @@ function songStatus(): string {
 
 export function SongsTab() {
   return (
-    <Section title="Set list" noteLines={3} note="Arm a song, then start the backing track: each visitor's timeline starts when their stream matches the song's opening (count-ins and guitar noise are ignored). Start now skips the detection.">
+    <Section title="Set list" noteLines={3} note="Arm a song, then start the backing track: each visitor's timeline starts when their stream plays the sync chirp before the song (or matches the song's opening). Start now skips the detection.">
       <StatusBar text={songStatus()} stopLabel="Stop song" onStop={() => stopSong()} />
+      <Label value={chirpStatus()} fontSize={TYPE.small} color={COLORS.textTertiary} textAlign="middle-left" uiTransform={{ width: '100%', height: 18 }} />
       {SONGS.map((song) => {
         const current = songRun.song?.id === song.id && songRun.phase !== 'idle'
         return (

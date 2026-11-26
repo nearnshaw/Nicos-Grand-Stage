@@ -1,4 +1,13 @@
 {
   "id": "57617f74-823f-422c-ac4d-d321b5d900da",
-  "uiDesignerOpen": false
+  "uiDesignerOpen": false,
+  "skipPublishWarning": false,
+  "deployments": {
+    "world:nicoe.dcl.eth:-21,-6": {
+      "publishedAt": 1795657926117,
+      "deploymentHash": "bafkreifo3ozeubi6c7sx4sazhy6arlztzjxvjr4j26gihrrpjrpofh5lwe",
+      "parcel": "-21,-6",
+      "worldName": "nicoe.dcl.eth"
+    }
+  }
 }

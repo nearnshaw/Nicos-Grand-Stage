@@ -14,6 +14,7 @@ import { audio } from '../audio'
 import { RGB, rotateHue } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
 import { getSongBeat } from './show'
+import { comfort } from '../comfort'
 
 // Eucalidian Membrane's visuals. Everything is created once at scene start, hidden, and shown by the
 // show effects (effects.ts):
@@ -507,7 +508,8 @@ function accent() {
     q.born = clock
     const axis = Math.floor(Math.random() * 3)
     q.snap = Vector3.add(q.snap, Vector3.create(axis === 0 ? 90 : 0, axis === 1 ? 90 : 0, axis === 2 ? 90 : 0))
-    paint(q.entity, polyColor(q), mood.glow * 0.8)
+    // Calm visuals: the new colors wash in a few shapes at a time (the painter in update), not all at once.
+    if (!comfort.on) paint(q.entity, polyColor(q), mood.glow * 0.8)
   }
 }
 
@@ -652,6 +654,10 @@ function updateParticles(bpm: number, dt: number) {
 // ── Audio: a bass "kick" envelope, relative to its own recent average ──
 
 function updateKick(dt: number) {
+  if (comfort.on) {
+    kick = 0 // calm visuals: nothing jolts with the bass
+    return
+  }
   const raw = audio.bands[0] + audio.bands[1]
   kickAvg += (raw - kickAvg) * Math.min(1, 1.5 * dt)
   const hit = kickAvg > 1e-4 ? Math.min(1, Math.max(0, raw / kickAvg - 1.15)) : 0

@@ -13,6 +13,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
+import { comfort } from '../comfort'
 import { flashSky } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
 import { getSongBeat, songRun } from './show'
@@ -26,6 +27,8 @@ import { rockSpots, RockSpotStyle } from './spots'
 //    jolts with every slam (separate effect, so an admin can turn it off)
 //  - the spotlights, taken over in a rock style (spots.ts → rockSpots)
 // The section look is one exclusive mode (effects 'rock-*'); 'rock-max' makes any of them bigger.
+// Calm visuals (comfort.ts): no view bump, softer flames at most one burst every CALM_FLAME_GAP
+// seconds, and the slams' glow and shockwave much dimmer. The monoliths still move.
 
 export type RockMode = 'build' | 'riff' | 'drive' | 'epic' | 'riff-b' | 'solo' | 'hush' | 'finale' | 'luna'
 
@@ -71,13 +74,13 @@ const EMERGE_TIME = 3 // seconds to rise out of the ground (and sink back)
 const BAND_COLOR = Color3.create(1, 0.42, 0.08)
 
 // Flame jets just outside the speakers.
-const FLARE_X = [47.5, 80.5]
+const FLARE_X = [44.5, 83.5] // outside the amp towers (x 46-51 and 77-82)
 const FLARE_Z = 84
 // Luna Roja's riff also bursts flames outward from the screen's top corners (owner), on its snare
-// hits. The screen frame spans x 53.4–74.6 and tops out 13.45 m above the floor, its face at z 85.5.
+// hits. The screen's surround spans x 52.85–75.15 and tops out 13.95 m above the floor, its face at z 85.2.
 const CORNERS = [
-  { position: Vector3.create(53.6, FLOOR_Y + 13.2, 85), side: -1 },
-  { position: Vector3.create(74.4, FLOOR_Y + 13.2, 85), side: 1 }
+  { position: Vector3.create(53.2, FLOOR_Y + 13.6, 84.9), side: -1 },
+  { position: Vector3.create(74.8, FLOOR_Y + 13.6, 84.9), side: 1 }
 ]
 const CORNER = 2 // index of the first corner flare in `flares`
 const FLARE_TEXTURE = 'assets/Images/flare-flame.png'
@@ -87,6 +90,8 @@ const DUST_TEXTURE = 'assets/Images/soft-dot.png'
 // View bump: impulse straight up. Small enough to read as a jolt, not a jump.
 const BUMP = 5
 const SHOCK_TIME = 0.8
+const CALM_FLAME_GAP = 1.2 // seconds
+const CALM_GLOW = 0.3 // share of a slam's glow and shockwave
 
 type Monolith = {
   body: Entity
@@ -119,6 +124,7 @@ let freeBeat = 0
 let lastSixteenth: number | null = null
 let dustOffAt = 0
 let flareSide = 0
+let calmFlameAt = -10 // local clock of the last burst let through in calm mode
 let cornerSide = 0
 let highAvg = 0
 let lastAccent = 0
@@ -173,6 +179,12 @@ function pillarsUp(): boolean {
 
 // strength 0..1: taller, denser, longer jets.
 function fire(side: number, strength: number, duration = 0.07 + 0.2 * strength) {
+  if (comfort.on) {
+    // Bursts fired together (both sides, both corners) count as one.
+    if (now - calmFlameAt < CALM_FLAME_GAP && now !== calmFlameAt) return
+    calmFlameAt = now
+    strength = Math.min(strength, 0.45)
+  }
   const f = flares[side]
   const ps = ParticleSystem.getMutable(f.entity)
   const s = Math.min(1.3, strength * (bigger ? 1.25 : 1))
@@ -216,7 +228,7 @@ function fireNext(strength: number) {
 
 function impact(strength: number) {
   if (!pillarsUp()) return
-  const s = Math.min(1.3, strength * (bigger ? 1.2 : 1))
+  const s = Math.min(1.3, strength * (bigger ? 1.2 : 1)) * (comfort.on ? CALM_GLOW : 1)
   for (const m of monoliths) {
     m.glow = Math.max(m.glow, s)
     m.ringAge = 0
@@ -231,7 +243,7 @@ function impact(strength: number) {
 
 function bump(strength: number) {
   if (mode !== null) strength *= MODES[mode].bumpScale
-  if (!shakeOn || !Transform.has(engine.PlayerEntity)) return
+  if (!shakeOn || comfort.on || !Transform.has(engine.PlayerEntity)) return
   const p = Transform.get(engine.PlayerEntity).position
   // Only players standing in the venue (ground or stage), not mid-jump or outside the scene.
   if (p.x < 0 || p.x > 128 || p.z < 0 || p.z > 128 || p.y > FLOOR_Y + 2.5 || Math.abs(playerVy) > 0.6) return

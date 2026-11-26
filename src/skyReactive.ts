@@ -1,6 +1,7 @@
 import { engine, Skybox, SkyboxTime, Sun, EnvironmentFog, TransitionMode } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 import { audio } from './audio'
+import { comfort } from './comfort'
 
 // Audio-reactive sky (see design/gdd.md → "Sky ↔ FFT mapping").
 // The sky colors double as the scene's ambient light: zenith → sky ambient,
@@ -1434,6 +1435,179 @@ export const SKY_PRESETS = {
     sun: { intensity: 0.5, color: [1.0, 0.5, 0.36] },
     fog: { color: [0.3, 0.2, 0.25], density: 0.0022 },
     transition: 15
+  },
+  // Schadenfreude. All at 21:00, so the time of day never sweeps.
+  // The chill opening: a still, near-black teal night full of stars, barely answering the drum.
+  schadenStill: {
+    fixedTime: 75600,
+    zenith: [[0.01, 0.03, 0.05], [0.03, 0.09, 0.1]],
+    horizon: [[0.02, 0.08, 0.08], [0.05, 0.2, 0.16]],
+    rim: [[0.03, 0.12, 0.1], [0.08, 0.3, 0.22]],
+    nadir: [[0.03, 0.05, 0.05], [0.06, 0.1, 0.09]],
+    clouds: [[0.03, 0.07, 0.07], [0.1, 0.22, 0.18]],
+    cloudOpacity: 0.35,
+    attack: 5,
+    release: 0.8,
+    peakDecay: 0.06,
+    floorRise: 0.2,
+    sun: { intensity: 0.1, color: [0.5, 0.9, 0.8] },
+    fog: { color: [0.02, 0.06, 0.06], density: 0.002 },
+    stars: 8,
+    transition: 8
+  },
+  // The bass arrives: a sickly green glow along the horizon that throbs with it.
+  schadenHum: {
+    fixedTime: 75600,
+    zenith: [[0.01, 0.03, 0.06], [0.05, 0.12, 0.2]],
+    horizon: [[0.04, 0.16, 0.08], [0.2, 0.75, 0.25]],
+    rim: [[0.06, 0.25, 0.1], [0.35, 1.3, 0.4]],
+    nadir: [[0.03, 0.06, 0.05], [0.1, 0.2, 0.12]],
+    clouds: [[0.04, 0.1, 0.08], [0.2, 0.5, 0.3]],
+    cloudOpacity: 0.45,
+    attack: 9,
+    release: 1.2,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 0.12, color: [0.5, 1.0, 0.6] },
+    fog: { color: [0.03, 0.09, 0.05], density: 0.003 },
+    stars: 7,
+    transition: 6
+  },
+  // The four notes: everything goes dark so the pillars of light own the sky.
+  schadenSignal: {
+    fixedTime: 75600,
+    zenith: [[0.0, 0.01, 0.02], [0.02, 0.05, 0.08]],
+    horizon: [[0.01, 0.03, 0.04], [0.05, 0.14, 0.14]],
+    rim: [[0.02, 0.05, 0.06], [0.1, 0.25, 0.25]],
+    nadir: [[0.02, 0.03, 0.04], [0.05, 0.08, 0.09]],
+    clouds: [[0.01, 0.02, 0.03], [0.05, 0.1, 0.1]],
+    cloudOpacity: 0.3,
+    attack: 14,
+    release: 2,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.06, color: [0.6, 0.9, 1.0] },
+    fog: { color: [0.01, 0.03, 0.04], density: 0.002 },
+    stars: 9,
+    transition: 0.4
+  },
+  // The swung beat and the wobbling drones: acid green under violet, the clouds wobbling in hue and
+  // brightness every two bars, each part of the sky sliding a little against the others.
+  schadenGroove: {
+    fixedTime: 75600,
+    zenith: [[0.08, 0.02, 0.2], [0.45, 0.08, 0.75]],
+    horizon: [[0.08, 0.3, 0.1], [0.35, 1.0, 0.2]],
+    rim: [[0.15, 0.5, 0.12], [0.7, 1.6, 0.3]],
+    nadir: [[0.05, 0.08, 0.08], [0.2, 0.35, 0.22]],
+    clouds: [[0.2, 0.1, 0.35], [0.9, 0.4, 1.2]],
+    cloudOpacity: 0.7,
+    attack: 14,
+    release: 2,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.2, color: [0.6, 1.0, 0.5] },
+    fog: { color: [0.05, 0.1, 0.08], density: 0.0025 },
+    stars: 5,
+    shimmer: 0.07,
+    pulse: { period: 4, opacity: 0.25, brightness: 0.35, hue: 0.08, dither: 0.3 },
+    transition: 2
+  },
+  // The cheeky piano: bubblegum pink over mint, bouncing once a bar.
+  schadenCheeky: {
+    fixedTime: 75600,
+    zenith: [[0.12, 0.05, 0.28], [0.5, 0.2, 0.8]],
+    horizon: [[0.45, 0.15, 0.35], [1.1, 0.45, 0.8]],
+    rim: [[0.2, 0.55, 0.45], [0.5, 1.4, 1.1]],
+    nadir: [[0.08, 0.08, 0.1], [0.3, 0.25, 0.3]],
+    clouds: [[0.5, 0.3, 0.5], [1.3, 0.9, 0.6]],
+    cloudOpacity: 0.75,
+    attack: 12,
+    release: 2.2,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.25, color: [1.0, 0.7, 0.9] },
+    fog: { color: [0.12, 0.07, 0.12], density: 0.002 },
+    stars: 4,
+    pulse: { period: 2, opacity: 0.2, brightness: 0.3, hue: 0.05, dither: 0.2 },
+    transition: 2
+  },
+  // The synth solo: every color turning round the wheel, the parts of the sky far out of step.
+  schadenWarp: {
+    fixedTime: 75600,
+    zenith: [[0.2, 0.0, 0.4], [0.9, 0.05, 1.0]],
+    horizon: [[0.0, 0.4, 0.3], [0.1, 1.3, 0.7]],
+    rim: [[0.6, 0.3, 0.0], [2.0, 1.0, 0.2]],
+    nadir: [[0.1, 0.06, 0.16], [0.45, 0.25, 0.55]],
+    clouds: [[0.1, 0.5, 0.4], [0.5, 1.8, 1.0]],
+    cloudOpacity: 0.85,
+    attack: 20,
+    release: 3.5,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.2, color: [0.8, 1.0, 0.6] },
+    fog: { color: [0.08, 0.05, 0.12], density: 0.003 },
+    stars: 6,
+    hueCycle: 1 / 7,
+    shimmer: 0.28,
+    pulse: { period: 2, opacity: 0.2, brightness: 0.3, hue: 0.12, dither: 0.5 },
+    transition: 2
+  },
+  // The sky turns inside out: a painted cosmos (a warped nebula, a spiral eye, ringed worlds;
+  // tools/make-schadenfreude-textures.py). The image switches in at once; the colors light the venue.
+  schadenCosmos: {
+    fixedTime: 75600,
+    zenith: [[0.1, 0.25, 0.3], [0.3, 0.9, 0.8]],
+    horizon: [[0.1, 0.35, 0.2], [0.3, 1.0, 0.5]],
+    rim: [[0.4, 0.15, 0.5], [1.4, 0.5, 1.5]],
+    nadir: [[0.1, 0.1, 0.15], [0.4, 0.35, 0.5]],
+    clouds: [[0, 0, 0], [0, 0, 0]],
+    cloudOpacity: 0,
+    attack: 18,
+    release: 3,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.3, color: [0.7, 1.0, 0.9] },
+    fog: { color: [0.06, 0.12, 0.1], density: 0.002 },
+    texture: 'assets/Images/schaden-sky.jpg',
+    hueCycle: 1 / 6,
+    transition: 1.5
+  },
+  // The break before the four notes return: dark and holding still.
+  schadenHush: {
+    fixedTime: 75600,
+    zenith: [[0.02, 0.01, 0.06], [0.06, 0.03, 0.14]],
+    horizon: [[0.05, 0.03, 0.12], [0.14, 0.08, 0.28]],
+    rim: [[0.08, 0.05, 0.16], [0.2, 0.12, 0.4]],
+    nadir: [[0.03, 0.03, 0.06], [0.08, 0.07, 0.14]],
+    clouds: [[0.05, 0.04, 0.1], [0.15, 0.12, 0.3]],
+    cloudOpacity: 0.5,
+    attack: 3,
+    release: 0.6,
+    peakDecay: 0.06,
+    floorRise: 0.3,
+    sun: { intensity: 0.08, color: [0.7, 0.6, 1.0] },
+    fog: { color: [0.03, 0.02, 0.06], density: 0.003 },
+    stars: 9,
+    transition: 1.2
+  },
+  // The guitar solo: deep violet over blazing magenta and gold, snapping hard with the music.
+  schadenBlaze: {
+    fixedTime: 75600,
+    zenith: [[0.15, 0.02, 0.35], [0.7, 0.1, 1.1]],
+    horizon: [[0.5, 0.08, 0.35], [1.5, 0.45, 0.6]],
+    rim: [[0.8, 0.35, 0.1], [2.2, 1.5, 0.4]],
+    nadir: [[0.1, 0.06, 0.14], [0.5, 0.3, 0.5]],
+    clouds: [[0.3, 0.6, 0.5], [0.8, 1.9, 1.3]],
+    cloudOpacity: 0.85,
+    attack: 24,
+    release: 3.5,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 0.35, color: [1.0, 0.7, 0.9] },
+    fog: { color: [0.14, 0.05, 0.14], density: 0.002 },
+    stars: 6,
+    shimmer: 0.1,
+    transition: 1
   }
 } satisfies Record<string, SkyPreset>
 
@@ -1490,6 +1664,15 @@ type SkyLook = {
   fogDensity: number
   stars: number // -1 = the renderer's default
 }
+
+// Calm visuals (comfort.ts): the sky colors and clouds are a slow follower of the look they would
+// otherwise show, so nothing in the sky moves with the beat and every change is gradual. Preset
+// changes take at least CALM_TRANSITION, flashes are dropped, and a sky image (which can only
+// appear at once) is not shown: the preset's colors, kept in the image's tones, stand in for it.
+const CALM_TAU = 2 // seconds: time constant of the follower
+const CALM_TRANSITION = 4 // seconds
+let calmLook: SkyLook | null = null // what the follower shows; null while calm mode is off
+let calmClock = 0 // hueClock when the follower last moved
 
 let shown: SkyLook | null = null // last look written (before the lightning flash)
 let shownTime: number | null = null // fixedTime last written
@@ -1597,17 +1780,29 @@ function writeSky(p: SkyPreset) {
   const blending = blendFrom !== null && blendTime < blendDuration
   const t = blending ? blendTime / blendDuration : 1
   const look = blending ? blendLooks(blendFrom!, target, t * t * (3 - 2 * t)) : target
-  shown = look
+  // Sun and fog (below) follow `look` itself: they only ever change with a preset blend, which is
+  // gradual already. The sky's colors go through the calm follower.
+  let sky = look
+  if (comfort.on) {
+    const k = calmLook === null ? 1 : 1 - Math.exp(-Math.max(0, hueClock - calmClock) / CALM_TAU)
+    calmLook = calmLook === null ? look : blendLooks(calmLook, look, k)
+    calmClock = hueClock
+    sky = calmLook
+    flash = 0
+  } else {
+    calmLook = null
+  }
+  shown = { ...look, zenith: sky.zenith, horizon: sky.horizon, rim: sky.rim, nadir: sky.nadir, clouds: sky.clouds, cloudOpacity: sky.cloudOpacity, stars: sky.stars }
   Skybox.createOrReplace(engine.RootEntity, {
     skyColors: {
-      zenith: flashed(look.zenith, 1),
-      horizon: flashed(look.horizon, 0.7),
-      rim: flashed(look.rim, 0.7),
-      nadir: flashed(look.nadir, 0.5)
+      zenith: flashed(sky.zenith, 1),
+      horizon: flashed(sky.horizon, 0.7),
+      rim: flashed(sky.rim, 0.7),
+      nadir: flashed(sky.nadir, 0.5)
     },
-    clouds: { opacity: look.cloudOpacity, speed: CLOUD_SPEED, color: flashed(look.clouds, 1) },
-    stars: look.stars < 0 ? undefined : { brightness: look.stars },
-    skyboxTexture: p.texture
+    clouds: { opacity: sky.cloudOpacity, speed: CLOUD_SPEED, color: flashed(sky.clouds, 1) },
+    stars: sky.stars < 0 ? undefined : { brightness: sky.stars },
+    skyboxTexture: comfort.on ? undefined : p.texture
   })
   if (blending || blendFrom !== null || sunMoved) {
     // Sun and fog only change during a blend or when the sun is moved; write the final values once
@@ -1659,6 +1854,7 @@ export function setSunDirection(direction: Vector3 | null) {
 
 // Lightning: lights the whole sky (and with it the ambient light) for a moment. 0..1.
 export function flashSky(strength: number) {
+  if (comfort.on) return // calm visuals: the sky never flashes
   flash = Math.max(flash, Math.min(1, strength))
   if (preset !== null) writeSky(preset)
 }
@@ -1690,6 +1886,7 @@ export function setSkyPreset(name: SkyPresetName | null) {
   blendFrom = shown // null on the first preset: snap to it
   blendTime = 0
   blendDuration = preset.transition ?? DEFAULT_TRANSITION
+  if (comfort.on) blendDuration = Math.max(blendDuration, CALM_TRANSITION)
   if (blendFrom === null) {
     // Nothing to blend from: write the preset's sun and fog straight away.
     blendFrom = lookOf(preset)
