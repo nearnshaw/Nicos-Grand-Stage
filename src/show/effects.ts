@@ -141,6 +141,14 @@ export const EFFECTS: Effect[] = [
   { id: 'sky-hdiyl-chorus', label: 'Sky · Chorus (follows the music)', set: 'How Deep', group: 'sky' },
   { id: 'sky-hdiyl-surge', label: 'Sky · Intense (distortion)', set: 'How Deep', group: 'sky' },
   { id: 'sky-hdiyl-build', label: 'Sky · Build-up glare (2 bars)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-dawn', label: 'Sky · First light (15 s)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-dawn-surge', label: 'Sky · Dawn, intense (20 s)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-dawn-build', label: 'Sky · Dawn build-up glare (2 bars)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-sunburst', label: 'Sky · Sunburst (highlight)', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-sunrise', label: 'Sky · Sun just up, intense', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-morning', label: 'Sky · Morning, intense', set: 'How Deep', group: 'sky' },
+  { id: 'sky-hdiyl-morning-calm', label: 'Sky · Calm morning (12 s)', set: 'How Deep', group: 'sky' },
+  { id: 'sunrise', label: 'Sunrise over the sea (behind stage left)', set: 'How Deep' },
   { id: 'moon-up', label: 'Moon already risen', set: 'How Deep', scenery: true },
   { id: 'moon-swell', label: 'Moon swells (build-up)', set: 'How Deep' },
   { id: 'sky-resist-dark', label: 'Sky · Dark, lurking', set: 'Resist · Sky', group: 'sky' },
@@ -204,12 +212,12 @@ export const EFFECTS: Effect[] = [
   { id: 'sun-low', label: 'Low sun over the sea, sinking', set: 'Tossa', scenery: true },
   { id: 'tossa-coast', label: 'The old town on the headland', set: 'Tossa', scenery: true },
   { id: 'lighthouse', label: 'Lighthouse lamp', set: 'Tossa' },
-  { id: 'glitter-soft', label: 'Sun glitter · soft', set: 'Tossa', group: 'glitter' },
-  { id: 'glitter-shine', label: 'Sun glitter · shining', set: 'Tossa', group: 'glitter' },
-  { id: 'glitter-solo', label: 'Sun glitter · follows the lead', set: 'Tossa', group: 'glitter' },
-  { id: 'glitter-blaze', label: 'Sun glitter · blazing', set: 'Tossa', group: 'glitter' },
-  { id: 'gulls-few', label: 'Seagulls · a few', set: 'Tossa', group: 'gulls' },
-  { id: 'gulls-many', label: 'Seagulls · many', set: 'Tossa', group: 'gulls' },
+  { id: 'glitter-soft', label: 'Glitter on the water · soft', set: 'Tossa', group: 'glitter' },
+  { id: 'glitter-shine', label: 'Glitter on the water · shining', set: 'Tossa', group: 'glitter' },
+  { id: 'glitter-solo', label: 'Glitter on the water · follows the lead', set: 'Tossa', group: 'glitter' },
+  { id: 'glitter-blaze', label: 'Glitter on the water · blazing', set: 'Tossa', group: 'glitter' },
+  { id: 'gulls-few', label: 'Seagulls · a few (sun up only)', set: 'Tossa', group: 'gulls' },
+  { id: 'gulls-many', label: 'Seagulls · many (sun up only)', set: 'Tossa', group: 'gulls' },
   { id: 'gulls-slow', label: 'Seagulls · slow motion', set: 'Tossa', group: 'gulls' },
   { id: 'gulls-away', label: 'Seagulls · fly off to the sunset', set: 'Tossa', group: 'gulls' },
   { id: 'orbs-soft', label: 'Gentle lights · soft', set: 'Tossa', group: 'orbs' },
@@ -299,6 +307,13 @@ const SKY_BY_EFFECT: Record<string, SkyPresetName> = {
   'sky-hdiyl-chorus': 'hdiylChorus',
   'sky-hdiyl-surge': 'hdiylSurge',
   'sky-hdiyl-build': 'hdiylBuild',
+  'sky-hdiyl-dawn': 'hdiylDawn',
+  'sky-hdiyl-dawn-surge': 'hdiylDawnSurge',
+  'sky-hdiyl-dawn-build': 'hdiylDawnBuild',
+  'sky-hdiyl-sunburst': 'hdiylSunburst',
+  'sky-hdiyl-sunrise': 'hdiylSunrise',
+  'sky-hdiyl-morning': 'hdiylMorning',
+  'sky-hdiyl-morning-calm': 'hdiylMorningCalm',
   'sky-resist-dark': 'resistDark',
   'sky-resist-riff': 'resistRiff',
   'sky-resist-swell': 'resistSwell',
@@ -518,7 +533,7 @@ export function applyEffects(active: readonly string[]) {
   const songSpots = active.find((id) => SONG_SPOTS_BY_EFFECT[id] !== undefined)
   setSongSpots(songSpots === undefined ? null : SONG_SPOTS_BY_EFFECT[songSpots])
   setSeaDay(active.includes('sea-day'))
-  setTossaSun(active.includes('sun-low'))
+  setTossaSun(active.includes('sun-low') ? 'low' : active.includes('sunrise') ? 'rise' : null)
   setTossaCoast(active.includes('tossa-coast'), active.includes('lighthouse'), active.includes('sailboat'))
   const glitter = active.find((id) => GLITTER_BY_EFFECT[id] !== undefined)
   setGlitter(glitter === undefined ? null : GLITTER_BY_EFFECT[glitter])

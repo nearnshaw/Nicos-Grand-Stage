@@ -7,7 +7,7 @@ import { SONGS } from './songs'
 import { armSong, songRun, startSongNow, stopSong, toggleEffect } from './show'
 import { MATCH_MIN } from './kickoff'
 import { chirpDebug } from './chirp'
-import { stopTest, testPlay, testRun, testVisualsFrom } from './testPlayer'
+import { hasTestAudio, stopTest, testPlay, testRun, testVisualsFrom } from './testPlayer'
 
 // Extra admin-panel tabs for the show: effect presets, the set list and the local test player.
 // Mounted from assets/asset-packs/admin_tools/AdminPanel.tsx, so only admins ever see them.
@@ -166,7 +166,7 @@ function testStatus(): string {
   if (testRun.mode === 'loading') return `<b>${song.title}</b> · loading…`
   const next = songRun.song ? song.markers[songRun.nextMarker] : undefined
   const nextText = next ? ` · next: ${next.label} at ${formatTime(next.at)}` : ''
-  const muted = testRun.mode === 'visuals' ? ' (visuals only, muted)' : ''
+  const muted = testRun.mode !== 'visuals' ? '' : testRun.noAudio ? ' (visuals only: no audio for this song here)' : ' (visuals only, muted)'
   return `<b>${song.title}</b>${muted} · ${formatTime(testRun.time)} / ${formatTime(song.end)}${nextText}`
 }
 
@@ -175,8 +175,8 @@ export function TestTab() {
   return (
     <Section
       title="Test player"
-      noteLines={3}
-      note="Local preview only, heard by you alone. Plays the backing track from songs/ and runs its timeline in sync. Jumping to a marker replays the visuals muted (a stream cannot seek)."
+      noteLines={4}
+      note="Heard by you alone. Plays the backing track and runs its timeline in sync. Songs marked Visuals have no audio in this scene (the published scene bundles only some): their timeline runs muted. Jumping to a marker replays the visuals muted."
     >
       <StatusBar text={testStatus()} stopLabel="Stop" onStop={() => stopTest()} />
       {current ? (
@@ -200,7 +200,7 @@ export function TestTab() {
               textAlign="middle-left"
               uiTransform={{ width: 250, height: 24 }}
             />
-            <SmallButton value={playing ? 'Restart' : 'Play'} active={playing} onClick={() => testPlay(song.id)} width={64} />
+            <SmallButton value={playing ? 'Restart' : hasTestAudio(song) ? 'Play' : 'Visuals'} active={playing} onClick={() => testPlay(song.id)} width={64} />
           </Row>
         )
       })}

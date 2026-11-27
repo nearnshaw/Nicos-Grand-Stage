@@ -695,7 +695,8 @@ export const SKY_PRESETS = {
   },
   // How Deep Is Your Love, opening: played right after Luna Roja, so it picks up from lunaFade's
   // deep night with the stars, lifted just enough for the moonlight on the water. Barely reactive.
-  // Every How Deep look is at 21:00 under Luna Roja's moon; clouds breathe once every two bars (5 s).
+  // Every How Deep look is at 21:00 under Luna Roja's moon (the second half's sunrise only in its
+  // colors); clouds breathe once every two bars (5 s).
   hdiylNight: {
     fixedTime: 75600,
     zenith: [[0.02, 0.015, 0.06], [0.035, 0.025, 0.08]],
@@ -833,6 +834,147 @@ export const SKY_PRESETS = {
     fog: { color: [0.25, 0.08, 0.1], density: 0.003 },
     stars: 2,
     transition: 5
+  },
+  // How Deep Is Your Love, the sunrise (owner, 2026-11-27: start at night, a slow sunrise from about
+  // halfway, the seagulls with the sun). Still 21:00, so the time never sweeps: the colors are the
+  // dawn, and the sun itself is placed by src/show/tossa.ts ('sunrise'), behind stage left, opposite
+  // the moon. 2:42, first light: the horizon turns rose under a violet sky, the stars fading.
+  hdiylDawn: {
+    fixedTime: 75600,
+    zenith: [[0.06, 0.05, 0.16], [0.16, 0.08, 0.28]],
+    horizon: [[0.45, 0.18, 0.2], [0.9, 0.38, 0.28]],
+    rim: [[0.75, 0.3, 0.25], [1.4, 0.65, 0.35]],
+    nadir: [[0.08, 0.05, 0.08], [0.2, 0.1, 0.12]],
+    seaNadir: 0.55,
+    clouds: [[0.4, 0.2, 0.3], [1.0, 0.5, 0.45]],
+    cloudOpacity: 0.6,
+    attack: 8,
+    release: 1.2,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.4, color: [1.0, 0.55, 0.4] },
+    fog: { color: [0.18, 0.1, 0.14], density: 0.0028 },
+    stars: 3,
+    transition: 15
+  },
+  // 2:57, intense from here on: dawn, brighter and pinker, snapping with the drums; the 20 s
+  // transition keeps lightening it into the first build-up.
+  hdiylDawnSurge: {
+    fixedTime: 75600,
+    zenith: [[0.12, 0.1, 0.26], [0.3, 0.16, 0.4]],
+    horizon: [[0.7, 0.3, 0.25], [1.4, 0.6, 0.32]],
+    rim: [[1.1, 0.5, 0.3], [2.0, 0.95, 0.42]],
+    nadir: [[0.12, 0.08, 0.1], [0.3, 0.16, 0.16]],
+    seaNadir: 0.55,
+    clouds: [[0.7, 0.35, 0.4], [1.6, 0.8, 0.55]],
+    cloudOpacity: 0.75,
+    attack: 12,
+    release: 1.5,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 0.6, color: [1.0, 0.55, 0.38] },
+    fog: { color: [0.3, 0.16, 0.18], density: 0.0026 },
+    stars: 1,
+    transition: 20
+  },
+  // The build-ups in the sunrise: the 5 s transition is the build, a golden glare where the sun is
+  // coming up.
+  hdiylDawnBuild: {
+    fixedTime: 75600,
+    zenith: [[0.3, 0.22, 0.42], [0.45, 0.3, 0.5]],
+    horizon: [[1.6, 0.8, 0.4], [2.0, 1.05, 0.5]],
+    rim: [[2.4, 1.3, 0.5], [3.0, 1.7, 0.65]],
+    nadir: [[0.3, 0.18, 0.14], [0.45, 0.26, 0.18]],
+    seaNadir: 0.55,
+    clouds: [[1.5, 0.85, 0.6], [2.0, 1.15, 0.75]],
+    cloudOpacity: 0.85,
+    attack: 6,
+    release: 0.6,
+    peakDecay: 0.08,
+    floorRise: 0.2,
+    sun: { intensity: 1, color: [1.0, 0.65, 0.4] },
+    fog: { color: [0.45, 0.28, 0.25], density: 0.0025 },
+    stars: 0,
+    transition: 5
+  },
+  // The highlights (3:25, 3:58, 4:30): a golden blaze snapping with the drums. On the first one the
+  // sun clears the horizon.
+  hdiylSunburst: {
+    fixedTime: 75600,
+    zenith: [[0.35, 0.3, 0.55], [0.6, 0.45, 0.7]],
+    horizon: [[1.4, 0.75, 0.35], [2.4, 1.4, 0.6]],
+    rim: [[2.2, 1.2, 0.45], [3.4, 2.1, 0.8]],
+    nadir: [[0.3, 0.2, 0.15], [0.55, 0.36, 0.22]],
+    seaNadir: 0.55,
+    clouds: [[1.4, 0.85, 0.55], [2.6, 1.7, 1.0]],
+    cloudOpacity: 0.9,
+    attack: 20,
+    release: 3,
+    peakDecay: 0.12,
+    floorRise: 0.2,
+    sun: { intensity: 1.4, color: [1.0, 0.75, 0.45] },
+    fog: { color: [0.55, 0.36, 0.28], density: 0.0024 },
+    stars: 0,
+    transition: 0.8
+  },
+  // 3:30, the sun just up: rose-gold low sky, the zenith turning blue, still following the drums.
+  hdiylSunrise: {
+    fixedTime: 75600,
+    zenith: [[0.22, 0.25, 0.5], [0.4, 0.35, 0.62]],
+    horizon: [[1.0, 0.55, 0.35], [1.6, 0.9, 0.45]],
+    rim: [[1.5, 0.85, 0.4], [2.3, 1.35, 0.55]],
+    nadir: [[0.25, 0.2, 0.2], [0.4, 0.3, 0.26]],
+    seaNadir: 0.55,
+    clouds: [[1.0, 0.6, 0.55], [1.8, 1.1, 0.75]],
+    cloudOpacity: 0.7,
+    attack: 12,
+    release: 1.5,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 1.1, color: [1.0, 0.7, 0.45] },
+    fog: { color: [0.5, 0.36, 0.32], density: 0.0022 },
+    stars: 0,
+    transition: 3
+  },
+  // 4:03, more intense: a clear morning, blue over gold.
+  hdiylMorning: {
+    fixedTime: 75600,
+    zenith: [[0.25, 0.38, 0.7], [0.4, 0.5, 0.85]],
+    horizon: [[1.0, 0.72, 0.5], [1.6, 1.1, 0.65]],
+    rim: [[1.4, 1.0, 0.6], [2.2, 1.5, 0.8]],
+    nadir: [[0.3, 0.3, 0.32], [0.42, 0.4, 0.4]],
+    seaNadir: 0.55,
+    clouds: [[1.1, 0.85, 0.7], [1.9, 1.4, 1.0]],
+    cloudOpacity: 0.6,
+    attack: 12,
+    release: 1.5,
+    peakDecay: 0.1,
+    floorRise: 0.2,
+    sun: { intensity: 1.3, color: [1.0, 0.82, 0.6] },
+    fog: { color: [0.62, 0.55, 0.5], density: 0.0018 },
+    stars: 0,
+    transition: 3
+  },
+  // 4:35, the fade: a calm, soft morning over the sea, barely reactive; the clouds breathe every two
+  // bars (5 s), as in the night looks.
+  hdiylMorningCalm: {
+    fixedTime: 75600,
+    zenith: [[0.24, 0.38, 0.68], [0.28, 0.42, 0.72]],
+    horizon: [[0.92, 0.76, 0.6], [1.0, 0.82, 0.66]],
+    rim: [[1.25, 0.98, 0.66], [1.35, 1.06, 0.72]],
+    nadir: [[0.3, 0.3, 0.32], [0.34, 0.33, 0.34]],
+    seaNadir: 0.55,
+    clouds: [[1.0, 0.86, 0.78], [1.1, 0.94, 0.84]],
+    cloudOpacity: 0.45,
+    attack: 1,
+    release: 0.2,
+    peakDecay: 0.05,
+    floorRise: 0.25,
+    sun: { intensity: 1.2, color: [1.0, 0.86, 0.68] },
+    fog: { color: [0.78, 0.72, 0.7], density: 0.0018 },
+    pulse: { period: 5.007, opacity: 0.2, brightness: 0.12, hue: 0.015, dither: 0.4 },
+    stars: 0,
+    transition: 12
   },
   // Resistiendo: something lurks in the dark. Every look is at 21:00, near black, with a cold haze
   // that the eyes and the veins glow through. The opening (the tic-toc) barely moves.

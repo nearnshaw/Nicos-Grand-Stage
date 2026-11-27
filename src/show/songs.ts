@@ -7,7 +7,6 @@ import { TRACK_FINGERPRINTS, TrackFingerprint } from './trackFingerprints'
 // with a 1.5 s sync chirp lead-in that the song runner absorbs, so a time read off a chirped file
 // needs 1.5 s subtracted before it goes here (design/sync-chirp.md).
 // Kickoff fingerprints come from songs/backing-tracks via tools/analyze-tracks.py.
-// Songs without their own timeline yet get one opening look (see design/gdd.md).
 
 export type SongMarker = {
   at: number // seconds into the file
@@ -23,7 +22,9 @@ export type Song = {
   markers: SongMarker[] // sorted by `at`; the first one (at 0) is the song's opening look
   // Tempo and the file time of a downbeat, when known. `snare`: where the moon flares on the snare.
   // Unset = Luna Roja's measured places in its 8-beat bar; 'live' = on the snare hits heard in the stream.
-  beat?: { bpm: number; first: number; snare?: 'live' }
+  // `loop`: the phrase the tentacles keep time with (beast.ts), `beats` long, starting `offset` beats
+  // after a multiple of `beats`. Unset = 32-beat loops from beat 0, Resistiendo's riff.
+  beat?: { bpm: number; first: number; snare?: 'live'; loop?: { beats: number; offset: number } }
 }
 
 // While a song is armed (and through the chirp's lead-in) only the scenery of its opening look
@@ -34,8 +35,6 @@ function song(id: string, title: string, file: string, markers: SongMarker[], be
   if (fingerprint === undefined) throw new Error(`No fingerprint for "${file}": re-run tools/analyze-tracks.py`)
   return { id, title, fingerprint, end: fingerprint.musicStart + fingerprint.duration, markers, beat }
 }
-
-const OPENING: SongMarker[] = [{ at: 0, label: 'Start', effects: ['sky-sunset'] }]
 
 const m = (min: number, sec: number) => min * 60 + sec
 
@@ -53,27 +52,6 @@ const CHAN_CHAN: SongMarker[] = [
 // Measured from the file (librosa): the count-in clicks run at 118.0 BPM; the best constant grid over
 // the music is 118.5 BPM with a beat at 0:19.79, where the music starts.
 const CHAN_CHAN_BEAT = { bpm: 118.5, first: 19.787 }
-
-// Eucalidian Membrane: a chill opening drifting forward; fog and the corridor at 0:48; the tesseract
-// arrives with the threat at 2:14 (owner: not before); a 5/4 breakdown of floating shapes at 2:42 that
-// climaxes at 3:20; a suspended moment at 3:44; then it fades away.
-// Owner's times, snapped to the measured change in the file where there is a clear one (all within
-// 1 s); 2:42 and 3:20 are the owner's (the 5/4 builds in from ~2:39; 3:20 is a gradual climb).
-const MEMBRANE_CHAOS = ['sky-tessellate', 'tunnel', 'forward', 'hypercubes', 'polyhedra', 'climax']
-const EUCALIDIAN_MEMBRANE: SongMarker[] = [
-  { at: 0, label: 'Chill, drifting forward', effects: ['sky-membrane', 'forward'] },
-  { at: m(0, 48.15), label: 'Mist, motes hang still', effects: ['sky-mist', 'tunnel', 'motes'] },
-  { at: m(1, 32.85), label: 'Forward again, clearer', effects: ['sky-membrane', 'tunnel', 'forward'] },
-  { at: m(2, 14.4), label: 'Threatening riffs', effects: ['sky-threat', 'tunnel', 'forward', 'hypercubes'] },
-  { at: m(2, 42), label: '5/4 breakdown, floating shapes', effects: ['sky-prism', 'tunnel', 'hypercubes', 'polyhedra'] },
-  { at: m(3, 20), label: 'Climax of weirdness', effects: MEMBRANE_CHAOS },
-  { at: m(3, 43.75), label: 'Suspended, idly turning', effects: ['sky-stillness', ...MEMBRANE_CHAOS.slice(1), 'suspend'] },
-  { at: m(3, 55.85), label: 'Chaos returns', effects: MEMBRANE_CHAOS },
-  { at: m(4, 32.95), label: 'Still, fading away', effects: ['sky-void', 'tunnel', 'hypercubes', 'polyhedra', 'motes', 'dissolve'] }
-]
-// Measured from the file (librosa): a steady 100.0 BPM from start to end, with a beat at 0.04 s.
-// 4/4 until ~2:39; the riff then switches to 5/4 (bars of 3.0 s) until ~3:44, and again 3:55-4:30.
-const EUCALIDIAN_MEMBRANE_BEAT = { bpm: 100, first: 0.04 }
 
 // Pause for a Little While: an over-the-top opening (color-storm sky, spotlights dancing) that starts
 // on the music's first hit at 0:01.7 (owner, 2026-11-25: not before; the file opens with silence);
@@ -110,6 +88,11 @@ const PAUSE_FOR_A_LITTLE_WHILE_BEAT = { bpm: 143.55, first: 0.093 }
 // except: 1:43 → 1:44.2 (where the riff stops), 3:28 → 3:29.2 (the jump in the file, also the
 // first crash of the bigger riff B). Riff B's crashes land on beats 8 + 16n (2:41, 2:48, 2:55,
 // 3:01.8 and 3:36, 3:43, 3:50, 3:56.6).
+// Tentacles (salvaged from Resistiendo, owner 2026-11-27: later in the song). Agent calls: they rise
+// with the solo, a step every 16 beats, thrash through the bigger riff B, sink to their tips in the
+// near-silence, climb again in the final build, thrash on the final note and sink away in the
+// afterglow. Their 16-beat loop starts on beat 8 of the grid (beat 8 + 16n), where riff B and the
+// solo crash, so they coil through each phrase's last bar and recoil on its crash.
 const DEM_RIFF = ['sky-anthem', 'rock-riff', 'shake']
 const DEM_SOFT = ['sky-autumn', 'leaves']
 const DEMASIADO: SongMarker[] = [
@@ -124,14 +107,14 @@ const DEMASIADO: SongMarker[] = [
   { at: m(2, 10.34), label: 'The riff returns', effects: DEM_RIFF },
   { at: m(2, 36.05), label: 'Build-up', effects: ['sky-rise', 'rock-build', 'shake'] },
   { at: m(2, 37.76), label: 'Riff B: four build-ups', effects: ['sky-crimson', 'rock-riff-b', 'shake'] },
-  { at: m(3, 1.76), label: 'Intense solo', effects: ['sky-solo', 'rock-solo', 'shake'] },
-  { at: m(3, 29.19), label: 'Riff B, even bigger', effects: ['sky-crimson', 'rock-riff-b', 'rock-max', 'shake'] },
-  { at: m(3, 57.05), label: 'Drums only, near silence', effects: ['sky-hush', 'rock-hush'] },
-  { at: m(4, 10.34), label: 'Final build-up', effects: ['sky-rise', 'rock-build', 'rock-max', 'shake'] },
-  { at: m(4, 13.76), label: 'The final note', effects: ['sky-blaze', 'rock-finale', 'rock-max', 'shake'] },
+  { at: m(3, 1.76), label: 'Intense solo: tentacles rise', effects: ['sky-solo', 'rock-solo', 'shake', 'tentacles-rise'] },
+  { at: m(3, 29.19), label: 'Riff B, even bigger: tentacles thrash', effects: ['sky-crimson', 'rock-riff-b', 'rock-max', 'shake', 'tentacles-thrash'] },
+  { at: m(3, 57.05), label: 'Drums only, near silence: tentacles lurk', effects: ['sky-hush', 'rock-hush', 'tentacles-lurk'] },
+  { at: m(4, 10.34), label: 'Final build-up', effects: ['sky-rise', 'rock-build', 'rock-max', 'shake', 'tentacles-rise'] },
+  { at: m(4, 13.76), label: 'The final note', effects: ['sky-blaze', 'rock-finale', 'rock-max', 'shake', 'tentacles-thrash'] },
   { at: m(4, 15.5), label: 'Afterglow', effects: ['sky-afterglow'] }
 ]
-const DEMASIADO_BEAT = { bpm: 140, first: 0.07 }
+const DEMASIADO_BEAT = { bpm: 140, first: 0.07, loop: { beats: 16, offset: 8 } }
 
 // Luna Roja: romantic, Santana-ish. A cozy sunset over the sea with falling leaves (no sun disc: the
 // light comes from where the moon will rise, so the water shines toward it); the guitar comes in at
@@ -171,6 +154,14 @@ const LUNA_ROJA_BEAT = { bpm: 150, first: 0.083 }
 // the yellow spots. From 2:42 the guitar is distorted and it keeps getting more intense: three small
 // build-ups (the moon swells) land on highlights at 3:25, 3:58 and 4:30, each leaving more behind
 // (the moon blazing, then the fire sparks); the fade starts at 4:35 and the moon stays out.
+// Round 2 (owner, 2026-11-27): the sparkles on the water and the seagulls from Tossa de Mar; start at
+// night, a slow sunrise from about halfway, the gulls coming in with the sun. Agent calls: the
+// glitter from the guitar's entrance at 0:22, toward the moon at night (soft in the verses, shining
+// in the choruses, following the lead from 2:57, blazing on the highlights); the sunrise from 2:42.75
+// (the distorted breeze part), the sun rising behind stage left opposite the moon and clearing the
+// horizon on highlight 1 (3:25.3), where the glitter turns toward it and the gulls arrive, more of
+// them from highlight 2; seven dawn-to-morning skies replace the second half's crimson night looks;
+// the fade is a calm morning.
 // Measured from the file (onset grid search): a steady 95.865 BPM with a beat at 0.04 s, 4/4 with
 // kicks on beats 1 and 3 and the snare on 2 and 4, so bars start at 0.04 + 2.5035 n s. Markers sit
 // 0.02 s before the bar line nearest the owner's time, where the measured change is; 1:56 and 2:56
@@ -180,84 +171,63 @@ const LUNA_ROJA_BEAT = { bpm: 150, first: 0.083 }
 // at unexpected beats); measured on the file, the crack band picks out beats 2 and 4, ~2 hits a bar.
 const HDIYL_BASE = ['sea', 'moon-light', 'moon', 'moon-up']
 const HDIYL_INTENSE = [...HDIYL_BASE, 'luna-spots', 'moon-pulse']
+// From 2:42 the sun comes up behind stage left: its light takes over from the moonlight, the moon
+// stays up on the other side.
+const HDIYL_DAWN = ['sea', 'moon', 'moon-up', 'sunrise', 'luna-spots', 'moon-pulse']
 const HOW_DEEP_IS_YOUR_LOVE: SongMarker[] = [
   { at: 0, label: 'Very soft, moonlit night', effects: ['sky-hdiyl-night', ...HDIYL_BASE] },
-  { at: m(0, 22.55), label: 'Guitar: lights drift up from the sea', effects: ['sky-hdiyl-glow', ...HDIYL_BASE, 'sea-lanterns'] },
-  { at: m(0, 42.58), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves'] },
-  { at: m(0, 57.6), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns'] },
-  { at: m(1, 22.64), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE] },
-  { at: m(1, 42.66), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves'] },
-  { at: m(1, 57.69), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns'] },
-  { at: m(2, 22.72), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE] },
-  { at: m(2, 42.75), label: 'Breeze part, distorted: leaves, more intense', effects: ['sky-hdiyl-surge', ...HDIYL_INTENSE, 'leaves'] },
-  { at: m(2, 57.77), label: 'Intense from here on', effects: ['sky-hdiyl-surge', ...HDIYL_INTENSE, 'sea-lanterns'] },
-  { at: m(3, 20.3), label: 'Build-up 1', effects: ['sky-hdiyl-build', ...HDIYL_INTENSE, 'moon-swell', 'sea-lanterns'] },
-  { at: m(3, 25.31), label: 'Highlight 1', effects: ['sky-luna-blaze', ...HDIYL_INTENSE, 'moon-blaze', 'sea-sparks'] },
-  { at: m(3, 30.32), label: 'Intense, the moon blazing', effects: ['sky-hdiyl-surge', ...HDIYL_INTENSE, 'moon-blaze', 'sea-lanterns'] },
-  { at: m(3, 52.85), label: 'Build-up 2', effects: ['sky-hdiyl-build', ...HDIYL_INTENSE, 'moon-blaze', 'moon-swell', 'sea-lanterns'] },
-  { at: m(3, 57.85), label: 'Highlight 2', effects: ['sky-luna-blaze', ...HDIYL_INTENSE, 'moon-blaze', 'sea-sparks'] },
-  { at: m(4, 2.86), label: 'More intense, fire sparks', effects: ['sky-hdiyl-surge', ...HDIYL_INTENSE, 'moon-blaze', 'sea-sparks'] },
-  { at: m(4, 25.39), label: 'Build-up 3', effects: ['sky-hdiyl-build', ...HDIYL_INTENSE, 'moon-blaze', 'moon-swell', 'sea-sparks'] },
-  { at: m(4, 30.4), label: 'Highlight 3, leaves', effects: ['sky-luna-blaze', ...HDIYL_INTENSE, 'moon-blaze', 'sea-sparks', 'leaves'] },
-  { at: m(4, 35.41), label: 'Fade out, the moon stays', effects: ['sky-luna-fade', ...HDIYL_BASE, 'leaves'] }
+  { at: m(0, 22.55), label: 'Guitar: lights drift up from the sea, the water glitters', effects: ['sky-hdiyl-glow', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft'] },
+  { at: m(0, 42.58), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves', 'glitter-soft'] },
+  { at: m(0, 57.6), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft'] },
+  { at: m(1, 22.64), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE, 'glitter-shine'] },
+  { at: m(1, 42.66), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves', 'glitter-soft'] },
+  { at: m(1, 57.69), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft'] },
+  { at: m(2, 22.72), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE, 'glitter-shine'] },
+  { at: m(2, 42.75), label: 'Breeze part, distorted: first light, the sun starts rising', effects: ['sky-hdiyl-dawn', ...HDIYL_DAWN, 'leaves', 'glitter-shine'] },
+  { at: m(2, 57.77), label: 'Intense from here on: dawn', effects: ['sky-hdiyl-dawn-surge', ...HDIYL_DAWN, 'sea-lanterns', 'glitter-solo'] },
+  { at: m(3, 20.3), label: 'Build-up 1', effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-swell', 'sea-lanterns', 'glitter-solo'] },
+  {
+    at: m(3, 25.31),
+    label: 'Highlight 1: the sun clears the horizon, seagulls',
+    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-blaze', 'gulls-few']
+  },
+  {
+    at: m(3, 30.32),
+    label: 'Intense: the sun just up, the moon blazing',
+    effects: ['sky-hdiyl-sunrise', ...HDIYL_DAWN, 'moon-blaze', 'sea-lanterns', 'glitter-solo', 'gulls-few']
+  },
+  {
+    at: m(3, 52.85),
+    label: 'Build-up 2',
+    effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-blaze', 'moon-swell', 'sea-lanterns', 'glitter-solo', 'gulls-few']
+  },
+  {
+    at: m(3, 57.85),
+    label: 'Highlight 2: more seagulls',
+    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-blaze', 'gulls-many']
+  },
+  {
+    at: m(4, 2.86),
+    label: 'More intense: morning, fire sparks',
+    effects: ['sky-hdiyl-morning', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-solo', 'gulls-many']
+  },
+  {
+    at: m(4, 25.39),
+    label: 'Build-up 3',
+    effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-blaze', 'moon-swell', 'sea-sparks', 'glitter-solo', 'gulls-many']
+  },
+  {
+    at: m(4, 30.4),
+    label: 'Highlight 3, leaves',
+    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'leaves', 'glitter-blaze', 'gulls-many']
+  },
+  {
+    at: m(4, 35.41),
+    label: 'Fade out: a calm morning, the moon stays',
+    effects: ['sky-hdiyl-morning-calm', 'sea', 'moon', 'moon-up', 'sunrise', 'leaves', 'glitter-soft', 'gulls-few']
+  }
 ]
 const HOW_DEEP_IS_YOUR_LOVE_BEAT = { bpm: 95.865, first: 0.04, snare: 'live' as const }
-
-// Resistiendo: a long, slow, menacing build; something lurks in the dark, waiting to attack. Eyes
-// open in the dark around the venue during the guitar's tic-toc; the bass riff from 1:10 (there to
-// the end) is a heartbeat glowing in cracks in the ground, and brings in a giant pendulum swinging
-// on the tic-toc over the crowd; distorted guitars at 2:02 turn the eyes red; the drums at 2:20 raise tentacles around the venue a
-// step every loop, each loop's fill landing on a recoil and a flash; quiet at 3:12, the tic-toc back,
-// tentacle tips and eyes creeping closer loop by loop; the climax at 4:39.6 is the attack: a colossal
-// eye opens in the sky behind the stage (over the fill bar before it), looks at each player and
-// sweeps the crowd with lasers on the synth while the tentacles thrash; the drums die at 5:49.4 and
-// the eye closes, leaving the bass in the veins and a dim drone.
-// Measured from the file (onset grid search): a steady 110.0 BPM with a beat at 0.355 s, so beat n
-// is at 0.355 + n × 0.5455 s. The sections are 32-beat loops of the riff from beat 128 (1:10.17).
-// Markers sit 0.02 s before the beat where the change is heard; every owner time is within 1 s of
-// one except the drums dying out: owner 5:59, measured 5:49.4 (beat 640, where the drums stop in
-// the file). 0:44 (beat 80, a new layer) and 6:06.9 (beat 672, the fade) are agent picks; the
-// climax's fill bar starts at 4:37.4 (beat 508, owner 4:38) and the climax lands on beat 512.
-// Round 2 (owner): the pendulum comes in with the bass riff at 1:10; the drum lights respond to the
-// kick and snare in the loud sections (strongest in each loop's fills); walls keep everyone on the
-// pier for the whole song, so nobody walks out to the eyes and tentacles.
-const RESIST_BASE = ['venue-walls', 'veins']
-const RESIST_LURK = [...RESIST_BASE, 'pendulum']
-const RESISTIENDO: SongMarker[] = [
-  { at: 0, label: 'Darkness', effects: ['sky-resist-dark', 'venue-walls'] },
-  { at: m(0, 43.97), label: 'Eyes open in the dark', effects: ['sky-resist-dark', 'venue-walls', 'eyes-few'] },
-  { at: m(1, 10.15), label: 'Bass riff: heartbeat, the pendulum comes in', effects: ['sky-resist-riff', ...RESIST_LURK, 'eyes-few'] },
-  { at: m(1, 45.06), label: 'Slightly louder, more eyes', effects: ['sky-resist-swell', ...RESIST_LURK, 'eyes-many'] },
-  { at: m(2, 2.52), label: 'Distorted guitars: the eyes turn red', effects: ['sky-resist-distort', ...RESIST_LURK, 'eyes-many', 'eyes-red'] },
-  {
-    at: m(2, 19.97),
-    label: 'Drums: tentacles rise every loop, drum lights',
-    effects: ['sky-resist-drums', ...RESIST_LURK, 'eyes-many', 'eyes-red', 'tentacles-rise', 'fill-lights']
-  },
-  {
-    at: m(3, 12.34),
-    label: 'Quiet: the tic-toc again',
-    effects: ['sky-resist-hush', ...RESIST_LURK, 'eyes-few', 'eyes-red', 'eyes-creep', 'tentacles-lurk']
-  },
-  {
-    at: m(3, 29.79),
-    label: 'Restrained, climbing every loop',
-    effects: ['sky-resist-creep', ...RESIST_LURK, 'eyes-many', 'eyes-red', 'eyes-creep', 'tentacles-lurk']
-  },
-  {
-    at: m(4, 37.43),
-    label: 'Fill: the eye opens',
-    effects: ['sky-resist-wake', ...RESIST_BASE, 'eyes-swarm', 'eyes-red', 'eyes-creep', 'tentacles-lurk', 'the-eye', 'fill-lights']
-  },
-  {
-    at: m(4, 39.61),
-    label: 'Climax: the attack',
-    effects: ['sky-resist-attack', ...RESIST_BASE, 'eyes-swarm', 'eyes-red', 'eyes-creep', 'tentacles-thrash', 'the-eye', 'eye-lasers', 'fill-lights']
-  },
-  { at: m(5, 49.43), label: 'Drums die: the bass alone, the eye closes', effects: ['sky-resist-drone', ...RESIST_BASE, 'eyes-few', 'eyes-red'] },
-  { at: m(6, 6.88), label: 'Fading, the last eyes close', effects: ['sky-resist-drone', ...RESIST_BASE] }
-]
-const RESISTIENDO_BEAT = { bpm: 110, first: 0.355 }
 
 // 5 años después: five years later. A sad night in the rain (piano, bluesy guitar); drums and bass
 // come in gently at 0:32 and the rain eases, gone by 1:04 as it builds; the funky bass break at 1:36
@@ -286,38 +256,6 @@ const ANOS_DESPUES: SongMarker[] = [
   { at: m(6, 21.35), label: 'The rain stops', effects: ['sky-anos-dawn'] }
 ]
 const ANOS_DESPUES_BEAT = { bpm: 90, first: 0.035 }
-
-// Tossa de Mar: a sweet, romantic afternoon on the Costa Brava, all acoustic but the lead guitar in
-// the second half. The open sea under a low sun that sinks through the song, the sun's glitter on
-// the water, seagulls, gentle lights pulsing with the bass, golden dust in the light, and across the
-// bay the old walled town on its headland. The main melody at 0:11; a teaser of melody B at 0:39;
-// fuller at 1:06; the sunny interlude at 1:33 brings dolphins leaping along the pier; the lead solos
-// at 2:00 (the glitter follows it); melody B at 2:28; distorted lead at 2:55 and 3:23 (everything
-// burns hotter); at 3:50 the melody slows with no drums and time stretches (slow-motion gulls, the
-// lights barely drifting, slower still toward the end); the outro at 4:23 sends it all off into the
-// distance (a sailboat sails into the sun's path, the gulls and lights drift away to the sunset);
-// at 4:50 the fade brings dusk and the lighthouse's lamp. Last sound 5:05.
-// Measured from the file (onset grid search): a steady 140.0 BPM (felt as 70) with a beat at 4.28 s,
-// 4/4, so bars start at 4.28 + 1.714 n s and every section is 16 bars (27.43 s). Every owner time
-// is a section start: 0:11.14, 0:38.57, 1:05.99, 1:33.42, 2:00.85, 2:28.28, 2:55.71, 3:23.14, 3:50.57;
-// markers sit 0.02 s before. The slow section is free time (33 s instead of 27.4); the outro comes
-// back on the same grid at 4:23.55. 4:50 (owner "around 4:50") is bar 16 of the outro, 4:50.98.
-const TOSSA_BASE = ['sea', 'sea-day', 'sun-low', 'tossa-coast']
-const TOSSA_DE_MAR: SongMarker[] = [
-  { at: 0, label: 'The sea in the afternoon sun', effects: ['sky-tossa-open', ...TOSSA_BASE, 'glitter-soft', 'sun-dust'] },
-  { at: m(0, 11.12), label: 'Main melody: seagulls, gentle lights', effects: ['sky-tossa-melody', ...TOSSA_BASE, 'glitter-soft', 'sun-dust', 'gulls-few', 'orbs-soft'] },
-  { at: m(0, 38.55), label: 'Melody B teaser', effects: ['sky-tossa-teaser', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-few', 'orbs-warm'] },
-  { at: m(1, 5.97), label: 'Main melody, more instruments', effects: ['sky-tossa-full', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-few', 'orbs-warm'] },
-  { at: m(1, 33.4), label: 'Sunny interlude: dolphins', effects: ['sky-tossa-sunny', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-many', 'orbs-soft', 'dolphins'] },
-  { at: m(2, 0.83), label: 'Lead guitar solo: the water sparkles with it', effects: ['sky-tossa-solo', ...TOSSA_BASE, 'glitter-solo', 'sun-dust', 'gulls-few', 'orbs-warm'] },
-  { at: m(2, 28.26), label: 'Melody B, acoustic', effects: ['sky-tossa-b', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-few', 'orbs-warm'] },
-  { at: m(2, 55.69), label: 'Distorted lead over the main melody', effects: ['sky-tossa-blaze', ...TOSSA_BASE, 'glitter-blaze', 'sun-dust', 'gulls-many', 'orbs-blaze'] },
-  { at: m(3, 23.12), label: 'Melody B, distorted lead', effects: ['sky-tossa-blaze-b', ...TOSSA_BASE, 'glitter-blaze', 'sun-dust', 'gulls-many', 'orbs-blaze'] },
-  { at: m(3, 50.55), label: 'Super slow, no drums: time stretches', effects: ['sky-tossa-slow', ...TOSSA_BASE, 'glitter-soft', 'sun-dust-slow', 'gulls-slow', 'orbs-slow'] },
-  { at: m(4, 23.53), label: 'Outro: off into the distance', effects: ['sky-tossa-outro', ...TOSSA_BASE, 'glitter-shine', 'sun-dust', 'gulls-away', 'orbs-away', 'sailboat'] },
-  { at: m(4, 50.96), label: 'Fading: dusk, the lighthouse', effects: ['sky-tossa-fade', ...TOSSA_BASE, 'lighthouse', 'glitter-soft', 'orbs-away', 'sailboat'] }
-]
-const TOSSA_DE_MAR_BEAT = { bpm: 140, first: 4.28 }
 
 // Schadenfreude: bizarre and over the top, a full sci-fi visitation. A chill opening on one clear,
 // simple drum, with a far beacon blinking its pattern; the bass brings lights to the horizon; at 1:02
@@ -390,21 +328,14 @@ const SCHADENFREUDE: SongMarker[] = [
 ]
 const SCHADENFREUDE_BEAT = { bpm: 120, first: 0.03 }
 
-// Order: the numbered files first, then alphabetical. TBD: the real running order.
+// The set list, in running order (owner, 2026-11-27): about 39 minutes from the first file's start
+// to the last song's last sound. Other songs and their tracks are shelved in songs/shelved/.
 export const SONGS: Song[] = [
-  song('demasiado', 'Demasiado', '1 - Demasiado-backing-track-remake.mp3', DEMASIADO, DEMASIADO_BEAT),
-  song('5-anos-despues', '5 años después', '3 - 5 años despues - backing.wav', ANOS_DESPUES, ANOS_DESPUES_BEAT),
-  song('tossa-de-mar', 'Tossa de Mar', '5 -Tossa de Mar.wav', TOSSA_DE_MAR, TOSSA_DE_MAR_BEAT),
-  song('base-impro', 'Base impro', 'base-impro.mp3', OPENING),
-  song('bossa-super-nova-2', 'Bossa Super Nova 2', 'bossa-super-nova-2-BACKING.mp3', OPENING),
-  song('chan-chan', 'Chan Chan', 'ChanChanRemake ( c arreglos)-1.mp3', CHAN_CHAN, CHAN_CHAN_BEAT),
-  song('eucalidian-membrane', 'Eucalidian Membrane', 'eucalidian-membrane.mp3', EUCALIDIAN_MEMBRANE, EUCALIDIAN_MEMBRANE_BEAT),
-  song('how-deep-is-your-love', 'How Deep Is Your Love', 'how-deep-is-your-love-SLOW-SHORT.mp3', HOW_DEEP_IS_YOUR_LOVE, HOW_DEEP_IS_YOUR_LOVE_BEAT),
-  song('luna-roja', 'Luna roja', 'luna roja.mp3', LUNA_ROJA, LUNA_ROJA_BEAT),
   song('pause-for-a-little-while', 'Pause for a Little While', 'pause-for-a-little-while-BACKING.mp3', PAUSE_FOR_A_LITTLE_WHILE, PAUSE_FOR_A_LITTLE_WHILE_BEAT),
-  song('resistiendo', 'Resistiendo', 'resistiendo-remake-2024(shorter).mp3', RESISTIENDO, RESISTIENDO_BEAT),
+  song('chan-chan', 'Chan Chan', 'ChanChanRemake ( c arreglos)-1.mp3', CHAN_CHAN, CHAN_CHAN_BEAT),
+  song('5-anos-despues', '5 años después', '3 - 5 años despues - backing.wav', ANOS_DESPUES, ANOS_DESPUES_BEAT),
+  song('luna-roja', 'Luna roja', 'luna roja.mp3', LUNA_ROJA, LUNA_ROJA_BEAT),
+  song('how-deep-is-your-love', 'How Deep Is Your Love', 'how-deep-is-your-love-SLOW-SHORT.mp3', HOW_DEEP_IS_YOUR_LOVE, HOW_DEEP_IS_YOUR_LOVE_BEAT),
   song('schadenfreude', 'Schadenfreude', 'Schadenfreude2.mp3', SCHADENFREUDE, SCHADENFREUDE_BEAT),
-  song('veiled-incantations', 'Veiled Incantations', 'Veiled Incantations backing (shorter).mp3', OPENING),
-  song('vista-desde-arriba', 'Vista desde arriba', 'vista desde arriba.mp3', OPENING),
-  song('you-were-already-there', 'You Were Already There', 'you-were-already-there-BACKING.mp3', OPENING)
+  song('demasiado', 'Demasiado', '1 - Demasiado-backing-track-remake.mp3', DEMASIADO, DEMASIADO_BEAT)
 ]

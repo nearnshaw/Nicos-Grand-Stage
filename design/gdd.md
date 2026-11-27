@@ -98,7 +98,8 @@ A new effect that flashes, snaps colors or pulses with the beat must check `comf
 - Known gaps `[agent-decided]`:
   - A visitor who arrives mid-song doesn't join that song's timeline. They keep the last effects the admin toggled.
   - Clients without audio analysis (mobile, Bevy) never detect the start. They only follow Start now and the admin's manual toggles.
-- **Set list data:** `src/show/songs.ts` holds the 14 real songs, with durations and fingerprints from the files. The running order is TBD (numbered files first, then alphabetical). Markers are placeholders: one opening look per song. TBD: owner to supply the key-moment markers (time + what changes).
+- **Set list (owner, 2026-11-27):** seven songs, in this order: Pause for a Little While, Chan Chan, 5 años después, Luna roja, How Deep Is Your Love, Schadenfreude, Demasiado. About 39:15 from the first file's start to the last song's last sound (38:42 of music without the count-ins; 39:24 with the 1.5 s chirps). `src/show/songs.ts` lists them in that order, each with its own timeline.
+- **Shelved songs (owner, 2026-11-27):** Tossa de Mar, Eucalidian Membrane, Resistiendo, Veiled Incantations, base-impro, Bossa Super Nova 2, Vista desde arriba and You Were Already There are out of the set list and the panel. Their originals and chirped copies are in `songs/shelved/` (the old 15-track analysis is in `songs/shelved/features/`). The timelines of Tossa de Mar, Eucalidian Membrane and Resistiendo are in the git history (commit 38c00b2). Their effects stay in the Effect presets tab, so they can be reused in other songs. `trackFingerprints.ts` and `localSongFiles.ts` were regenerated for the seven tracks; the kept fingerprints came out identical.
 - **Panel visibility:** admins only. The tabs are inside the Admin Tools panel and use its admin list.
 
 ## Admin panel
@@ -114,13 +115,16 @@ Owner request (2026-11-23): customize the Admin Tools panel with a list of effec
   - Placeholders: Falling particles, Spotlight pulse, Screen glow pulse. They show in the panel but don't do anything yet.
 - **All effects are visual only (owner, 2026-11-23):** no sound effects. Thunder and wind are flickers, bolts and flying debris, never audio, so nothing interrupts the music.
 - ▷ **Test player tab** (owner request, 2026-11-23: "a panel to play and hear each of the songs"):
-  - Local preview only, and only the admin hears it. Nothing is synced.
-  - It streams the file from `songs/` through the preview's content server, so the file is never uploaded.
-  - It runs the song's timeline in exact sync, from when the stream starts playing.
-  - The scene's audio analysis reads nothing from that kind of stream, so the effects are fed the track's pre-computed analysis instead (`songs/features/`, built by `tools/export-test-data.py`).
+  - Only the admin hears it. Nothing is synced.
+  - It runs the song's timeline in exact sync, from when the audio starts playing.
+  - Where the audio comes from (2026-11-27):
+    - **Bundled with the scene** (owner, 2026-11-27: Chan Chan, Luna roja and 5 años después, to test in the published scene): `assets/Audio/test-songs/`, trimmed just past the last sound, 160 kbps, about 24 MB in all. Played as a global `AudioSource`; the clock starts on its playback event (25 s fallback). Used in the preview too, so the preview tests the published path.
+    - **Local preview only:** the other songs stream their original from `songs/` through the preview's content server (`songs/` is never published).
+    - **None** (the published scene, a song not bundled): the button reads **Visuals** and the timeline runs muted (owner, 2026-11-27: the show must run even with the file missing).
+  - The effects are fed the track's pre-computed analysis, because the scene's analysis reads nothing from these sources. All seven songs' analyses are bundled (`assets/Audio/test-songs/*.json`), so the effects move with the music even when it is muted.
   - A stream can't seek, so each marker's **From here** button replays the visuals from that point with the music muted.
-  - Re-run `tools/export-test-data.py` after adding tracks or moving the project folder.
-  - Known limits: the stage video player cannot play these local files (it stays at "none"), which is why this uses a stream. `src/show/localSongFiles.ts` (bundled) holds base64 ids that encode the local file paths.
+  - Tools: `tools/export-scene-test-songs.py` builds the bundled files and `src/show/sceneSongFiles.ts` (re-run when the set list or the bundled songs change); `tools/export-test-data.py` builds the preview-only ids in `src/show/localSongFiles.ts` (re-run after adding tracks or moving the project folder).
+  - Known limits: the stage video player cannot play these local files (it stays at "none"), which is why this doesn't use it. The bundled `AudioSource` path is not yet checked in-world.
 - Checked in the desktop preview on 2026-11-23. Toggling Intense switched the sky and turned Sunset off. "Start now" on Song 1 applied its opening look and showed "0:00 / 4:00 · next: Chorus at 0:45".
 - Risk: the panel change lives in the Admin Tools item's own folder. Placing another Admin Tools from the catalog could overwrite `AdminPanel.tsx`.
 
@@ -197,6 +201,8 @@ Built in `src/show/desert.ts`, `src/show/lightning.ts` and `CHAN_CHAN` in `src/s
 - The live-stream version is not tested yet. Lightning on the live stream depends on Decentraland's own analysis values, but the trigger is relative only, so the scale of those values shouldn't matter.
 
 ## Eucalidian Membrane — 4D corridor (owner, 2026-11-23)
+
+> **Shelved (owner, 2026-11-27):** not in the set list. Track in `songs/shelved/`, timeline in the git history (commit 38c00b2), effects still in the panel.
 
 **Owner's vision:** mysterious; weird geometric shapes and physics; strange shifting shapes that seem to have more than 3 dimensions; particles and strange skyboxes at times; a sense of always moving forward.
 
@@ -323,6 +329,20 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 
 **Not checked in the preview yet:** the scene type-checks, but the Explorer wasn't reachable (it was likely at the sign-in screen).
 
+**Round 4: tentacles** (owner, 2026-11-27: Resistiendo's tentacles, appearing later in the song). Agent calls:
+
+| Time | Tentacles |
+|---|---|
+| 3:01.76 Intense solo | rise, a step every 16 beats (`tentacles-rise`) |
+| 3:29.19 Riff B, even bigger | fully up, thrashing (`tentacles-thrash`) |
+| 3:57.05 Near silence | sink back to their tips (`tentacles-lurk`) |
+| 4:10.34 Final build-up | rise again |
+| 4:13.76 The final note | thrash |
+| 4:15.5 Afterglow | sink away |
+
+- Their loop is 16 beats starting on beat 8 of the grid (`beat.loop` in `songs.ts`), where riff B and the solo crash (beats 424, 488, 584 …). They coil through each phrase's last bar and recoil, with a small sky flash, on its crash. Resistiendo's 32-beat loop stays the default.
+- Not checked in-world.
+
 ## Luna Roja — red moon over the sea (owner, 2026-11-23)
 
 **Owner's vision:** a romantic song with upbeat parts, a bit Santana. The key image: a red moon rising on the horizon over the sea, with the audience seeing its reflection on the water.
@@ -365,17 +385,26 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 | 1:42.66 | Breeze part | as 0:42 |
 | 1:57.69 | (owner: 1:56) verse | as 0:57 |
 | 2:22.72 | Chorus | as 1:22 |
-| 2:42.75 | Breeze part, distorted guitar; more intense from here | `hdiylSurge` (a milder `lunaBlaze`); leaves, spots, snare flares |
-| 2:57.77 | (owner: 2:56) | `hdiylSurge`, spots, flares, lights from the sea |
-| 3:20.30 → 3:25.31 | Build-up → highlight | `hdiylBuild` glare over 2 bars, the moon swells (`moon-swell`) and lands on a big flare and a sky flash; highlight in `lunaBlaze` with the fire-spark storm; after 2 bars back to `hdiylSurge` with the moon left blazing |
-| 3:52.85 → 3:57.85 | Build-up → highlight | as above; afterwards the fire sparks stay too |
+| 2:42.75 | Breeze part, distorted guitar; more intense from here | **Sunrise starts** (round 2): `hdiylDawn`, first light over 15 s; the moonlight hands over to a sun rising from 5° below the horizon behind stage left, opposite the moon (the moon stays up); leaves, spots, snare flares |
+| 2:57.77 | (owner: 2:56) | `hdiylDawnSurge`, brightening over 20 s; spots, flares, lights from the sea; the glitter follows the lead |
+| 3:20.30 → 3:25.31 | Build-up → highlight | `hdiylDawnBuild` golden glare over 2 bars, the moon swells and lands on a big flare and a sky flash; highlight in `hdiylSunburst` with the fire-spark storm. **The sun clears the horizon**, the glitter turns toward it and the seagulls arrive. After 2 bars, `hdiylSunrise` with the moon left blazing |
+| 3:52.85 → 3:57.85 | Build-up → highlight | as above; more seagulls; afterwards `hdiylMorning` and the fire sparks stay |
 | 4:25.39 → 4:30.40 | Build-up → highlight | as above, plus falling leaves |
-| 4:35.41 | Fade out | `lunaFade` sky; the moon stays up; the leaves keep falling |
+| 4:35.41 | Fade out | `hdiylMorningCalm`, a calm morning; the moon stays up, a few gulls, the leaves keep falling |
+
+**Round 2** (owner, 2026-11-27): add the sparkles on the water and the seagulls from Tossa de Mar, gulls only while the sun is visible. The song was night throughout, so (owner) it starts at night and a slow sunrise begins about halfway, bringing the gulls in. Agent calls:
+- **Glitter** from the guitar's entrance at 0:22.55: soft in the verses and breezes, shining in the choruses, following the lead from 2:57, blazing on the highlights. It lies toward whichever light is up: the red moon at night (fewer, dimmer rose-silver glints), the sun once it clears the horizon (3:25).
+- **Sunrise** (`sunrise` effect, `src/show/tossa.ts`): Tossa's sun, same place, rising instead of sinking. -5° at 2:42.75, the horizon at 3:25.3, 3.5° at 3:58, 6.5° at 4:31, 9° at the end. Its disc is hidden below the horizon, and its light never comes from below it.
+- **Seagulls** from highlight 1 (a few), more from highlight 2, a few in the fade. They only fly while the sun is up, in any song.
+- **Skies:** seven new looks, all still at 21:00 like the rest of the song, so the time of day never sweeps: the dawn is in the colors. They replace the crimson night looks of the second half (`hdiylSurge`, `hdiylBuild` and `lunaBlaze` are no longer used here).
+- Not checked in-world. To watch for: the sun disc at 21:00 with its direction set (Luna Roja hides it the same way, so it should show), and the red moon in a morning sky.
 
 - **Beat:** a steady 95.865 BPM with a downbeat at 0.04 s; 4/4, kicks on 1 and 3, snare on 2 and 4. The moon flares on the snare hits heard in the stream (`snare: 'live'`), not on fixed beat places. Markers 0.02 s before the bar line nearest the owner's time. 1:56 and 2:56 moved to 1:57.7 and 2:57.8: the verse starts six bars into the breeze part, as at 0:42 → 0:57.6. The three highlights are 13 bars apart.
-- **New effects** ("How Deep" set in the admin panel): seven sky looks, `moon-up`, `moon-swell`. Everything else is Luna Roja's.
+- **New effects** ("How Deep" set in the admin panel): fourteen sky looks, `moon-up`, `moon-swell`, `sunrise`. The glitter and the gulls are Tossa de Mar's; everything else is Luna Roja's.
 
 ## Resistiendo — something lurking, waiting to attack (owner, 2026-11-24)
+
+> **Shelved (owner, 2026-11-27):** not in the set list. Track in `songs/shelved/`, timeline in the git history (commit 38c00b2), effects still in the panel. Its tentacles now play in Demasiado.
 
 **Owner's vision:** a long, slow, menacing and epic buildup; something lurking, waiting to attack. A very marked tic-toc from the guitar arpeggios in the first half. New elements not seen in other songs.
 
@@ -440,6 +469,8 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 - **Not checked in the preview yet:** the scene type-checks; an Explorer window was open but not connected to the Creator Hub, so the agent didn't launch one.
 
 ## Tossa de Mar — an afternoon on the Costa Brava (owner, 2026-11-25)
+
+> **Shelved (owner, 2026-11-27):** not in the set list. Track in `songs/shelved/`, timeline in the git history (commit 38c00b2), effects still in the panel. Its sparkles on the water and seagulls now play in How Deep Is Your Love.
 
 **Owner's vision:** a sweet, romantic instrumental. The sea is present; reflections of the sun on the water; floating particles and gentle lights; mostly acoustic, with a lead guitar in the second half; maybe seagulls flying by; plus something interesting that fits the vibe (`[agent-decided]`: dolphins in the sunny interlude, the old walled town across the bay, a sailboat sailing into the sunset in the outro).
 
@@ -550,7 +581,6 @@ Mapping values (palette, gains, smoothing) are proposed `[agent-decided]` and ar
 ## Open questions
 
 - `[OPEN: is the show audio the Stage Screen stream?]`
-- `[OPEN: owner supplies timelines for the other 11 songs]` (Chan Chan's, Eucalidian Membrane's, Pause for a Little While's, Demasiado's, Luna Roja's, How Deep Is Your Love's, Resistiendo's, 5 años después's, Tossa de Mar's and Schadenfreude's are in; Schadenfreude is a 15th song)
 - `[OPEN: confirm "high valence sounds" = sharp high-frequency hits for the lightning]`
 - The surroundings beyond the scene edge, now that the landscape is hidden: TBD: not discussed yet. (placeholders in `src/show/songs.ts`)
 - What the placeholder effects (particles, spotlight pulse, screen glow pulse) should look like: TBD: not discussed yet. (Pause for a Little While's red snow and spotlight dance are separate, real effects.)

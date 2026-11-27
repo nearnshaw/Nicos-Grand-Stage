@@ -16,7 +16,7 @@ import { audio } from '../audio'
 import { calmRate, comfort } from '../comfort'
 import { flashSky } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
-import { getSongBeat } from './show'
+import { getSongBeat, songRun } from './show'
 
 // Resistiendo: something huge lurks in the dark around the venue, waiting to attack.
 //  - 'pendulum': a giant crescent blade on a heavy steel arm, swinging over the front of the crowd,
@@ -33,7 +33,8 @@ import { getSongBeat } from './show'
 //  - 'tentacles-lurk' / 'tentacles-rise' / 'tentacles-thrash': six dark tentacles around the
 //    venue, curling toward the crowd. Lurking, only their tips show; rising, they climb a step
 //    with every loop of the riff (32 beats), coil through each loop's drum fill and recoil on its
-//    first beat; thrashing, they are fully up and whip about. They recoil on the snare hits like a
+//    first beat; thrashing, they are fully up and whip about. A song can give them its own loop
+//    (`beat.loop` in songs.ts: Demasiado's 16-beat phrases); the fill is always its last bar. They recoil on the snare hits like a
 //    spring (no jumps: their wave speed and size glide between modes).
 //  - 'the-eye': a colossal eye opens in the sky behind the stage over one bar, then follows each
 //    player with its gaze (every client sees it look at them). Its lids close over a round iris
@@ -47,7 +48,6 @@ import { getSongBeat } from './show'
 
 const BPM = 110
 const LOOP = 32 // beats per loop of the main riff; the loops start on beat 128 (1:10.2), a multiple of 32
-const FILL = 28 // the last bar of each loop is its drum fill
 const FILL_LIGHTS = 24 // the fill lights are strongest over the last two bars
 
 // ── Pendulum ──
@@ -335,7 +335,7 @@ export function setTentacles(mode: TentacleMode | null) {
   tentacleMode = mode
   if (mode === null) return
   tentacleDef = TENTACLE_MODES[mode]
-  loopAtStart = Math.floor(beatNow() / LOOP)
+  loopAtStart = loopIndex(beatNow())
   lastLoop = loopAtStart
 }
 
@@ -361,6 +361,17 @@ export function setFillLights(on: boolean) {
 
 function beatNow(): number {
   return getSongBeat()?.beat ?? (now * BPM) / 60
+}
+
+// The loop the tentacles keep time with: the playing song's own, or Resistiendo's 32-beat riff.
+function tentacleLoop(): { beats: number; offset: number } {
+  const song = songRun.song
+  return (songRun.phase === 'playing' && song?.beat?.loop) || { beats: LOOP, offset: 0 }
+}
+
+function loopIndex(beat: number): number {
+  const shape = tentacleLoop()
+  return Math.floor((beat - shape.offset) / shape.beats)
 }
 
 function smooth(k: number) {
@@ -598,7 +609,8 @@ function updateTentacles(dt: number, beat: number, snare: number | null) {
   const def = tentacleDef
   let coilTarget = 0
   if (tentacleMode !== null) {
-    const loop = Math.floor(beat / LOOP)
+    const shape = tentacleLoop()
+    const loop = loopIndex(beat)
     if (lastLoop !== null && loop > lastLoop && tentacleMode !== 'lurk') {
       // The first beat of a loop, after its fill: recoil, flash.
       recoilVel += 1.4 * SPRING
@@ -607,8 +619,9 @@ function updateTentacles(dt: number, beat: number, snare: number | null) {
     }
     lastLoop = loop
     riseTarget = Math.min(def.max, def.base + def.step * Math.max(0, loop - loopAtStart))
-    const inLoop = beat - loop * LOOP
-    if (tentacleMode !== 'lurk' && inLoop >= FILL) coilTarget = (inLoop - FILL) / (LOOP - FILL)
+    const inLoop = beat - shape.offset - loop * shape.beats
+    const fill = shape.beats - 4
+    if (tentacleMode !== 'lurk' && inLoop >= fill) coilTarget = (inLoop - fill) / 4
     if (snare !== null) recoilVel += (0.5 + 0.5 * snare) * SPRING * 0.6
   } else {
     riseTarget = 0

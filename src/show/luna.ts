@@ -124,7 +124,12 @@ let crackPeak = 0.01
 let sincePaint = 0
 
 const rad = (deg: number) => (deg * Math.PI) / 180
-const MOON_DIR = { x: Math.sin(rad(MOON_AZ)), z: Math.cos(rad(MOON_AZ)) }
+export const MOON_DIR = { x: Math.sin(rad(MOON_AZ)), z: Math.cos(rad(MOON_AZ)) } // toward the moon, horizontal
+
+// The moon is up: its centre above the horizon. Its glitter on the water (tossa.ts) follows it.
+export function moonIsUp(): boolean {
+  return moonShown && moonEl > 0
+}
 
 // Song time at which `id` came on: the first marker of the latest unbroken run of markers that
 // include it. null when no song is playing (the effect was toggled by hand).
@@ -146,7 +151,10 @@ function elapsed(song: number | null, local: number): number {
   return song !== null && st !== null ? st - song : now - local
 }
 
+// Only on a change: an apply with the moonlight still off must not reset the sun another effect
+// is placing (the sunrise, tossa.ts).
 export function setMoonLight(on: boolean) {
+  if (on === lightOn) return
   lightOn = on
   setSunVisible(!on)
   setSunColor(on ? MOONLIGHT : null)

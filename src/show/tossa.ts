@@ -15,22 +15,28 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
-import { RGB, setSunDirection } from '../skyReactive'
+import { RGB, setSunDirection, setSunVisible } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
-import { songSince } from './luna'
+import { MOON_DIR, moonIsUp, songSince } from './luna'
 import { getSongBeat, songRun } from './show'
 import { calmRate } from '../comfort'
 
 // Tossa de Mar: a sweet, romantic afternoon on the Costa Brava, all on the open sea (src/sea.ts).
 //  - 'sun-low': the sun hangs low over the sea behind stage left (the same place Luna Roja's sun
 //    set) and sinks through the song, touching the horizon at the very end. Its disc shows.
+//  - 'sunrise' (How Deep Is Your Love, owner 2026-11-27): the same sun in the same place, rising
+//    instead: from below the horizon when the effect comes on, clearing it SUNRISE_PATH's 42.5 s
+//    later, then climbing slowly. Its disc shows from the moment it clears the horizon.
 //  - 'tossa-coast': the old walled town (Vila Vella) on its headland across the bay, with its round
 //    towers and the lighthouse on the point. Like the red moon it is placed from the camera every
 //    frame, so it stays on the horizon however you walk. 'lighthouse' lights its lamp at dusk.
 //  - 'glitter-*': the sun's reflection, a path of glints twinkling on the water from you toward the
 //    sun. It follows the camera too, so everyone sees their own path, like on a real sea. Its rate
-//    follows the mids and highs (the guitars), so the lead's notes make the water sparkle.
+//    follows the mids and highs (the guitars), so the lead's notes make the water sparkle. With no
+//    sun up it lies toward the red moon instead, in rose-silver glints (How Deep Is Your Love's
+//    night), and with neither up it rests.
 //  - 'gulls-*': seagulls circling over the sea and the venue, gliding and flapping now and then.
+//    Only while the sun is up (owner, 2026-11-27): they fly off and in with it.
 //  - 'orbs-*': gentle lights floating around the crowd and over the water. They swell and glow with
 //    the bass exactly like 5 años después's oil blobs (owner: reuse that response, on new
 //    visuals; recipe in design/gdd.md → Audio reactivity). In the outro they drift away over the
@@ -131,15 +137,57 @@ const SUN_PATH: [number, number][] = [
 ]
 const SUN_DIR = { x: Math.sin(rad(SUN_AZ)), z: Math.cos(rad(SUN_AZ)) } // toward the sun, horizontal
 
-let sunOn = false
-let sunEl = SUN_HELD
+// The sunrise (seconds since 'sunrise' came on, degrees): below the horizon at first, clearing it
+// after 42.5 s (How Deep Is Your Love: from 2:42.75 to the first highlight at 3:25.3), then a slow
+// climb to the end of the song.
+const SUNRISE_PATH: [number, number][] = [
+  [0, -5],
+  [42.5, 0],
+  [75, 3.5],
+  [108, 6.5],
+  [145, 9]
+]
+const DISC_MIN_EL = 0.3 // degrees: lowest the light (and the disc) comes from
 
-export function setTossaSun(on: boolean) {
-  if (sunOn && !on) setSunDirection(null)
-  sunOn = on
+export type SunMode = 'low' | 'rise'
+
+let sunMode: SunMode | null = null
+let sunEl = SUN_HELD
+let riseLocal = 0
+let discHidden = false // the sunrise hid the disc while below the horizon
+
+export function setTossaSun(mode: SunMode | null) {
+  if (mode === 'rise' && sunMode !== 'rise') {
+    riseLocal = now
+    sunEl = pathAt(SUNRISE_PATH, elapsedSince('sunrise', riseLocal)) // starts where it should be, no glide up
+  }
+  if (sunMode !== null && mode === null) setSunDirection(null)
+  if (mode !== 'rise' && discHidden) {
+    discHidden = false
+    setSunVisible(true)
+  }
+  sunMode = mode
+  // Placed at once, so the sky never shows a frame of the time-of-day sun in between.
+  if (mode !== null) placeSun()
+}
+
+// Seagulls fly only while the sun is up (owner).
+export function sunIsUp(): boolean {
+  return sunMode !== null && sunEl >= 0
+}
+
+function pathAt(path: [number, number][], t: number): number {
+  if (t <= path[0][0]) return path[0][1]
+  for (let i = 1; i < path.length; i++) {
+    const [t1, e1] = path[i]
+    const [t0, e0] = path[i - 1]
+    if (t <= t1) return e0 + ((e1 - e0) * (t - t0)) / (t1 - t0)
+  }
+  return path[path.length - 1][1]
 }
 
 function sunTarget(): number {
+  if (sunMode === 'rise') return pathAt(SUNRISE_PATH, elapsedSince('sunrise', riseLocal))
   const t = songTime()
   if (t === null || songRun.song?.id !== 'tossa-de-mar') return SUN_HELD
   for (let i = 1; i < SUN_PATH.length; i++) {
@@ -151,10 +199,20 @@ function sunTarget(): number {
 }
 
 function updateSun(dt: number) {
-  if (!sunOn) return
+  if (sunMode === null) return
   // Eased, so a jump in the test player glides there.
   sunEl += (sunTarget() - sunEl) * Math.min(1, 1.5 * dt)
-  const el = rad(sunEl)
+  placeSun()
+}
+
+function placeSun() {
+  // Below the horizon the disc is hidden and the light skims in from just above it, never from below.
+  const below = sunMode === 'rise' && sunEl < 0
+  if (below || discHidden) {
+    discHidden = below
+    setSunVisible(!below)
+  }
+  const el = rad(Math.max(DISC_MIN_EL, sunEl))
   // The component takes the direction the light travels: from the sun toward the scene.
   setSunDirection(Vector3.create(-Math.cos(el) * SUN_DIR.x, -Math.sin(el), -Math.cos(el) * SUN_DIR.z))
 }
@@ -284,6 +342,8 @@ const GLITTER_START = 6 // metres from the camera (under the pier the floor hide
 const GLITTER_MAX = 135
 const GLITTER_WIDTH = 26
 const GLINT_HDR = 4
+const MOON_GLINT_HDR = 2.6
+const MOON_GLINT_RATE = 0.6 // share of the sun's glints
 
 export type GlitterMode = 'soft' | 'shine' | 'solo' | 'blaze'
 
@@ -297,6 +357,7 @@ const GLITTER: Record<GlitterMode, { rate: number; size: number; follow: number;
 
 let glitter: Entity | null = null
 let glitterMode: GlitterMode | null = null
+let glitterActive = false
 let glitterLength = 0
 let sparkle = 0
 let sparklePeak = 0.01
@@ -304,7 +365,12 @@ let sinceGlitter = PAINT_INTERVAL
 
 export function setGlitter(mode: GlitterMode | null) {
   glitterMode = mode
-  if (glitter !== null) ParticleSystem.getMutable(glitter).active = mode !== null
+}
+
+// Which light the glitter lies toward: the sun when it is up, else the moon, else none.
+function glitterSource(): 'sun' | 'moon' | null {
+  if (sunIsUp()) return 'sun'
+  return moonIsUp() ? 'moon' : null
 }
 
 function updateGlitter(dt: number, cam: Vector3) {
@@ -315,16 +381,23 @@ function updateGlitter(dt: number, cam: Vector3) {
   sparkle += (target - sparkle) * Math.min(1, (target > sparkle ? 12 : 2.5) * dt)
 
   sinceGlitter += dt
-  if (glitter === null || glitterMode === null || sinceGlitter < PAINT_INTERVAL) return
+  if (glitter === null || sinceGlitter < PAINT_INTERVAL) return
   sinceGlitter = 0
+  const source = glitterMode === null ? null : glitterSource()
+  if ((source !== null) !== glitterActive) {
+    glitterActive = source !== null
+    ParticleSystem.getMutable(glitter).active = glitterActive // the glints in the air finish their lives
+  }
+  if (glitterMode === null || source === null) return
   const look = GLITTER[glitterMode]
-  const edge = farDistance(cam, SUN_DIR.x, SUN_DIR.z, 0) - 2
+  const dir = source === 'sun' ? SUN_DIR : MOON_DIR
+  const edge = farDistance(cam, dir.x, dir.z, 0) - 2
   const length = Math.max(10, Math.min(GLITTER_MAX, edge - GLITTER_START))
   const mid = GLITTER_START + length / 2
   const t = Transform.getMutable(glitter)
-  t.position = Vector3.create(cam.x + SUN_DIR.x * mid, SEA_Y + 0.3, cam.z + SUN_DIR.z * mid) // just over the surface
-  // A box emits along the emitter's forward (+Z): point it up, with its length toward the sun.
-  t.rotation = Quaternion.lookRotation(Vector3.Up(), Vector3.create(SUN_DIR.x, 0, SUN_DIR.z))
+  t.position = Vector3.create(cam.x + dir.x * mid, SEA_Y + 0.3, cam.z + dir.z * mid) // just over the surface
+  // A box emits along the emitter's forward (+Z): point it up, with its length toward the light.
+  t.rotation = Quaternion.lookRotation(Vector3.Up(), Vector3.create(dir.x, 0, dir.z))
   const ps = ParticleSystem.getMutable(glitter)
   if (Math.abs(length - glitterLength) > 3) {
     glitterLength = length
@@ -332,10 +405,15 @@ function updateGlitter(dt: number, cam: Vector3) {
   }
   // Without analysis (mobile, Bevy, silence) the level stays 0: the rate rests at its lower end.
   ps.rate = look.rate * (1 - look.follow + look.follow * 1.6 * sparkle) * (length / GLITTER_MAX + 0.3)
-  // Whiter with the sun high, golden as it sinks; hotter in the distorted sections.
+  // Whiter with the sun high, golden as it sinks; hotter in the distorted sections. Under the red
+  // moon, fewer and dimmer rose-silver glints.
   const low = Math.max(0, Math.min(1, 1 - sunEl / 15)) * 0.7 + look.warmth
   // Above 1 (HDR) so they outshine the silver water toward the sun and bloom.
-  const c: RGB = [GLINT_HDR, GLINT_HDR * (0.95 - 0.35 * low), GLINT_HDR * (0.82 - 0.55 * low)]
+  const c: RGB =
+    source === 'sun'
+      ? [GLINT_HDR, GLINT_HDR * (0.95 - 0.35 * low), GLINT_HDR * (0.82 - 0.55 * low)]
+      : [MOON_GLINT_HDR, MOON_GLINT_HDR * (0.6 - 0.2 * look.warmth), MOON_GLINT_HDR * (0.55 - 0.3 * look.warmth)]
+  if (source === 'moon') ps.rate *= MOON_GLINT_RATE
   ps.initialColor = { start: Color4.create(c[0], c[1], c[2], 1), end: Color4.create(c[0], c[1] * 0.92, c[2] * 0.85, 0.85) }
   ps.initialSize = { start: look.size * 0.45, end: look.size }
 }
@@ -393,7 +471,7 @@ function circlePoint(g: Gull): Vector3 {
 }
 
 function updateGulls(dt: number, cam: Vector3) {
-  const count = gullCount()
+  const count = sunIsUp() ? gullCount() : 0
   gulls.forEach((g, i) => {
     const want = i < count ? 1 : 0
     g.presence = want > g.presence ? Math.min(1, g.presence + dt / 2.5) : Math.max(0, g.presence - dt / 2.5)

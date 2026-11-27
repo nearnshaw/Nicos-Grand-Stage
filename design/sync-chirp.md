@@ -58,7 +58,13 @@ uv run --with numpy python -I tools/analyze-tracks.py songs/backing-tracks src/s
 uv run --with numpy python -I tools/export-test-data.py songs/backing-tracks
 ```
 
-then a `song(...)` line in `src/show/songs.ts`.
+then a `song(...)` line in `src/show/songs.ts`, and the files the test player needs in the published scene:
+
+```bash
+uv run --with numpy python -I tools/export-scene-test-songs.py songs/backing-tracks --audio "<files whose audio is bundled>"
+```
+
+Songs not in the set list are kept in `songs/shelved/`, out of `songs/backing-tracks/`, so none of these tools sees them.
 
 To hear other versions of the chirp, add `--previews`: it writes each entry of `VARIANTS` over the first seconds of the first track into `songs/with-chirp/previews/`. `MAIN` picks the one used for the full files.
 
