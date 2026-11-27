@@ -1,7 +1,7 @@
 import { ColliderLayer, engine, Entity, Material, MaterialTransparencyMode, MeshCollider, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Color4, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
-import { FLOOR_Y } from './venue'
+import { FLOOR_Y, SCENE_BOUNDS } from './venue'
 
 // The sea around the venue (the "Sea" Water Plane Smart Item, over the whole scene), only for the
 // songs that want it (owner: Luna Roja; the other songs have no water).
@@ -39,7 +39,7 @@ const RESCUE_EVERY = 0.5
 // The pier: the audience area (ramp included, z 0–10) and the terrace behind the stage, one strip
 // (Venue Ground, Venue Ramp and Venue Terrace in the editor).
 const PIER = { x0: 40, x1: 88, z0: 0, z1: 96 }
-const BOUNDS = { x0: -32, x1: 160, z0: 0, z1: 192 }
+const BOUNDS = SCENE_BOUNDS
 // Everything else, as solid ground at floor height while there is no sea.
 const OUTER_GROUND = [
   { x0: BOUNDS.x0, x1: PIER.x0, z0: BOUNDS.z0, z1: BOUNDS.z1 },

@@ -15,7 +15,7 @@ import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
 import { calmRate, comfort } from '../comfort'
 import { flashSky } from '../skyReactive'
-import { FLOOR_Y } from '../venue'
+import { FLOOR_Y, SCENE_BOUNDS } from '../venue'
 import { getSongBeat, songRun } from './show'
 
 // Resistiendo: something huge lurks in the dark around the venue, waiting to attack.
@@ -101,9 +101,11 @@ const VEINS_TEXTURE = 'assets/Images/veins.png'
 
 // ── Tentacles ──
 // Around the venue on the outer ground: behind the stage's sides, the flanks, behind the crowd.
+// The two behind the stage stand well out to the sides (owner, 2026-11-27: at x 22 and 106 they
+// sat right behind Demasiado's monoliths, x 34 and 94, seen from the crowd, and curled into them).
 const TENTACLE_BASES = [
-  { x: 22, z: 104 },
-  { x: 106, z: 104 },
+  { x: 0, z: 104 },
+  { x: 128, z: 104 },
   { x: 6, z: 66 },
   { x: 122, z: 66 },
   { x: 20, z: 16 },
@@ -928,9 +930,10 @@ function setupEyes() {
     const sin = Math.abs(Math.sin(angle))
     const minDistance = OFF_PIER / sin
     let distance = minDistance / CREEP_NEAR + random() * 14
-    // Keep them inside the scene (x −32..160, z 0..192) with a margin.
-    const maxX = Math.sin(angle) > 0 ? (156 - EYE_CENTER.x) / Math.sin(angle) : (EYE_CENTER.x + 28) / -Math.sin(angle)
-    const maxZ = Math.cos(angle) > 0 ? (188 - EYE_CENTER.z) / Math.cos(angle) : (EYE_CENTER.z - 4) / -Math.cos(angle)
+    // Keep them inside the scene with a 4 m margin.
+    const b = SCENE_BOUNDS
+    const maxX = Math.sin(angle) > 0 ? (b.x1 - 4 - EYE_CENTER.x) / Math.sin(angle) : (EYE_CENTER.x - b.x0 - 4) / -Math.sin(angle)
+    const maxZ = Math.cos(angle) > 0 ? (b.z1 - 4 - EYE_CENTER.z) / Math.cos(angle) : (EYE_CENTER.z - b.z0 - 4) / -Math.cos(angle)
     distance = Math.max(minDistance + 4, Math.min(distance, maxX, maxZ))
     const root = engine.addEntity()
     Transform.create(root, { position: Vector3.create(EYE_CENTER.x, FLOOR_Y - 10, EYE_CENTER.z) })

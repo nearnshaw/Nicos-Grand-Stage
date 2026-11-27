@@ -17,7 +17,7 @@ import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
 import { comfort } from '../comfort'
 import { flashSky, RGB, setSunBoost, setSunColor, setSunDirection, setSunVisible } from '../skyReactive'
-import { FLOOR_Y } from '../venue'
+import { FLOOR_Y, SCENE_BOUNDS } from '../venue'
 import { getSongBeat, songRun } from './show'
 
 // Luna Roja: a red moon rises over the sea behind the stage's right side.
@@ -41,8 +41,8 @@ import { getSongBeat, songRun } from './show'
 //  - 'sea-lanterns' / 'sea-sparks': soft lights drifting up from the sea, or the same emitters
 //    turned into a storm of fire sparks.
 
-// Scene box (12×12 parcels, base 0,0) and the sea's surface.
-const BOUNDS = { x0: -32, x1: 160, z0: 0, z1: 192 }
+// Scene box and the sea's surface.
+const BOUNDS = SCENE_BOUNDS
 const SEA_Y = 0.4
 
 const MOON_AZ = 50 // degrees from north (+Z) toward east (+X): to the right of the stage, far enough

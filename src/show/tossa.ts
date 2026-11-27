@@ -16,7 +16,7 @@ import {
 import { Color3, Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { audio } from '../audio'
 import { RGB, setSunDirection, setSunVisible } from '../skyReactive'
-import { FLOOR_Y } from '../venue'
+import { FLOOR_Y, SCENE_BOUNDS } from '../venue'
 import { MOON_DIR, moonIsUp, songSince } from './luna'
 import { getSongBeat, songRun } from './show'
 import { calmRate } from '../comfort'
@@ -49,7 +49,7 @@ import { calmRate } from '../comfort'
 // everything gets slower still toward its end. Without a song (toggled by hand), the sun holds at
 // SUN_HELD and the beat runs free at the song's 140 BPM.
 
-const BOUNDS = { x0: -32, x1: 160, z0: 0, z1: 192 }
+const BOUNDS = SCENE_BOUNDS
 const SEA_Y = 0.4
 const AUDIENCE = { x: 64, z: 62 }
 const DEFAULT_BPM = 140

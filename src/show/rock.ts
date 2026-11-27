@@ -22,7 +22,10 @@ import { rockSpots, RockSpotStyle } from './spots'
 // Demasiado: heavy, epic rock on a 140 BPM grid. Everything here is locked to the song's beat:
 //  - flame jets on both sides of the stage, fired on the beat and on the big hits
 //  - two monoliths flanking the stage that rise out of the ground and slam it on the beat,
-//    each slam kicking up dust and a glowing shockwave ring
+//    each slam kicking up dust and a glowing shockwave ring. In builds they hang in the air
+//    trembling harder and harder, then drop on the landing beat. Riff B is four cycles of 16 beats:
+//    a 2-bar build (hovering, trembling) released by a slam on its crash, then 2 less tense bars
+//    stomping on the beat (owner, 2026-11-27)
 //  - the view bump ('shake'): a small upward kick to the local player on the beat, so the camera
 //    jolts with every slam (separate effect, so an admin can turn it off)
 //  - the spotlights, taken over in a rock style (spots.ts → rockSpots)
@@ -49,7 +52,8 @@ const MODES: Record<RockMode, ModeDef> = {
   riff: { pillars: true, thump: 4, bump: 4, bumpScale: 0.7, spots: 'riff', entryHit: true },
   drive: { pillars: true, thump: 1, bump: 1, bumpScale: 1, spots: 'drive', entryHit: true },
   epic: { pillars: false, thump: 0, bump: 0, bumpScale: 1, spots: 'fan', entryHit: true },
-  // Four-bar build cycles, each ending in a crash on beats 8 + 16n (measured in the file).
+  // 16-beat cycles crashing on beats 8 + 16n (measured in the file): the 8 beats before each crash
+  // are a build (no slams, see riffBTense), the 8 after it stomp at `thump`.
   'riff-b': { pillars: true, thump: 4, bump: 4, bumpScale: 1, spots: 'converge', entryHit: false },
   solo: { pillars: true, thump: 2, bump: 4, bumpScale: 1, spots: 'solo', entryHit: true },
   hush: { pillars: true, thump: 0, bump: 0, bumpScale: 1, spots: null, entryHit: false },
@@ -169,6 +173,16 @@ function mod(a: number, n: number) {
 function thumpEvery(m: RockMode): number {
   const n = MODES[m].thump
   return bigger && n > 1 ? n / 2 : n
+}
+
+// Riff B's build half: the 2 bars before each crash.
+function riffBTense(beat: number): boolean {
+  return mode === 'riff-b' && mod(beat - CYCLE_CRASH, CYCLE) >= CYCLE / 2
+}
+
+// 0..1 through riff B's build half (0 outside it).
+function riffBBuild(beat: number): number {
+  return riffBTense(beat) ? (mod(beat - CYCLE_CRASH, CYCLE) - CYCLE / 2) / (CYCLE / 2) : 0
 }
 
 function pillarsUp(): boolean {
@@ -301,9 +315,11 @@ function onSixteenth(s: number) {
     return
   }
 
+  // Riff B's builds hold their slams (and the bump) for the crash.
+  const tense = riffBTense(beat)
   const thump = thumpEvery(mode)
-  if (thump > 0 && beat % thump === 0) impact(downbeat ? 1 : 0.6)
-  if (def.bump > 0 && beat % def.bump === 0) bump(downbeat ? 1 : 0.6)
+  if (!tense && thump > 0 && beat % thump === 0) impact(downbeat ? 1 : 0.6)
+  if (!tense && def.bump > 0 && beat % def.bump === 0) bump(downbeat ? 1 : 0.6)
   if (downbeat) rockSpots.hit = Math.max(rockSpots.hit, 0.55)
 
   // Flames (owner, round 2: less often).
@@ -354,6 +370,20 @@ function monolithTarget(beat: number): { y: number; exact: boolean } {
   }
   const n = thumpEvery(mode)
   if (n === 0) return { y: 0, exact: false }
+  if (mode === 'riff-b') {
+    // The build: up to the hover, then the drop that lands on the crash.
+    const p = mod(beat - CYCLE_CRASH, CYCLE)
+    if (p >= CYCLE / 2) {
+      const toCrash = ((CYCLE - p) * 60) / bpm()
+      if (toCrash < FALL_TIME) return { y: BUILD_HOVER * (toCrash / FALL_TIME) ** 2, exact: true }
+      return { y: BUILD_HOVER, exact: false }
+    }
+    // After the stomp half's last slam, rise to the hover for the next build instead of falling.
+    if (p - mod(beat, n) + n >= CYCLE / 2) {
+      if ((mod(beat, n) * 60) / bpm() < 0.05) return { y: 0, exact: true }
+      return { y: BUILD_HOVER, exact: false }
+    }
+  }
   const period = (n * 60) / bpm()
   const after = (mod(beat, n) / n) * period // seconds since the last landing
   const before = period - after // seconds to the next one
@@ -446,7 +476,7 @@ function update(dt: number) {
   const emerge = presence * presence * (3 - 2 * presence)
   const sunk = -(MONOLITH_SIZE.y + 1) * (1 - emerge)
   const target = monolithTarget(beat)
-  const building = mode === 'build' ? rockSpots.progress : 0
+  const building = mode === 'build' ? rockSpots.progress : riffBBuild(beat)
   for (const m of monoliths) {
     m.y = target.exact ? target.y : m.y + (target.y - m.y) * Math.min(1, 5 * dt)
     // Builds make them tremble harder and harder.
@@ -456,7 +486,7 @@ function update(dt: number) {
       FLOOR_Y + sunk + m.y + MONOLITH_SIZE.y / 2,
       MONOLITH_Z + (Math.random() - 0.5) * jitter
     )
-    m.glow = Math.max(mode === 'build' ? building * 0.5 : 0, m.glow - 2.5 * dt)
+    m.glow = Math.max(building * 0.5, m.glow - 2.5 * dt)
     if (Math.abs(m.glow - m.glowShown) > 0.02) paintBand(m)
 
     if (m.ringAge < SHOCK_TIME) {

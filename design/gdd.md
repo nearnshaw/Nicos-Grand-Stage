@@ -13,7 +13,8 @@ A Decentraland concert venue where the owner performs live: **pre-recorded backi
 - **Capacity (owner):** the stage should fit 40 people easily, with room for more.
   - Read as the venue/audience area, not performers on the stage itself, since the performer is one guitarist. `[agent-decided]` — confirm.
 - **Scene size (owner):** larger than the original single parcel, with empty padding around the stage to give the effects room.
-  - Parcel layout: first 4×4 (owner, 2026-11-23), then 8×8, then **12×12 parcels, 192 × 192 m** (owner, 2026-11-23, for Luna Roja's sea; parcels −2,0 → 9,11, base 0,0, so x runs −32..160 and z 0..192).
+  - Parcel layout: first 4×4 (owner, 2026-11-23), then 8×8, then 12×12 parcels (192 × 192 m) (owner, 2026-11-23, for Luna Roja's sea; parcels −2,0 → 9,11, base 0,0, so x runs −32..160 and z 0..192).
+  - **18×16 parcels, 288 × 256 m** (owner, 2026-11-27: grown 3 parcels to each side and 4 to the north, so the trees around the scene sit further away and there is more water). Parcels −26,−6 → −9,9, base −21,−6 unchanged, so nothing in the scene moved: x runs −80..208 and z 0..256 (`SCENE_BOUNDS` in `src/venue.ts`). From the crowd the edge is about 200 m ahead and 140 m to each side. The "Sea" Water Plane was resized to cover it all (centre 64, 128; 287.6 × 255.6 m). The moon, the sun's glitter, the headland and the boat sit as far out as the scene allows, still capped at 170 m. Chan Chan's desert sand still covers only x 0..128, z 0..128, with the plain ground around it. Not checked in-world.
   - **Raised venue over the sea** (owner, 2026-11-23): the venue floor is 2 m up (`src/venue.ts` → `FLOOR_Y`) on a T-shaped pier: the audience pier (Venue Ground, x 40–88, z 10–80, with Venue Ramp from the south edge at z 0–10) and the terrace behind the stage (Venue Terrace, x 28–100, z 80–96). The Sea Water Plane covers the whole scene at y ≈ 0.4. The Stage group is lifted 2 m and every show module adds `FLOOR_Y` to its heights.
   - The stage sits at the center back: platform x 52–76, front edge at z = 80, screen at z ≈ 85.
   - That leaves ~42 m behind the stage and ~52 m on each side. The audience area runs from about z = 45 to z = 79.
@@ -293,9 +294,9 @@ Built in `src/show/spots.ts`, `src/show/embers.ts`, the new sky presets in `src/
 | 2:06.1 | Build-up | as 0:13.8 |
 | 2:10.4 | The massive riff returns | as 0:17.2 |
 | 2:36.1 | Build-up | as 0:13.8 |
-| 2:37.8 | Riff B: a succession of 4 big build-ups | `crimson` sky; monoliths slam once a bar (round 2). Each 4-bar cycle: beams converge and climb, flames sputter up, then a crash (all flames, slam, sky flash, view bump) on beats 8 + 16n: 2:41, 2:48, 2:55, 3:01.8 (measured) |
+| 2:37.8 | Riff B: a succession of 4 big build-ups | `crimson` sky. Each 4-bar cycle (round 5): 2 bars of build, the monoliths hovering and trembling harder, released by a slam on the crash; then 2 less tense bars stomping once a bar. beams converge and climb, flames sputter up, then a crash (all flames, slam, sky flash, view bump) on beats 8 + 16n: 2:41, 2:48, 2:55, 3:01.8 (measured) |
 | 3:01.8 | Intense solo | `solo` sky (electric violet/cyan); slams every 2 beats; flames also answer sharp high-band accents in the guitar |
-| 3:29.2 (owner 3:28) | Riff B, even bigger | riff B plus "even bigger": slams every 2 beats, flames every 2 bars, everything stronger; crashes at 3:29, 3:36, 3:43, 3:50, 3:56.6 |
+| 3:29.2 (owner 3:28) | Riff B, even bigger | riff B plus "even bigger": stomps every 2 beats in the less tense bars, flames every 2 bars, everything stronger; crashes at 3:29, 3:36, 3:43, 3:50, 3:56.6 |
 | 3:57.1 | Riff B ends, softer drums, near silence | `hush` sky (dark, ember horizon); monoliths rest on the ground; spots fade out |
 | 4:10.4 | Final, biggest build-up | as 0:13.8 plus "even bigger" |
 | 4:13.8 | Ends in a super satisfying note | `blaze` sky (white-gold), the biggest hit of the show, spots straight up, flames held through the note |
@@ -341,6 +342,10 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 | 4:15.5 Afterglow | sink away |
 
 - Their loop is 16 beats starting on beat 8 of the grid (`beat.loop` in `songs.ts`), where riff B and the solo crash (beats 424, 488, 584 …). They coil through each phrase's last bar and recoil, with a small sky flash, on its crash. Resistiendo's 32-beat loop stays the default.
+
+**Round 5** (owner, 2026-11-27):
+- The two tentacles behind the stage moved out to the sides, from x 22 and 106 to x 0 and 128 (z 104). From the crowd they sat right behind the monoliths and curled into them; now they stand about 11° to the side of each, and their tips stop well short.
+- Riff B's monoliths: each 16-beat cycle is a 2-bar build like the build-ups (hovering at 7 m, trembling harder and harder, the molten band warming), released by the slam on the crash (beats 8 + 16n), then 2 less tense bars stomping as before (once a bar, every 2 beats when bigger). After the last stomp they rise straight back to the hover. No view bump during the builds. Not checked in-world.
 - Not checked in-world.
 
 ## Luna Roja — red moon over the sea (owner, 2026-11-23)
