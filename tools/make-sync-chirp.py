@@ -14,10 +14,12 @@ Layout of the new file (seconds):
 src/show/chirp.ts must use the same PATTERN, SYMBOL, CHIRP_AT and LEAD_IN.
 
 Usage:
-  uv run --with numpy python -I tools/make-sync-chirp.py [--previews] <out folder> <track> [<track> ...]
+  uv run --with numpy python -I tools/make-sync-chirp.py [--previews | --variants] <out folder> <track> [<track> ...]
 Writes <out folder>/<track name>.mp3 (chirp + whole track, 320 kbps) for each track. The originals
 are not changed. With --previews it also writes, for the first track, <out folder>/previews/ with
-every chirp variant over the track's first seconds, for listening.
+every chirp variant over the track's first seconds, for listening. With --variants it writes, for
+the first track, <out folder>/variants/ with the whole track once per variant, for testing each one
+on the real stream (all variants share the timing, so the scene needs no change).
 Needs ffmpeg on PATH. See design/sync-chirp.md.
 """
 import subprocess
@@ -34,12 +36,20 @@ LEAD_IN = 1.50  # seconds before the original file starts
 PATTERN = [0, 1, 0, 1]
 PREVIEW_SECONDS = 9.0
 
-# name: (low tone Hz, high tone Hz, level dBFS peak, fade seconds at each end of a burst).
-# Tones sit near the middle of an analysis band, two bands apart. MAIN goes on the full tracks.
+# name: (low tone Hz, high tone Hz, low tone dBFS peak, high tone dBFS peak, fade seconds at each
+# end of a burst). Each tone sits inside one analysis band (edges 20, 47, 112, 267, 632, 1500, 3557,
+# 8434 Hz). MAIN goes on the full tracks.
 VARIANTS = {
-    "soft": (415.3, 2349.3, -28.0, 0.03),  # G#4 and D7
-    "softer": (415.3, 2349.3, -34.0, 0.03),
-    "low": (174.6, 987.8, -26.0, 0.03),  # F3 and B5
+    "soft": (415.3, 2349.3, -28.0, -28.0, 0.03),  # G#4 and D7: the chirp in use
+    "softer": (415.3, 2349.3, -34.0, -34.0, 0.03),
+    "low": (174.6, 987.8, -26.0, -26.0, 0.03),  # F3 and B5
+    # Below what laptop speakers play (owner, 2026-11-27: less intrusive, as recognisable?). Louder in
+    # dBFS, because the ear is far less sensitive down there; longer fades, because a 30 ms fade is
+    # about one cycle of these tones and would click. 75 Hz stays clear of 50/60 Hz mains hum and its
+    # 100/120 Hz overtone.
+    "sub": (35.0, 75.0, -18.0, -20.0, 0.05),  # bands 0 and 1: almost nothing on laptops
+    "deep": (75.0, 180.0, -20.0, -26.0, 0.05),  # bands 1 and 2: 180 Hz faint on laptops
+    "deep-high": (75.0, 2349.3, -20.0, -34.0, 0.04),  # band 1 and the current high tone, 6 dB quieter
 }
 MAIN = "soft"
 
@@ -62,7 +72,7 @@ def encode(x: np.ndarray, path: Path) -> None:
 
 
 def lead_in(variant: str) -> np.ndarray:
-    freq_low, freq_high, level_db, fade_seconds = VARIANTS[variant]
+    freq_low, freq_high, low_db, high_db, fade_seconds = VARIANTS[variant]
     out = np.zeros(int(round(LEAD_IN * SR)), dtype=np.float32)
     n = int(round(TONE * SR))
     t = np.arange(n) / SR
@@ -71,16 +81,26 @@ def lead_in(variant: str) -> np.ndarray:
     ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(fade) / fade)
     env[:fade] = ramp
     env[-fade:] = ramp[::-1]
-    gain = 10 ** (level_db / 20)
     for i, s in enumerate(PATTERN):
         start = int(round((CHIRP_AT + i * SYMBOL) * SR))
+        gain = 10 ** ((high_db if s else low_db) / 20)
         out[start:start + n] = gain * env * np.sin(2 * np.pi * (freq_high if s else freq_low) * t)
     return np.repeat(out[:, None], 2, axis=1)
 
 
-def main(out_dir: Path, tracks: list[Path], previews: bool) -> None:
+def main(out_dir: Path, tracks: list[Path], previews: bool, variants: bool) -> None:
     for k, track in enumerate(tracks):
         music = decode(track)
+        if variants:
+            if k > 0:
+                break
+            for name in VARIANTS:
+                if name in ("softer", "low"):
+                    continue  # earlier trials, already heard
+                p = out_dir / "variants" / f"{track.stem} - chirp {name}.mp3"
+                encode(np.concatenate([lead_in(name), music]), p)
+                print("wrote", p)
+            continue
         out = out_dir / (track.stem + ".mp3")
         encode(np.concatenate([lead_in(MAIN), music]), out)
         print("wrote", out)
@@ -94,5 +114,5 @@ def main(out_dir: Path, tracks: list[Path], previews: bool) -> None:
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--previews"]
-    main(Path(args[0]), [Path(a) for a in args[1:]], "--previews" in sys.argv)
+    args = [a for a in sys.argv[1:] if a not in ("--previews", "--variants")]
+    main(Path(args[0]), [Path(a) for a in args[1:]], "--previews" in sys.argv, "--variants" in sys.argv)

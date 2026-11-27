@@ -105,3 +105,18 @@ node tools/test-chirp.mjs /tmp/chirp.mjs /tmp/frames.json 0.3
 One hit, with an error of about 20 ms, is the expected result. Running it on an original file (no chirp) should give no hits. The offline check uses a model of the scene's audio analysis, so a change also needs one run on the real stream.
 
 Detector settings still set by estimate: `CONTRAST` (how much louder a band must be during its bursts) and `ANALYSIS_LAG` (delay of the analysis behind the audio, currently 0).
+
+## Trial: a chirp below laptop speakers (owner, 2026-11-27)
+
+Owner's idea: a chirp low enough that most laptop speakers don't play it would be much less intrusive, if the analysis still recognises it. Four versions of Demasiado, each with a different chirp and the same timing (so the scene needs no change), in `songs/with-chirp/variants/` (`make-sync-chirp.py --variants`):
+
+| Variant | Tones | Levels (dBFS) | Offline contrast (clean) |
+|---|---|---|---|
+| `soft` (control, the chirp in use) | 415 Hz + 2349 Hz | −28 / −28 | 155× |
+| `sub` | 35 Hz + 75 Hz (bands 0 and 1) | −18 / −20 | 4× |
+| `deep` | 75 Hz + 180 Hz (bands 1 and 2) | −20 / −26 | 28× |
+| `deep-high` | 75 Hz + 2349 Hz | −20 / −34 | 63× |
+
+The detector needs 2.5×. Offline, every variant was recognised, clean, with guitar-like noise at −12 dB, and with 50/60 Hz amp hum, within 30 ms. But the offline band model reads 46 ms windows, and at that length 35 Hz and 75 Hz smear into each other's bands, which is why `sub` scores so low (3× with hum). The Explorer's real window length is unknown, so only the live stream can settle it.
+
+To test one: arm Demasiado, play its variant file on the stream, and read the Set list tab's chirp line (the loudest band, and "last heard" with the bands and contrast it matched).
