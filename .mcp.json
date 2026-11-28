@@ -2,9 +2,9 @@
   "mcpServers": {
     "creator-hub": {
       "type": "http",
-      "url": "http://127.0.0.1:49228/mcp",
+      "url": "http://127.0.0.1:56516/mcp",
       "headers": {
-        "Authorization": "Bearer 8b0eb63f808ea80be938b64e94ebc6552b0e67369604e2db"
+        "Authorization": "Bearer 863af3578dfa825f1e7fb3fca3d67c9ae53a779d83d71e36"
       }
     }
   }
