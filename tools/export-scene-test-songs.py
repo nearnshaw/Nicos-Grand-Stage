@@ -15,13 +15,12 @@ without a bundled .mp3 still run their timeline in the test player, muted.
 --as SOURCE=NAME publishes a file under the name the code knows it by (src/show/songs.ts), for a track
 whose source file was replaced, e.g. a .wav re-saved as .mp3. --skip SOURCE=SECONDS drops that much from
 the start of a file (clip and analysis), for a replacement with extra lead-in: the song's timeline
-in songs.ts is timed to the original. The .mp3 that replaced the 5 años .wav starts 1.5 s later
-(measured by cross-correlating against the clip made from the .wav, 2026-11-28).
+in songs.ts is timed to the original. Files in songs/backing-tracks must be the originals, without the
+1.5 s sync chirp of songs/with-chirp: the test player starts the timeline when the clip starts.
 
 Usage (the current set list, every song with audio):
   uv run --with numpy python -I tools/export-scene-test-songs.py songs/backing-tracks --all-audio \\
-      --as "3 - 5 años despues - backing.mp3=3 - 5 años despues - backing.wav" \\
-      --skip "3 - 5 años despues - backing.mp3=1.5"
+      --as "3 - 5 años despues - backing.mp3=3 - 5 años despues - backing.wav"
 Needs ffmpeg on PATH. Re-run when the set list or the bundled songs change.
 """
 import argparse

@@ -2585,6 +2585,10 @@
             "email": "",
             "tags": [],
             "layout": {
+              "base": {
+                "x": -21,
+                "y": -6
+              },
               "parcels": [
                 {
                   "x": -26,
@@ -3738,11 +3742,7 @@
                   "x": -9,
                   "y": 9
                 }
-              ],
-              "base": {
-                "x": -21,
-                "y": -6
-              }
+              ]
             },
             "silenceVoiceChat": false,
             "disablePortableExperiences": false,
@@ -3754,8 +3754,8 @@
                   "x": {
                     "$case": "range",
                     "value": [
-                      135.75,
-                      151.75
+                      55.75,
+                      71.75
                     ]
                   },
                   "y": {

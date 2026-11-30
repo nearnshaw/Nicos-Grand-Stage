@@ -6,11 +6,13 @@ import {
   Material,
   MeshCollider,
   MeshRenderer,
+  TextureMovementType,
   TextureWrapMode,
   Transform,
+  Tween,
   VisibilityComponent
 } from '@dcl/sdk/ecs'
-import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
+import { Color4, Quaternion, Vector2, Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { FLOOR_Y } from '../venue'
 import { getSongBeat } from './show'
@@ -25,7 +27,10 @@ import { getSongBeat } from './show'
 //
 // The strip under the stage and the audience (road + shoulders) stays in place but its textures
 // scroll, so it reads as the road we are driving on. Both sides slide toward the audience (-z) like
-// a conveyor. The road is locked to the song's tempo: it covers METERS_PER_BEAT each beat, a
+// a conveyor. The scrolling is a continuous texture tween run by the renderer every display frame;
+// scene code only sends a new speed when it changes. (It used to rewrite the materials' offset from
+// a system, which looked smooth in preview but jumped in the published scene, where the scene's
+// tick rate drops and gets uneven.) The road is locked to the song's tempo: it covers METERS_PER_BEAT each beat, a
 // telephone pole passes every bar, and on every beat a new prop pops up on the horizon on each side
 // (props that reach the near end wait to be popped up again).
 
@@ -41,6 +46,7 @@ const FADE = 8 // metres at the near end over which props shrink out
 const METERS_PER_BEAT = 7 // road speed = this × beats per second (118.5 BPM → 13.8 m/s)
 const DEFAULT_BPM = 118 // when no song with a known tempo is running (e.g. effects toggled by hand)
 const SPEED_EASE = 0.7 // per second: how quickly the road speeds up / slows down
+const SPEED_RESEND = 0.03 // re-send the ground scroll tweens when speed drifts by this share of cruise
 const SAND_TILE = 14 // metres of sand per texture repeat (2 beats)
 const ROAD_TILE = ROAD_X1 - ROAD_X0 // the road texture is square: one repeat per road width
 const POP_TIME = 0.35 // seconds of the pop-up animation
@@ -98,9 +104,7 @@ let sinceKeepCheck = 0
 let windOn = false
 let moving = false
 let speed = 0
-let sandOffset = 0
-let roadOffset = 0
-let sinceMaterial = 0
+let sentSpeed = 0 // ground scroll speed (m/s) the texture tweens are running at
 let clock = 0
 let freeBeat = 0 // beat counter when no song tempo is known
 let lastBeat = -1
@@ -123,7 +127,8 @@ function sideX(side: -1 | 1): number {
   return side < 0 ? rand(3, STRIP_X0 - 4) : rand(STRIP_X1 + 4, SIZE - 3)
 }
 
-function flatPlane(x0: number, x1: number, texture: string, tileX: number, tileZ: number, y: number, road = false): Entity {
+// tileX / tileZ: texture repeats across / along the plane; along z one repeat is SIZE / tileZ metres.
+function flatPlane(x0: number, x1: number, texture: string, tileX: number, tileZ: number, y: number): Entity {
   const e = engine.addEntity()
   Transform.create(e, {
     position: Vector3.create((x0 + x1) / 2, FLOOR_Y + y, SIZE / 2),
@@ -143,25 +148,20 @@ function flatPlane(x0: number, x1: number, texture: string, tileX: number, tileZ
     specularIntensity: 0
   })
   VisibilityComponent.create(e, { visible: false })
-  grounds.push({ entity: e, texture, tileX, tileZ, road })
+  grounds.push({ entity: e, metersPerRepeat: SIZE / tileZ })
   return e
 }
 
-type Ground = { entity: Entity; texture: string; tileX: number; tileZ: number; road: boolean }
+type Ground = { entity: Entity; metersPerRepeat: number }
 const grounds: Ground[] = []
 
-function scrollGround(g: Ground) {
-  Material.setPbrMaterial(g.entity, {
-    texture: Material.Texture.Common({
-      src: g.texture,
-      wrapMode: TextureWrapMode.TWM_REPEAT,
-      tiling: { x: g.tileX, y: g.tileZ },
-      offset: { x: 0, y: g.road ? roadOffset : sandOffset }
-    }),
-    roughness: 1,
-    metallic: 0,
-    specularIntensity: 0
-  })
+// Scrolls every ground plane toward the audience at `metersPerSecond`. A re-sent continuous
+// texture tween starts from the material's current offset, so changing speed does not jump.
+function setGroundSpeed(metersPerSecond: number) {
+  sentSpeed = metersPerSecond
+  for (const g of grounds) {
+    Tween.setTextureMoveContinuous(g.entity, Vector2.create(0, 1), metersPerSecond / g.metersPerRepeat, TextureMovementType.TMT_OFFSET)
+  }
 }
 
 function placeMover(m: Mover, z: number, fresh: boolean) {
@@ -291,7 +291,10 @@ export function setDesert(on: boolean) {
   setVisible(staticParts, on)
   setVisible(sandPlanes, on)
   setVisible(movers.map((m) => m.entity), on)
-  if (!on) setWind(false)
+  if (!on) {
+    setWind(false)
+    setGroundSpeed(0)
+  }
 }
 
 export function setRoadMoving(on: boolean) {
@@ -331,7 +334,10 @@ function update(dt: number) {
   const cruise = (METERS_PER_BEAT * bpm) / 60
   const target = moving ? cruise : 0
   speed += (target - speed) * Math.min(1, SPEED_EASE * dt)
-  if (speed < 0.05 && !moving) speed = 0
+  if (Math.abs(target - speed) < 0.05) speed = target // settle exactly, so the road stays on the beat
+  if (speed !== sentSpeed && (speed === target || Math.abs(speed - sentSpeed) >= SPEED_RESEND * cruise)) {
+    setGroundSpeed(speed)
+  }
 
   // Something new appears on the horizon on every beat while the road is really moving.
   if (beat !== lastBeat) {
@@ -354,16 +360,6 @@ function update(dt: number) {
     }
     writeMover(m)
   }
-  if (travel > 0) {
-    sandOffset = (sandOffset + travel / SAND_TILE) % 1
-    roadOffset = (roadOffset + travel / ROAD_TILE) % 1
-    sinceMaterial += dt
-    if (sinceMaterial >= 1 / 30) {
-      sinceMaterial = 0
-      for (const g of grounds) scrollGround(g)
-    }
-  }
-
   if (windOn) {
     const t = Date.now() / 1000
     for (const d of debris) {
@@ -387,7 +383,7 @@ export function setupDesert() {
   // Centre strip: packed-sand shoulders and the asphalt road; both scroll with the road speed.
   staticParts.push(flatPlane(STRIP_X0, ROAD_X0, SAND_TEXTURE, (ROAD_X0 - STRIP_X0) / SAND_TILE, SIZE / SAND_TILE, 0.03))
   staticParts.push(flatPlane(ROAD_X1, STRIP_X1, SAND_TEXTURE, (STRIP_X1 - ROAD_X1) / SAND_TILE, SIZE / SAND_TILE, 0.03))
-  staticParts.push(flatPlane(ROAD_X0, ROAD_X1, ROAD_TEXTURE, 1, SIZE / ROAD_TILE, 0.035, true))
+  staticParts.push(flatPlane(ROAD_X0, ROAD_X1, ROAD_TEXTURE, 1, SIZE / ROAD_TILE, 0.035))
   // Invisible walls along both road edges; their colliders exist only while the desert is on.
   for (const x of [ROAD_X0 - 0.25, ROAD_X1 + 0.25]) {
     const w = engine.addEntity()

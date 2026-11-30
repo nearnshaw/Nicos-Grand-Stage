@@ -4,8 +4,8 @@
   "skipPublishWarning": false,
   "deployments": {
     "world:nicoe.dcl.eth:-21,-6": {
-      "publishedAt": 1795814204607,
-      "deploymentHash": "bafkreifnlp3cdmwsjeha44cjxdrifep6hcvogonjb264svfvvxwl5qzhyi",
+      "publishedAt": 1796039960118,
+      "deploymentHash": "bafkreideodc3gmbjf2x64cuwl4vg5sl2ibiqm43ncfjaeallni65l2bdmm",
       "parcel": "-21,-6",
       "worldName": "nicoe.dcl.eth"
     }
