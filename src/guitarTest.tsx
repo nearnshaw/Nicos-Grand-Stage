@@ -7,6 +7,14 @@ import { getGuitar, GuitarId, setGuitar } from './sceneWearables'
 
 // Throwaway test panel (bottom-left): pick a guitar wearable and loop a guitar emote.
 // Remove setupGuitarTest() from index.ts to hide it.
+const GUITAR_LABELS: [GuitarId, string][] = [
+  ['prs', 'PRS'],
+  ['ibanez', 'Ibanez'],
+  ['samick', 'Samick'],
+  ['ibanez7', 'Ibanez 7'],
+  ['acoustic', 'Acoustic'],
+  ['bass', 'Bass']
+]
 const EMOTES = ['chill', 'strum', 'riff', 'solo', 'shred']
 let playing = ''
 
@@ -51,8 +59,9 @@ function GuitarTest() {
       uiBackground={{ color: Color4.create(0, 0, 0, 0.7) }}
     >
       <Line title="Guitar">
-        <Btn value="PRS" active={guitar === 'prs'} onClick={pick('prs')} />
-        <Btn value="Ibanez" active={guitar === 'ibanez'} onClick={pick('ibanez')} />
+        {GUITAR_LABELS.map(([id, label]) => (
+          <Btn value={label} active={guitar === id} onClick={pick(id)} />
+        ))}
         <Btn value="None" active={guitar === undefined} onClick={pick(undefined)} />
       </Line>
       <Line title="Emote">

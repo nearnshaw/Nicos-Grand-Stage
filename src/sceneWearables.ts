@@ -5,7 +5,11 @@ import { AvatarEquippedData, AvatarShape, engine } from '@dcl/sdk/ecs'
 // These files are copies of wearables/<name>/<name>.glb (that folder is in .dclignore).
 export const GUITARS = {
   prs: 'assets/Wearables/green_prs_guitar_hands_wear.glb',
-  ibanez: 'assets/Wearables/hollow_ibanez_guitar_hands_wear.glb'
+  ibanez: 'assets/Wearables/hollow_ibanez_guitar_hands_wear.glb',
+  samick: 'assets/Wearables/samick_guitar_hands_wear.glb',
+  ibanez7: 'assets/Wearables/ibanez7_guitar_hands_wear.glb',
+  acoustic: 'assets/Wearables/acoustic_guitar_hands_wear.glb',
+  bass: 'assets/Wearables/cort_bass_hands_wear.glb'
 } as const
 export type GuitarId = keyof typeof GUITARS
 

@@ -52,7 +52,7 @@ def frame(N, a, n):
 
 
 Ns = Vector(cfg["NUT"]); As = Vector(cfg["AXIS"]).normalized()
-s = SCALE_LEN / cfg["SCALE_LEN"]
+s = cfg.get("FRAME_LEN", SCALE_LEN) / cfg["SCALE_LEN"]      # FRAME_LEN: a longer instrument (bass) keeps the shared nut, its bridge sits further down
 Rs = frame(Ns, As, Vector((0, -1, 0))); Rt = frame(None, a_t, n_t)
 
 
