@@ -158,7 +158,8 @@ function rescue() {
 export function setupSea() {
   for (const r of OUTER_GROUND) {
     const e = box(r, GROUND_BOTTOM, FLOOR_Y)
-    Material.setPbrMaterial(e, { albedoColor: GROUND_COLOR, metallic: 0, roughness: 1 })
+    // The ground casts no shadows: nothing lies below it, and the Forest's meadow planes sit just above it.
+    Material.setPbrMaterial(e, { albedoColor: GROUND_COLOR, metallic: 0, roughness: 1, castShadows: false })
     ground.push(e)
   }
   for (const w of WALLS) walls.push(box(w, -1, WALL_TOP))

@@ -19,6 +19,7 @@ import { setupRain } from './show/rain'
 import { setupLiquid } from './show/liquid'
 import { setupTossa } from './show/tossa'
 import { setupAliens } from './show/aliens'
+import { setupPreshow } from './show/preshow'
 import { setupTestPlayer } from './show/testPlayer'
 import { setupSea } from './sea'
 import { setupSceneWearables } from './sceneWearables'
@@ -68,6 +69,8 @@ export function main() {
     // Schadenfreude: dancing aliens, flying saucers, pillars of light, alien writing, a wormhole,
     // the mothership
     setupAliens()
+    // the editor's "Surroundings": the forest (before the show, Pause and 5 años) and the pre-show lights
+    setupPreshow()
     // admin-controlled effect presets and the song timelines (panel tabs in Admin Tools)
     setupShow()
     // admin test player: plays the local backing tracks in the preview
