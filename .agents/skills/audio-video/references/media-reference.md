@@ -32,22 +32,22 @@ audio.pitch = 1.5      // Speed up
 
 ### Retrigger / Replay (use the helpers)
 
-Use `playSound` / `stopSound` to reliably retrigger. They write the whole component, so identical-parameter clicks still re-emit — hand-mutating `getMutable().playing` can be silently deduped by the LWW-CRDT when values are unchanged, so repeat clicks may do nothing.
+Use `playSound` / `stopSound` to play and stop. They write the whole component, so an update with identical parameters is still sent — hand-mutating `getMutable().playing` can be silently deduped by the LWW-CRDT when values are unchanged, so repeat clicks may do nothing. The Explorer ignores a repeat of the same clip while it is still playing (SKILL.md → *The same clip does not restart while it is still playing*); repeats that overlap need a pool of entities.
 
 ```typescript
 // Signatures:
 //   AudioSource.playSound(entity, src: string, resetCursor = true): boolean  // creates the AudioSource if missing; always true
 //   AudioSource.stopSound(entity, resetCursor = true): boolean               // false if the entity has no AudioSource
 
-AudioSource.playSound(entity, 'sounds/effect.mp3')        // play from 0 every call
-AudioSource.playSound(entity, 'sounds/effect.mp3', false) // resume from currentTime
-AudioSource.stopSound(entity)                             // stop, reset cursor to 0
-AudioSource.stopSound(entity, false)                      // stop, keep cursor position
+AudioSource.playSound(entity, 'sounds/effect.mp3')        // play from 0 (ignored while this clip still plays)
+AudioSource.playSound(entity, 'sounds/effect.mp3', false) // play from the currentTime last written (not the live position)
+AudioSource.stopSound(entity)                             // stop, write currentTime 0
+AudioSource.stopSound(entity, false)                      // stop, leave currentTime as last written
 ```
 
 `playSound` sets `audioClipUrl = src`, `playing = true`, and (when `resetCursor`) `currentTime = 0`. Equivalent low-level pattern if you need full control: `AudioSource.createOrReplace(entity, { audioClipUrl, playing: true })` — always emits a CRDT PUT.
 
-**Retrigger semantics** (from the protocol): setting `playing = true` while already playing with `currentTime` unset keeps the current position; if the clip was stopped, or `currentTime` is set, it plays from `currentTime` (or the beginning). Changing `audioClipUrl` while playing stops the current clip and plays the new one as a fresh instance.
+**Retrigger semantics** (unity-explorer `UpdateAudioSourceSystem.HandleSDKChanges`): with the same clip still playing, `playing: true` seeks only when `currentTime` differs from the last value the Explorer applied, so resending `0` does nothing. A stopped source (stopped by the scene, or ended on its own) always seeks to `currentTime` (or 0) and plays. Changing `audioClipUrl` while playing stops the current clip and plays the new one once it loads. Pausing and resuming: SKILL.md → *Pausing needs your own clock*.
 
 Do NOT do this for retriggers — it works on the first click but may be swallowed afterward:
 ```typescript
@@ -84,13 +84,16 @@ import { AudioStream } from '@dcl/sdk/ecs'
 AudioStream.create(entity, {
   url: 'https://stream.example.com/radio.mp3',  // Streaming URL (required)
   playing: true,                                   // Start/stop stream
-  volume: 0.5                                      // Volume 0.0 to 1.0
+  volume: 0.5,                                     // Volume 0.0 to 1.0
+  spatial: false,                                  // default false: same volume everywhere
+  spatialMinDistance: 0,                           // default 0
+  spatialMaxDistance: 60                           // default 60
 })
 ```
 
 **Supported stream formats:** HTTP/HTTPS audio streams (`.mp3`, `.ogg`, `.aac`)
 
-AudioStream is NOT spatial — it plays at the same volume regardless of player distance. Best for background music or radio.
+AudioStream is global by default: it plays at the same volume regardless of player distance, which suits background music. With `spatial: true` it fades with distance between the two spatial distances (`PBAudioStream` fields 4–6); the Unity Explorer applies `spatial` only when the entity also has a `Transform`. It has no playback position and cannot seek.
 
 ## VideoPlayer — Full Fields
 
