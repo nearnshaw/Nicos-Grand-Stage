@@ -1,5 +1,8 @@
 import {} from '@dcl/sdk/math'
-import { engine } from '@dcl/sdk/ecs'
+import { isServer } from '@dcl/sdk/network'
+// Static: the synced components and the message schemas must exist on both sides at module load.
+import './net/state'
+import './net/messages'
 import { setupUi } from './ui'
 import { setupAudio } from './audio'
 import { setupSkyReactive } from './skyReactive'
@@ -24,55 +27,74 @@ import { setupTestPlayer } from './show/testPlayer'
 import { setupSea } from './sea'
 import { setupSceneWearables } from './sceneWearables'
 import { setupGuitarTest } from './guitarTest'
+import { setupPerformer } from './show/performer'
 import { setupCalmUi } from './calmUi'
+import { setupServerClock } from './net/clock'
+import { setupAdminBridge } from './net/adminBridge'
+import { setupStageAccess } from './stageAccess'
 
+export async function main() {
+  // The same bundle runs on the Multiplayer Server, which owns the show state and checks every
+  // command (server/server.ts), and on every client, which renders the show.
+  if (isServer()) {
+    const { initServer } = await import('./server/server')
+    initServer()
+    return
+  }
 
-export function main() {
-    // uncomment the line below to initialize UI from src/ui/index.tsx
-    //setupUi()
+  // uncomment the line below to initialize UI from src/ui/index.tsx
+  //setupUi()
 
-    // the green PRS guitar on the local player (scene wearable)
-    setupSceneWearables()
-    // throwaway test panel: switch guitars and loop the guitar emotes
-    setupGuitarTest()
-    // calm visuals switch (bottom right): no flashes, gradual sky, steady lights, for this player only
-    setupCalmUi()
-    // the stream's audio analysis, read once per frame
-    setupAudio()
-    // the sea around the venue: tighter waves than the Water Plane's own
-    setupSea()
-    // sky, cloud and ambient colors follow the audio under the active sky preset
-    setupSkyReactive()
-    // visual-only show scenery: Chan Chan's desert road and the storm's lightning
-    setupDesert()
-    setupLightning()
-    // Eucalidian Membrane: corridor, 4D shapes, floating shapes, particles
-    setupMembrane()
-    // Pause for a Little While: dancing spotlights and the red snow
-    setupSpots()
-    setupEmbers()
-    // Demasiado: falling leaves, flame jets, slamming monoliths, the beat bump, the rising planet
-    setupLeaves()
-    setupRock()
-    setupPlanet()
-    // Luna Roja: the sea, the rising red moon and its reflection, lights and sparks from the sea
-    setupLuna()
-    setupLunaSpots()
-    // Resistiendo: the pendulum, eyes in the dark, ground veins, tentacles, the eye in the sky
-    setupBeast()
-    // 5 años después: the rain, the 70s liquid light show
-    setupRain()
-    setupLiquid()
-    // Tossa de Mar: the low sun and its glitter on the sea, seagulls, gentle lights, the old town
-    // across the bay, dolphins, a sailboat sailing into the sunset
-    setupTossa()
-    // Schadenfreude: dancing aliens, flying saucers, pillars of light, alien writing, a wormhole,
-    // the mothership
-    setupAliens()
-    // the editor's "Surroundings": the forest (before the show, Pause and 5 años) and the pre-show lights
-    setupPreshow()
-    // admin-controlled effect presets and the song timelines (panel tabs in Admin Tools)
-    setupShow()
-    // admin test player: plays the local backing tracks in the preview
-    setupTestPlayer()
+  // this client's estimate of the server's clock, for song start times
+  setupServerClock()
+  // the Admin Toolkit's screen and announcement controls go through the server
+  setupAdminBridge()
+  // the performer's guitar, seen by everyone (scene wearable on the performer's avatar)
+  setupSceneWearables()
+  // performer panel: switch guitars and loop the guitar emotes
+  setupGuitarTest()
+  // the performer's guitar emotes, following each song's parts (songs.ts → performer)
+  setupPerformer()
+  // only the performer gets past the stage blocker
+  setupStageAccess()
+  // calm visuals switch (bottom right): no flashes, gradual sky, steady lights, for this player only
+  setupCalmUi()
+  // the stream's audio analysis, read once per frame
+  setupAudio()
+  // the sea around the venue: tighter waves than the Water Plane's own
+  setupSea()
+  // sky, cloud and ambient colors follow the audio under the active sky preset
+  setupSkyReactive()
+  // visual-only show scenery: Chan Chan's desert road and the storm's lightning
+  setupDesert()
+  setupLightning()
+  // Eucalidian Membrane: corridor, 4D shapes, floating shapes, particles
+  setupMembrane()
+  // Pause for a Little While: dancing spotlights and the red snow
+  setupSpots()
+  setupEmbers()
+  // Demasiado: falling leaves, flame jets, slamming monoliths, the beat bump, the rising planet
+  setupLeaves()
+  setupRock()
+  setupPlanet()
+  // Luna Roja: the sea, the rising red moon and its reflection, lights and sparks from the sea
+  setupLuna()
+  setupLunaSpots()
+  // Resistiendo: the pendulum, eyes in the dark, ground veins, tentacles, the eye in the sky
+  setupBeast()
+  // 5 años después: the rain, the 70s liquid light show
+  setupRain()
+  setupLiquid()
+  // Tossa de Mar: the low sun and its glitter on the sea, seagulls, gentle lights, the old town
+  // across the bay, dolphins, a sailboat sailing into the sunset
+  setupTossa()
+  // Schadenfreude: dancing aliens, flying saucers, pillars of light, alien writing, a wormhole,
+  // the mothership
+  setupAliens()
+  // the editor's "Surroundings": the forest (before the show, Pause and 5 años) and the pre-show lights
+  setupPreshow()
+  // admin-controlled effect presets and the song timelines (panel tabs in Admin Tools)
+  setupShow()
+  // admin test player: plays the local backing tracks in the preview
+  setupTestPlayer()
 }

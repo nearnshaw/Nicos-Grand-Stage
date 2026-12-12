@@ -351,5 +351,6 @@
   "worldConfiguration": {
     "name": "nicoe.dcl.eth"
   },
-  "rating": "A"
+  "rating": "A",
+  "authoritativeMultiplayer": true
 }

@@ -1,33 +1,44 @@
-import { engine, Entity, Schemas } from '@dcl/sdk/ecs'
-import { syncEntity } from '@dcl/sdk/network'
+import { engine } from '@dcl/sdk/ecs'
 import { audio, historyTime } from '../audio'
+import { serverNow } from '../net/clock'
+import { room } from '../net/messages'
+import { ARM_TIMER_MS, CHIRP_REPORT_WINDOW_MS, getShowEntity, ShowState } from '../net/state'
 import { chirpDebug, fileTimeSince, hearChirp, LEAD_IN } from './chirp'
 import { checkKickoff, isKickoff } from './kickoff'
 import { applyEffects, DEFAULT_EFFECTS, getAppliedEffects, sceneryOf, toggledEffects } from './effects'
 import { Song, SONGS } from './songs'
 
-// Show control. The admin panel writes commands into the synced ShowState; every client applies
-// them locally. Song timelines run per client from that client's own detection of when the music
-// starts, because stream latency differs between players.
-
-enum SyncIds {
-  SHOW_STATE = 1
-}
-
-export const ShowState = engine.defineComponent('stage::ShowState', {
-  effects: Schemas.Array(Schemas.String),
-  effectsSeq: Schemas.Int,
-  songId: Schemas.String,
-  songCommand: Schemas.String, // 'arm' | 'start' | 'stop'
-  songSeq: Schemas.Int
-})
+// Show control, client side. Admin commands go to the Multiplayer Server as messages; the server
+// checks the sender and writes the synced ShowState (net/state.ts), which every client applies here.
+//
+// When a song starts, in order of priority (owner, 2026-12-12):
+//  1. the sync chirp heard in this client's own stream, which carries no stream-lag error, and
+//     (for songs without one) the song's opening matched by its fingerprint;
+//  2. a chirp another player heard, relayed by the server (for a lost signal, or a player who joins
+//     mid-song: the server keeps the start time);
+//  3. the 10 s timer after Arm, when nobody heard a chirp (run by the server and by each client).
+// A lower-priority start is replaced when a higher one arrives; a chirp heard here re-syncs a song
+// started by 2 or 3 during its first CHIRP_RESYNC_WINDOW seconds.
 
 // While a song is in its first seconds, a clearly better fingerprint match re-syncs it, so an early
 // false start (guitar noise that happened to match) is corrected when the real kickoff arrives.
 const RESYNC_WINDOW = 20 // seconds of song time during which a better match may re-sync
 const RESYNC_MARGIN = 0.08 // how much better the new match must score
+const CHIRP_RESYNC_WINDOW = 45 // seconds of song time during which a local chirp replaces a backup start
 
 export type SongPhase = 'idle' | 'listening' | 'playing'
+
+// What started the running song on this client.
+export type StartSource =
+  | 'none'
+  | 'local-chirp' // this client heard the chirp
+  | 'local-kickoff' // this client matched the song's opening
+  | 'server-chirp' // another player heard the chirp
+  | 'timer' // nobody heard it within 10 s of Arm
+  | 'now' // the admin pressed Start now
+  | 'test' // the admin test player (local only)
+
+const LOCAL_SOURCES: StartSource[] = ['local-chirp', 'local-kickoff', 'now', 'test']
 
 // A playing song's clock follows real time, not a sum of frame times: a stalled frame drops time
 // from the sum while the stream keeps playing, which left the visuals up to a beat behind the music
@@ -42,59 +53,60 @@ function wallNow() {
 export const songRun = {
   phase: 'idle' as SongPhase,
   song: null as Song | null,
+  source: 'none' as StartSource,
   time: 0, // position in the song's file, seconds
   nextMarker: 0,
-  matchScore: 0, // score of the match the timeline is synced to (1 for Start now)
+  matchScore: 0, // score of the match the timeline is synced to (1 for a chirp or Start now)
   listenBest: 0 // best score heard in the last few seconds while listening, for the panel
 }
 
-let showEntity: Entity | null = null
-
-function writeState(change: (s: ReturnType<typeof ShowState.getMutable>) => void) {
-  if (showEntity === null) return
-  change(ShowState.getMutable(showEntity))
+// The server's command this client is following.
+const armed = {
+  seq: -1,
+  songId: '',
+  command: '',
+  armedAt: 0, // server ms
+  receivedAt: 0 // local ms when this client got it, for the timer before the server clock is known
 }
 
-// ── Admin commands (called from the admin panel) ──
+// ── Admin commands (called from the admin panel; the server refuses them from non-admins) ──
+
+// Why the server last refused something this client sent, for the admin panel.
+export const refusal = { text: '', at: 0 }
 
 export function toggleEffect(id: string) {
-  const next = toggledEffects(getAppliedEffects(), id)
-  writeState((s) => {
-    s.effects = next
-    s.effectsSeq += 1
-  })
+  void room.send('showEffects', { effects: toggledEffects(getAppliedEffects(), id) })
 }
 
 export function armSong(songId: string) {
-  sendSongCommand('arm', songId)
+  void room.send('showSong', { command: 'arm', songId })
 }
 
 export function startSongNow(songId: string) {
-  sendSongCommand('start', songId)
+  void room.send('showSong', { command: 'start', songId })
 }
 
 export function stopSong() {
-  sendSongCommand('stop', '')
-}
-
-function sendSongCommand(command: string, songId: string) {
-  writeState((s) => {
-    s.songCommand = command
-    s.songId = songId
-    s.songSeq += 1
-  })
+  void room.send('showSong', { command: 'stop', songId: '' })
 }
 
 // ── Local song runner ──
 
-function beginSong(song: Song, time: number, score: number) {
+function beginSong(song: Song, time: number, score: number, source: StartSource) {
   songRun.phase = 'playing'
   songRun.song = song
+  songRun.source = source
   songRun.time = time
   songRun.nextMarker = 0
   songRun.matchScore = score
   songWall = wallNow()
   songWallTime = time
+}
+
+function endSong() {
+  songRun.phase = 'idle'
+  songRun.song = null
+  songRun.source = 'none'
 }
 
 // Beat position in the running song (fractional beats since its first known downbeat), or null when
@@ -115,7 +127,7 @@ export function startLocalSong(songId: string, time: number) {
   const song = SONGS.find((s) => s.id === songId)
   if (!song) return
   testDriven = true
-  beginSong(song, time, 1)
+  beginSong(song, time, 1, 'test')
 }
 
 export function seekLocalSong(time: number) {
@@ -125,9 +137,18 @@ export function seekLocalSong(time: number) {
 export function stopLocalSong() {
   if (!testDriven) return
   testDriven = false
-  songRun.phase = 'idle'
-  songRun.song = null
+  endSong()
   applyEffects(DEFAULT_EFFECTS) // clean up, as a stop from the panel does
+}
+
+// ── Applying the server's state ──
+
+type ShowValue = ReturnType<typeof ShowState.get>
+
+// File time of the server's start, by this client's estimate of the server clock.
+function fileTimeOf(startAt: number): number | null {
+  const now = serverNow()
+  return now === null ? null : (now - startAt) / 1000
 }
 
 // Clean up between songs (owner): stopping a song clears the stage back to the default look, and
@@ -136,39 +157,98 @@ export function stopLocalSong() {
 // one begins. Only the scenery: animations, lights and fires wait for the song itself (owner,
 // 2026-11-25), when the runner reaches the opening marker at 0:00 of the file. A song that simply
 // ends keeps its final look until the next one is armed.
-function handleSongCommand(command: string, songId: string) {
+// `live` is false for the state found on joining: a late joiner keeps the effects already applied.
+function handleSongCommand(s: ShowValue, live: boolean) {
   testDriven = false
-  const song = SONGS.find((s) => s.id === songId) ?? null
-  if (command === 'stop' || song === null) {
-    songRun.phase = 'idle'
-    songRun.song = null
-    applyEffects(DEFAULT_EFFECTS)
+  armed.seq = s.songSeq
+  armed.songId = s.songId
+  armed.command = s.songCommand
+  armed.armedAt = s.armedAt
+  armed.receivedAt = Date.now()
+  const song = SONGS.find((x) => x.id === s.songId) ?? null
+  if (s.songCommand === 'stop' || song === null) {
+    endSong()
+    if (live) applyEffects(DEFAULT_EFFECTS)
     return
   }
-  applyEffects(sceneryOf(song.markers[0].effects))
-  if (command === 'start') {
-    // Start now is pressed together with play on the chirped file, which reaches the original
-    // file's 0:00 only after its lead-in.
-    beginSong(song, -LEAD_IN, 1)
-    return
-  }
+  if (live) applyEffects(sceneryOf(song.markers[0].effects))
+  // Wait for this client's own detection; the start time, when the server has one, is applied next.
   songRun.phase = 'listening'
   songRun.song = song
+  songRun.source = 'none'
   songRun.listenBest = 0
+}
+
+// Applies the server's start time for the current command. Returns false to retry next frame
+// (no server clock estimate yet).
+function handleServerStart(s: ShowValue): boolean {
+  if (s.startAt === 0 || s.songSeq !== armed.seq) return true
+  const song = SONGS.find((x) => x.id === s.songId)
+  if (!song) return true
+  const time = fileTimeOf(s.startAt)
+  if (time === null) return false
+  if (time > song.end) {
+    if (songRun.song?.id === song.id && songRun.source !== 'none') return true // let it end by itself
+    endSong() // joined after the song ended
+    return true
+  }
+  if (s.startSource === 'now') {
+    beginSong(song, time, 1, 'now')
+    return true
+  }
+  // A start this client found itself has priority over anyone else's.
+  if (songRun.song?.id === song.id && LOCAL_SOURCES.includes(songRun.source)) return true
+  if (s.startSource === 'chirp') {
+    beginSong(song, time, 0, 'server-chirp')
+  } else if (s.startSource === 'timer' && songRun.source !== 'timer' && songRun.source !== 'server-chirp') {
+    beginSong(song, time, 0, 'timer')
+  }
+  return true
+}
+
+// The 10 s timer on this client, in case the server's start does not arrive (the server runs the
+// same timer and writes the same start time).
+function runArmTimer() {
+  if (songRun.phase !== 'listening' || songRun.song === null || armed.command !== 'arm') return
+  const now = serverNow()
+  const elapsed = now === null ? Date.now() - armed.receivedAt : now - armed.armedAt
+  if (elapsed < ARM_TIMER_MS) return
+  const startAt = armed.armedAt + ARM_TIMER_MS + LEAD_IN * 1000
+  const time = now === null ? -LEAD_IN + (elapsed - ARM_TIMER_MS) / 1000 : (now - startAt) / 1000
+  beginSong(songRun.song, time, 0, 'timer')
+}
+
+// Tells the server this client heard the chirp, so players who did not can follow it.
+function reportChirp(fileTime: number) {
+  const s = getShowEntity()
+  const state = s === null ? null : ShowState.get(s)
+  const now = serverNow()
+  if (state === null || now === null) return
+  if (state.songCommand !== 'arm' || state.songSeq !== armed.seq || state.startSource === 'chirp') return
+  if (now - state.armedAt > CHIRP_REPORT_WINDOW_MS) return
+  void room.send('chirpHeard', { songSeq: state.songSeq, startAt: Math.round(now - fileTime * 1000) })
 }
 
 // While a song is armed, the sync chirp heard in the stream starts it at the exact moment for this
 // player (chirp.ts). The timeline starts at a negative file time: the chirped file plays its
-// lead-in first. Chirps are ignored once a song is playing, so nothing in the music can restart it.
+// lead-in first. Once a song runs on a chirp heard here, or on Start now, chirps are ignored, so
+// nothing in the music can restart it; a backup start is replaced by a chirp heard here.
 function listenForChirp() {
   const now = wallNow()
   const hit = hearChirp(now, audio.bands)
   if (hit === null) return
-  if (songRun.phase !== 'listening' || songRun.song === null) {
-    chirpDebug.lastHit += ' · ignored, no song armed'
+  const song = songRun.song
+  const replaceable =
+    songRun.phase === 'playing' &&
+    !LOCAL_SOURCES.includes(songRun.source) &&
+    songRun.time < CHIRP_RESYNC_WINDOW
+  if (song === null || armed.command !== 'arm' || song.id !== armed.songId || !(songRun.phase === 'listening' || replaceable)) {
+    chirpDebug.lastHit += ' · ignored'
     return
   }
-  beginSong(songRun.song, fileTimeSince(hit.start, now), 1)
+  const time = fileTimeSince(hit.start, now)
+  beginSong(song, time, 1, 'local-chirp')
+  reportChirp(time)
 }
 
 let lastCheckedStep = -1
@@ -185,15 +265,15 @@ function listen(song: Song) {
 
   if (songRun.phase === 'listening') {
     songRun.listenBest = Math.max(check.score, songRun.listenBest * 0.97)
-    if (isKickoff(check)) beginSong(song, time, check.score)
+    if (isKickoff(check)) beginSong(song, time, check.score, 'local-kickoff')
     return
   }
   if (songRun.time < song.fingerprint.musicStart + RESYNC_WINDOW && isKickoff(check) && check.score > songRun.matchScore + RESYNC_MARGIN) {
-    beginSong(song, time, check.score)
+    beginSong(song, time, check.score, 'local-kickoff')
   }
 }
 
-function runSong(dt: number) {
+function runSong() {
   const song = songRun.song
   if (song === null) return
   if (testDriven) {
@@ -208,38 +288,44 @@ function runSong(dt: number) {
     applyEffects(song.markers[songRun.nextMarker].effects)
     songRun.nextMarker += 1
   }
-  if (songRun.time >= song.end) {
-    songRun.phase = 'idle'
-    songRun.song = null
-  }
+  if (songRun.time >= song.end) endSong()
 }
 
 export function setupShow() {
-  showEntity = engine.addEntity()
-  ShowState.create(showEntity, {
-    effects: DEFAULT_EFFECTS,
-    effectsSeq: 0,
-    songId: '',
-    songCommand: '',
-    songSeq: 0
+  room.onMessage('refused', (data) => {
+    refusal.text = `${data.action}: ${data.reason}`
+    refusal.at = Date.now()
   })
-  syncEntity(showEntity, [ShowState.componentId], SyncIds.SHOW_STATE)
 
-  let seenEffectsSeq = -1
-  let seenSongSeq = 0
+  // What this client last applied of each part of the state (see net/state.ts for the rules).
+  let effectsKey = ''
+  let songKey = ''
+  let startKey = ''
+  let songSeen = false
 
-  engine.addSystem((dt: number) => {
-    if (showEntity === null) return
-    const state = ShowState.get(showEntity)
-    if (state.effectsSeq !== seenEffectsSeq) {
-      seenEffectsSeq = state.effectsSeq
-      applyEffects(state.effects)
+  engine.addSystem(() => {
+    const entity = getShowEntity()
+    const state = entity === null ? null : ShowState.get(entity)
+    if (state !== null) {
+      const eKey = `${state.effectsSeq}|${state.effects.join(',')}`
+      if (eKey !== effectsKey && (state.effectsSeq > 0 || effectsKey === '')) {
+        effectsKey = eKey
+        applyEffects(state.effects)
+      }
+      const sKey = `${state.songSeq}|${state.songCommand}|${state.songId}`
+      if (sKey !== songKey && (state.songSeq > 0 || !songSeen)) {
+        handleSongCommand(state, songSeen)
+        songKey = sKey
+        songSeen = true
+        startKey = ''
+      }
+      const tKey = `${state.songSeq}|${state.startAt}|${state.startSource}`
+      if (tKey !== startKey && !testDriven && handleServerStart(state)) startKey = tKey
     }
-    if (state.songSeq !== seenSongSeq) {
-      seenSongSeq = state.songSeq
-      handleSongCommand(state.songCommand, state.songId)
+    if (!testDriven) {
+      runArmTimer()
+      listenForChirp()
     }
-    if (!testDriven) listenForChirp()
-    runSong(dt)
+    runSong()
   })
 }

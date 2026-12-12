@@ -96,6 +96,7 @@ export enum EntityNames {
   Sea = "Sea",
   Stage = "Stage",
   Stage_Backline = "Stage Backline",
+  Stage_Blocker = "Stage Blocker",
   Stage_Platform = "Stage Platform",
   Stage_Screen = "Stage Screen",
   Stage_Spot_Center = "Stage Spot Center",

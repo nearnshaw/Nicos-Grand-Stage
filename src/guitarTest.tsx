@@ -2,11 +2,13 @@
 import ReactEcs, { Button, Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 import { engine } from '@dcl/sdk/ecs'
 import { Color4 } from '@dcl/sdk/math'
-import { stopEmote, triggerSceneEmote } from '~system/RestrictedActions'
-import { getGuitar, GuitarId, setGuitar } from './sceneWearables'
+import { GUITAR_EMOTES, playGuitarEmote, playingGuitarEmote, stopGuitarEmote } from './performerEmote'
+import { getGuitar, GuitarId, isLocalPerformer, setGuitar } from './sceneWearables'
+import { performerStatus } from './show/performer'
 
-// Throwaway test panel (bottom-left): pick a guitar wearable and loop a guitar emote.
-// Remove setupGuitarTest() from index.ts to hide it.
+// Performer panel (bottom-left), shown to the performer alone: pick the guitar everyone sees them
+// wear, and loop a guitar emote. During a song the timeline (show/performer.ts) also changes the
+// emote at its cues; a pick here holds until the next cue. Remove setupGuitarTest() from index.ts to hide it.
 const GUITAR_LABELS: [GuitarId, string][] = [
   ['prs', 'PRS'],
   ['ibanez', 'Ibanez'],
@@ -15,19 +17,6 @@ const GUITAR_LABELS: [GuitarId, string][] = [
   ['acoustic', 'Acoustic'],
   ['bass', 'Bass']
 ]
-const EMOTES = ['chill', 'strum', 'riff', 'solo', 'shred']
-let playing = ''
-
-function play(name: string) {
-  playing = name
-  void triggerSceneEmote({ src: `assets/animations/guitar_${name}_emote.glb`, loop: true })
-}
-
-function stop() {
-  playing = ''
-  void stopEmote({})
-}
-
 function Btn(props: { value: string; active: boolean; onClick: () => void }) {
   return (
     <Button
@@ -51,6 +40,7 @@ function Line(props: { title: string; children?: ReactEcs.JSX.Element[] }) {
 }
 
 function GuitarTest() {
+  if (!isLocalPerformer()) return null
   const guitar = getGuitar()
   const pick = (id: GuitarId | undefined) => () => setGuitar(id)
   return (
@@ -65,11 +55,14 @@ function GuitarTest() {
         <Btn value="None" active={guitar === undefined} onClick={pick(undefined)} />
       </Line>
       <Line title="Emote">
-        {EMOTES.map((name) => (
-          <Btn value={name} active={playing === name} onClick={() => play(name)} />
+        {GUITAR_EMOTES.map((name) => (
+          <Btn value={name} active={playingGuitarEmote() === name} onClick={() => playGuitarEmote(name)} />
         ))}
-        <Btn value="Stop" active={false} onClick={stop} />
+        <Btn value="Stop" active={false} onClick={stopGuitarEmote} />
       </Line>
+      {performerStatus() !== '' && (
+        <Label value={performerStatus()} fontSize={13} color={Color4.White()} textAlign="middle-left" uiTransform={{ height: 22 }} />
+      )}
     </UiEntity>
   )
 }

@@ -1,4 +1,6 @@
 import { TRACK_FINGERPRINTS, TrackFingerprint } from './trackFingerprints'
+import type { AvatarEmote, GuitarEmote } from '../performerEmote'
+import type { GuitarId } from '../sceneWearables'
 
 // The set list. All times are positions in the backing-track FILE (owner's rule: markers follow the
 // file's own clock, count-ins and leading silence included), so a marker at 1:09 fires when the file
@@ -25,15 +27,32 @@ export type Song = {
   // `loop`: the phrase the tentacles keep time with (beast.ts), `beats` long, starting `offset` beats
   // after a multiple of `beats`. Unset = 32-beat loops from beat 0, Resistiendo's riff.
   beat?: { bpm: number; first: number; snare?: 'live'; loop?: { beats: number; offset: number } }
+  performer?: PerformerPart
 }
+
+// What the performer (NicoE) does in a song (show/performer.ts): the guitar they wear (null: none),
+// put on when the song is armed (server/server.ts), and the emote of each part. File times, like
+// the markers. A cue plays a guitar emote (`emote`), strums only on `hits` and stands still in
+// between, or plays a built-in dance (`dance`); a cue with none of them stops the emote. `guitar`
+// changes the guitar from that cue on (sent a second early, show/performer.ts).
+// Owner (2026-12-12): while the live guitar is silent, no emote.
+export type PerformerCue = {
+  at: number
+  label: string
+  emote?: GuitarEmote
+  hits?: number[]
+  dance?: AvatarEmote
+  guitar?: GuitarId | null
+}
+export type PerformerPart = { guitar: GuitarId | null; cues: PerformerCue[] }
 
 // While a song is armed (and through the chirp's lead-in) only the scenery of its opening look
 // shows: see sceneryOf in effects.ts. Everything else starts with the song.
 
-function song(id: string, title: string, file: string, markers: SongMarker[], beat?: Song['beat']): Song {
+function song(id: string, title: string, file: string, markers: SongMarker[], beat?: Song['beat'], performer?: PerformerPart): Song {
   const fingerprint = TRACK_FINGERPRINTS[file]
   if (fingerprint === undefined) throw new Error(`No fingerprint for "${file}": re-run tools/analyze-tracks.py`)
-  return { id, title, fingerprint, end: fingerprint.musicStart + fingerprint.duration, markers, beat }
+  return { id, title, fingerprint, end: fingerprint.musicStart + fingerprint.duration, markers, beat, performer }
 }
 
 const m = (min: number, sec: number) => min * 60 + sec
@@ -52,6 +71,35 @@ const CHAN_CHAN: SongMarker[] = [
 // Measured from the file (librosa): the count-in clicks run at 118.0 BPM; the best constant grid over
 // the music is 118.5 BPM with a beat at 0:19.79, where the music starts.
 const CHAN_CHAN_BEAT = { bpm: 118.5, first: 19.787 }
+// The performer (owner, 2026-12-12): Ibanez. The riff starts after 4 beats of the drums; in
+// the stop-time part from 2:08 a strum on each "chan" and stillness in between; chill when the band
+// comes back; nothing in the near-silence; the riff again when the main riff returns.
+// Measured from the file: soft drums start at 0:02.07, 118 BPM in 4/4 (accent on each bar's 1), so
+// after 4 beats the riff comes in on the second bar, 0:04.12, alone over the drums until the band at
+// 0:19.79 (owner: "4 beats" first read as 4 beats after the band, which was much too late); the riff's last full hit is at 2:07.97; the band comes back at 3:23.12 (the 3:22 marker is a
+// little early); its last chord at 3:57.55 rings into the near-silence (cut at 3:58, with the road);
+// the main riff returns at 4:15.98. The chans are the hits that jump 10 dB or more above the
+// sustained chord under the stop-time part (loudness peaks in 10 ms steps). Up to 2:52 they are
+// clear: three or four hits each few bars. From 2:52 to 3:18 the backing gets busier and the list
+// is the loudest hits only, a best guess to check against the song.
+const CHAN_CHAN_HITS = [
+  128.23, 128.56, 129.37, 130.25, 135.12, 142.17, 143.18, 144.25, 149.46, 150.51, 151.14, 152.23,
+  159.14, 160.19, 161.29, 162.16, 165.82, 166.31, 167.21, 170.37, 170.74, 171.08,
+  // busier from here (best guess)
+  172.68, 173.0, 173.75, 174.82, 176.8, 178.21, 179.19, 179.52, 179.83, 182.8, 183.38, 183.69,
+  185.39, 188.54, 189.5, 193.72, 194.49, 194.86, 195.46, 196.25, 196.85, 197.16, 197.64, 198.33
+]
+const CHAN_CHAN_PERFORMER: PerformerPart = {
+  guitar: 'ibanez',
+  cues: [
+    { at: 0, label: 'Waiting for the drums' },
+    { at: m(0, 4.1), label: 'Riff, after 4 beats of drums', emote: 'riff' },
+    { at: m(2, 8.1), label: 'Stop-time: a strum on each chan', hits: CHAN_CHAN_HITS },
+    { at: m(3, 23.1), label: 'The band comes back: chill', emote: 'chill' },
+    { at: m(3, 58), label: 'Near-silence: nothing' },
+    { at: m(4, 15.96), label: 'The main riff returns', emote: 'riff' }
+  ]
+}
 
 // Pause for a Little While: an over-the-top opening (color-storm sky, spotlights dancing) that starts
 // on the music's first hit at 0:01.7 (owner, 2026-11-25: not before; the file opens with silence);
@@ -76,6 +124,19 @@ const PAUSE_FOR_A_LITTLE_WHILE: SongMarker[] = [
 ]
 // Measured from the file (librosa): a steady 143.6 BPM from start to end, with a beat at 0.09 s.
 const PAUSE_FOR_A_LITTLE_WHILE_BEAT = { bpm: 143.55, first: 0.093 }
+// The performer (owner, 2026-12-12): Ibanez; the riff in the frenzy, nothing from the calm part
+// until the guitar comes in at 0:40 with chill, the riff again when the frenzy returns. On the
+// markers' times; 0:40 → 0:40.2, the nearest bar line (beat 96 at 0.093 + n × 0.418 s).
+const PAUSE_FOR_A_LITTLE_WHILE_PERFORMER: PerformerPart = {
+  guitar: 'ibanez',
+  cues: [
+    { at: 0, label: 'Waiting for the first hit' },
+    { at: m(0, 1.68), label: 'Frenzy: riff', emote: 'riff' },
+    { at: m(0, 28.5), label: 'Calm: guitar silent' },
+    { at: m(0, 40.2), label: 'Guitar: chill', emote: 'chill' },
+    { at: m(3, 33.5), label: 'Frenzy returns: riff', emote: 'riff' }
+  ]
+}
 
 // Demasiado: heavy, epic rock in mixolydian. Soft opening with falling leaves; a huge riff at 0:17
 // with flames, spotlights and monoliths slamming the ground on the beat (and the view bumped with
@@ -115,6 +176,49 @@ const DEMASIADO: SongMarker[] = [
   { at: m(4, 15.5), label: 'Afterglow', effects: ['sky-afterglow'] }
 ]
 const DEMASIADO_BEAT = { bpm: 140, first: 0.07, loop: { beats: 16, offset: 8 } }
+// The performer (owner, 2026-12-12): Samick. Chill from 0:04, riff when riff A starts (0:17.19), strum on the big build-up
+// 0:44, solo in double time 0:48, shred in the epic part 1:15, chill in the soft part 1:44, solo
+// 2:05, riff 2:10; in riff B the riff over each build-up and the solo in the rests between them;
+// the solo between both riff Bs; the end at 4:15.
+// Times on the grid (beat n at 0.07 + n × 0.4286 s, 0.02 s early): 0:04 is the live guitar's,
+// snapped to the nearest beat (3.93); the riff waits for riff A, the huge riff marker at 0:17.19
+// (owner: 0:15 was too early), chill through the build-up before it; 2:05 → 2:05.19, the bar (beat 292) where
+// the backing drops out before the build-up; the rest are the markers. Riff B: 16-beat cycles whose
+// 8 beats before each crash (beats 8 + 16n) build up and the 8 after it drop back (measured,
+// 6–8 dB quieter), so the riff runs from beat 8 + 16n − 8 and the solo from each crash. The second
+// riff B opens on a crash (beat 488) but loud all through its first 16 beats, so it opens with the
+// riff. Agent calls: nothing in the near-silence at 3:57 (drums only), the riff over the final
+// build-up and note from 4:10.34, the end on the afterglow (4:15.5).
+const demBeat = (n: number) => 0.07 + (n * 60) / 140 - 0.02
+const riffB = (fromBeat: number, toBeat: number, startWithRiff: boolean): PerformerCue[] => {
+  const cues: PerformerCue[] = []
+  for (let b = fromBeat; b < toBeat; b += 8) {
+    const build = (b - 8) % 16 !== 0 // the 8 beats before a crash
+    if (b === fromBeat && startWithRiff) cues.push({ at: demBeat(b), label: 'Riff B: riff', emote: 'riff' })
+    else cues.push(build ? { at: demBeat(b), label: 'Riff B build-up: riff', emote: 'riff' } : { at: demBeat(b), label: 'Riff B rest: solo', emote: 'solo' })
+  }
+  return cues
+}
+const DEMASIADO_PERFORMER: PerformerPart = {
+  guitar: 'samick',
+  cues: [
+    { at: 0, label: 'Count-in' },
+    { at: demBeat(9), label: 'Guitar: chill', emote: 'chill' },
+    { at: m(0, 17.19), label: 'The huge riff (riff A)', emote: 'riff' },
+    { at: m(0, 44.62), label: 'Big build-up: strum', emote: 'strum' },
+    { at: m(0, 48.05), label: 'Double time: solo', emote: 'solo' },
+    { at: m(1, 15.48), label: 'Epic: shred', emote: 'shred' },
+    { at: m(1, 44.19), label: 'Soft: chill', emote: 'chill' },
+    { at: demBeat(292), label: 'Solo', emote: 'solo' },
+    { at: m(2, 10.34), label: 'The riff returns', emote: 'riff' },
+    ...riffB(368, 424, false), // 2:37.76 to the solo
+    { at: m(3, 1.76), label: 'Solo between both riff Bs', emote: 'solo' },
+    ...riffB(488, 553, true), // 3:29.19 to the near-silence
+    { at: m(3, 57.05), label: 'Drums only: nothing' },
+    { at: m(4, 10.34), label: 'Final build-up and note: riff', emote: 'riff' },
+    { at: m(4, 15.5), label: 'End' }
+  ]
+}
 
 // Luna Roja: romantic, Santana-ish. A cozy sunset over the sea with falling leaves (no sun disc: the
 // light comes from where the moon will rise, so the water shines toward it); the guitar comes in at
@@ -147,6 +251,23 @@ const LUNA_ROJA: SongMarker[] = [
   { at: m(6, 20.06), label: 'Fading out, the moon sets', effects: ['sky-luna-fade', 'sea', 'moon-light', 'moon', 'moon-set'] }
 ]
 const LUNA_ROJA_BEAT = { bpm: 150, first: 0.083 }
+// The performer (owner, 2026-12-12): strum when the guitar comes in at 0:07, chill 0:31, strum
+// 1:48, solo 2:14, riff 4:22, nothing in the silence 5:01, chill 5:13 to the end. No guitar named:
+// the PRS, the default one. 0:07 and 0:31 are the live guitar's, snapped to the nearest beat
+// (6.88, 30.88); the rest are the markers.
+const LUNA_ROJA_PERFORMER: PerformerPart = {
+  guitar: 'prs',
+  cues: [
+    { at: 0, label: 'Waiting for the guitar' },
+    { at: m(0, 6.86), label: 'Guitar: strum', emote: 'strum' },
+    { at: m(0, 30.86), label: 'Chill', emote: 'chill' },
+    { at: m(1, 48.86), label: 'Interlude: strum', emote: 'strum' },
+    { at: m(2, 14.46), label: 'Upbeat: solo', emote: 'solo' },
+    { at: m(4, 22.46), label: 'Super hard riff', emote: 'riff' },
+    { at: m(5, 1.26), label: 'Silence: nothing' },
+    { at: m(5, 13.66), label: 'Soft drums: chill', emote: 'chill' }
+  ]
+}
 
 // How Deep Is Your Love: played right after Luna Roja, on the same moonlit sea (owner: keep the moon
 // and the stars). Very soft night; something subtle when the live guitar comes in at 0:22; leaves
@@ -228,6 +349,20 @@ const HOW_DEEP_IS_YOUR_LOVE: SongMarker[] = [
   }
 ]
 const HOW_DEEP_IS_YOUR_LOVE_BEAT = { bpm: 95.865, first: 0.04, snare: 'live' as const }
+// The performer (owner, 2026-12-12): chill when the guitar comes in at 0:12, the solo from 2:42, a
+// moment of shred at 3:30. No guitar named: the PRS. 0:12 is the live guitar's, snapped to the
+// nearest beat (11.93); 2:42 and 3:30 are the markers. Agent calls: the shred lasts two bars, back
+// to the solo at 3:35.33; the solo runs to the end, through the fade.
+const HOW_DEEP_IS_YOUR_LOVE_PERFORMER: PerformerPart = {
+  guitar: 'prs',
+  cues: [
+    { at: 0, label: 'Waiting for the guitar' },
+    { at: m(0, 11.91), label: 'Guitar: chill', emote: 'chill' },
+    { at: m(2, 42.75), label: 'Distorted: solo', emote: 'solo' },
+    { at: m(3, 30.32), label: 'A moment of shred', emote: 'shred' },
+    { at: m(3, 35.33), label: 'Solo', emote: 'solo' }
+  ]
+}
 
 // 5 años después: five years later. A sad night in the rain (piano, bluesy guitar); drums and bass
 // come in gently at 0:32 and the rain eases, gone by 1:04 as it builds; the funky bass break at 1:36
@@ -256,6 +391,29 @@ const ANOS_DESPUES: SongMarker[] = [
   { at: m(6, 21.35), label: 'The rain stops', effects: ['sky-anos-dawn'] }
 ]
 const ANOS_DESPUES_BEAT = { bpm: 90, first: 0.035 }
+// The performer (owner, 2026-12-12): PRS. Chill when the guitar comes in at 0:09, nothing in the
+// silence at 1:37, riff 1:47, nothing at 3:02, loose strums 3:12, chill 3:25, riff 3:49, solo 4:59,
+// chill 5:50, stop 6:10. Times on the bar lines (0.035 + 2.667 n s, 0.02 s early): 1:37 → 1:36.02
+// (the funky bass break), 1:47, 3:02 and 4:59 are the markers, 3:12 → 3:12.02, 3:25 → 3:25.35,
+// 3:49 → 3:49.35, 5:50 → 5:49.35, 6:10 → 6:10.68; 0:09 is the live guitar's, on the nearest beat
+// (8.70). The jazz drums are free, so the loose strums are on the loudest hits of the backing.
+const ANOS_LOOSE_STRUMS = [192.41, 193.44, 195.76, 197.62, 198.79, 199.46, 201.13, 201.45, 202.97, 204.24]
+const ANOS_DESPUES_PERFORMER: PerformerPart = {
+  guitar: 'prs',
+  cues: [
+    { at: 0, label: 'Waiting for the guitar' },
+    { at: m(0, 8.68), label: 'Guitar: chill', emote: 'chill' },
+    { at: m(1, 36.02), label: 'Funky bass: guitar silent' },
+    { at: m(1, 46.68), label: '70s groove: riff', emote: 'riff' },
+    { at: m(3, 1.35), label: 'Dissonant jazz: guitar silent' },
+    { at: m(3, 12.02), label: 'Loose strums', hits: ANOS_LOOSE_STRUMS },
+    { at: m(3, 25.35), label: 'Chill', emote: 'chill' },
+    { at: m(3, 49.35), label: 'Riff', emote: 'riff' },
+    { at: m(4, 58.68), label: 'The sad melody: solo', emote: 'solo' },
+    { at: m(5, 49.35), label: 'Chill', emote: 'chill' },
+    { at: m(6, 10.68), label: 'Stop' }
+  ]
+}
 
 // Schadenfreude: bizarre and over the top, a full sci-fi visitation. A chill opening on one clear,
 // simple drum, with a far beacon blinking its pattern; the bass brings lights to the horizon; at 1:02
@@ -327,15 +485,47 @@ const SCHADENFREUDE: SongMarker[] = [
   { at: m(5, 53.5), label: 'Fading: the beacon, alone again', effects: ['sky-schaden-still', 'venue-walls', 'beacon'] }
 ]
 const SCHADENFREUDE_BEAT = { bpm: 120, first: 0.03 }
+// The performer (owner, 2026-12-12): plays the piano for most of the song, so no guitar on the
+// avatar, which dances and does different things; from 4:16 the Samick and shred. Agent calls, all
+// on the markers or 16-bar lines: a new dance every 8 bars or section, a built-in one-shot on the
+// big moments (arms up for both sets of four notes, the head exploding when the sky turns inside
+// out), still in the held breath at 3:36; after the solo winds down (5:12) the guitar comes off and
+// the dancing comes back, a wave when the aliens are beamed up (5:20.8), still in the fade (5:53.5).
+const SCHADENFREUDE_PERFORMER: PerformerPart = {
+  guitar: null,
+  cues: [
+    { at: 0, label: 'Chill: tik', dance: 'tik' },
+    { at: m(0, 23.8), label: 'Bass: clap', dance: 'clap' },
+    { at: m(0, 40.01), label: 'Tik', dance: 'tik' },
+    { at: m(1, 2), label: 'The four notes: hands in the air', dance: 'handsair' },
+    { at: m(1, 4.01), label: 'Swung beat: robot', dance: 'robot' },
+    { at: m(1, 20.01), label: 'Dance', dance: 'dance' },
+    { at: m(1, 36.01), label: 'Cheeky piano: hammer', dance: 'hammer' },
+    { at: m(1, 52.01), label: 'Disco', dance: 'disco' },
+    { at: m(2, 8.01), label: 'Synth solo: tektonik', dance: 'tektonik' },
+    { at: m(2, 24.01), label: 'Robot', dance: 'robot' },
+    { at: m(2, 40.01), label: 'The sky turns inside out: head explodes', dance: 'headexplode' },
+    { at: m(2, 44.01), label: 'Tektonik', dance: 'tektonik' },
+    { at: m(3, 12.01), label: 'Even weirder: disco', dance: 'disco' },
+    { at: m(3, 36.01), label: 'Held breath: still' },
+    { at: m(3, 42), label: 'The four notes again: hands in the air', dance: 'handsair' },
+    { at: m(3, 44.01), label: 'Guitar solo (backing): dance', dance: 'dance' },
+    { at: m(4, 16.01), label: 'The Samick: shred', emote: 'shred', guitar: 'samick' },
+    { at: m(5, 12.01), label: 'Winding down: guitar off, clap', dance: 'clap', guitar: null },
+    { at: m(5, 20.8), label: 'The aliens are beamed up: wave', dance: 'wave' },
+    { at: m(5, 23.01), label: 'Tik', dance: 'tik' },
+    { at: m(5, 53.5), label: 'Fading: still' }
+  ]
+}
 
 // The set list, in running order (owner, 2026-11-27): about 39 minutes from the first file's start
 // to the last song's last sound. Other songs and their tracks are shelved in songs/shelved/.
 export const SONGS: Song[] = [
-  song('pause-for-a-little-while', 'Pause for a Little While', 'pause-for-a-little-while-BACKING.mp3', PAUSE_FOR_A_LITTLE_WHILE, PAUSE_FOR_A_LITTLE_WHILE_BEAT),
-  song('chan-chan', 'Chan Chan', 'ChanChanRemake ( c arreglos)-1.mp3', CHAN_CHAN, CHAN_CHAN_BEAT),
-  song('5-anos-despues', '5 años después', '3 - 5 años despues - backing.wav', ANOS_DESPUES, ANOS_DESPUES_BEAT),
-  song('luna-roja', 'Luna roja', 'luna roja.mp3', LUNA_ROJA, LUNA_ROJA_BEAT),
-  song('how-deep-is-your-love', 'How Deep Is Your Love', 'how-deep-is-your-love-SLOW-SHORT.mp3', HOW_DEEP_IS_YOUR_LOVE, HOW_DEEP_IS_YOUR_LOVE_BEAT),
-  song('schadenfreude', 'Schadenfreude', 'Schadenfreude2.mp3', SCHADENFREUDE, SCHADENFREUDE_BEAT),
-  song('demasiado', 'Demasiado', '1 - Demasiado-backing-track-remake.mp3', DEMASIADO, DEMASIADO_BEAT)
+  song('pause-for-a-little-while', 'Pause for a Little While', 'pause-for-a-little-while-BACKING.mp3', PAUSE_FOR_A_LITTLE_WHILE, PAUSE_FOR_A_LITTLE_WHILE_BEAT, PAUSE_FOR_A_LITTLE_WHILE_PERFORMER),
+  song('chan-chan', 'Chan Chan', 'ChanChanRemake ( c arreglos)-1.mp3', CHAN_CHAN, CHAN_CHAN_BEAT, CHAN_CHAN_PERFORMER),
+  song('5-anos-despues', '5 años después', '3 - 5 años despues - backing.wav', ANOS_DESPUES, ANOS_DESPUES_BEAT, ANOS_DESPUES_PERFORMER),
+  song('luna-roja', 'Luna roja', 'luna roja.mp3', LUNA_ROJA, LUNA_ROJA_BEAT, LUNA_ROJA_PERFORMER),
+  song('how-deep-is-your-love', 'How Deep Is Your Love', 'how-deep-is-your-love-SLOW-SHORT.mp3', HOW_DEEP_IS_YOUR_LOVE, HOW_DEEP_IS_YOUR_LOVE_BEAT, HOW_DEEP_IS_YOUR_LOVE_PERFORMER),
+  song('schadenfreude', 'Schadenfreude', 'Schadenfreude2.mp3', SCHADENFREUDE, SCHADENFREUDE_BEAT, SCHADENFREUDE_PERFORMER),
+  song('demasiado', 'Demasiado', '1 - Demasiado-backing-track-remake.mp3', DEMASIADO, DEMASIADO_BEAT, DEMASIADO_PERFORMER)
 ]

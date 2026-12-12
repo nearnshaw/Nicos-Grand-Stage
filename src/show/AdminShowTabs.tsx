@@ -4,7 +4,8 @@ import { Color4 } from '@dcl/sdk/math'
 import { COLORS, RADIUS, SPACING, TYPE } from '@dcl/asset-packs/dist/admin-toolkit-ui/panel-api'
 import { EFFECT_SETS, EFFECTS, getAppliedEffects } from './effects'
 import { SONGS } from './songs'
-import { armSong, songRun, startSongNow, stopSong, toggleEffect } from './show'
+import { armSong, refusal, songRun, startSongNow, StartSource, stopSong, toggleEffect } from './show'
+import { serverAlive } from '../net/clock'
 import { MATCH_MIN } from './kickoff'
 import { chirpDebug } from './chirp'
 import { hasTestAudio, stopTest, testPlay, testRun, testVisualsFrom } from './testPlayer'
@@ -103,7 +104,7 @@ function StatusBar(props: { text: string; stopLabel: string; onStop: () => void 
       uiTransform={{ width: '100%', flexDirection: 'row', alignItems: 'center', padding: SPACING.md, margin: { bottom: SPACING.md }, borderRadius: RADIUS.md }}
       uiBackground={{ color: COLORS.surface }}
     >
-      <Label value={props.text} fontSize={TYPE.label} color={COLORS.textPrimary} textAlign="middle-left" textWrap="wrap" uiTransform={{ flexGrow: 1, flexShrink: 1, height: 32 }} />
+      <Label value={props.text} fontSize={TYPE.label} color={COLORS.textPrimary} textAlign="middle-left" textWrap="wrap" uiTransform={{ flexGrow: 1, flexShrink: 1, height: 48 }} />
       <Button
         value={props.stopLabel}
         fontSize={TYPE.small}
@@ -122,21 +123,42 @@ function chirpStatus(): string {
   return `Sync chirp · ${band} · last heard: ${chirpDebug.lastHit || 'none yet'}`
 }
 
+const SOURCE_LABELS: Record<StartSource, string> = {
+  none: '',
+  'local-chirp': 'synced to the chirp heard here',
+  'local-kickoff': "synced to the song's opening heard here",
+  'server-chirp': 'synced to a chirp another player heard',
+  timer: 'no chirp heard: started by the 10 s timer',
+  now: 'started with Start now',
+  test: 'test player'
+}
+
+const REFUSAL_SHOW_MS = 10000
+
+// Server state, and why it last refused a command from this admin (shown for 10 s).
+function serverStatus(): string {
+  const server = serverAlive() ? 'Server connected' : '<color=#ff6666>Server not connected: commands wait until it is</color>'
+  const refused = refusal.text && Date.now() - refusal.at < REFUSAL_SHOW_MS ? ` · <color=#ff6666>refused: ${refusal.text}</color>` : ''
+  return server + refused
+}
+
 function songStatus(): string {
   const song = songRun.song
   if (song === null || songRun.phase === 'idle') return 'No song running'
   if (songRun.phase === 'listening') {
-    return `<b>${song.title}</b> · armed, listening for the chirp or the kickoff · match ${songRun.listenBest.toFixed(2)} (needs ${MATCH_MIN})`
+    return `<b>${song.title}</b> · armed, listening for the chirp or the kickoff (10 s timer) · match ${songRun.listenBest.toFixed(2)} (needs ${MATCH_MIN})`
   }
   const next = song.markers[songRun.nextMarker]
   const nextText = next ? ` · next: ${next.label} at ${formatTime(next.at)}` : ''
-  return `<b>${song.title}</b> · ${formatTime(songRun.time)} / ${formatTime(song.end)}${nextText}`
+  const source = SOURCE_LABELS[songRun.source] ? ` · ${SOURCE_LABELS[songRun.source]}` : ''
+  return `<b>${song.title}</b> · ${formatTime(songRun.time)} / ${formatTime(song.end)}${nextText}${source}`
 }
 
 export function SongsTab() {
   return (
-    <Section title="Set list" noteLines={3} note="Arm a song, then start the backing track: each visitor's timeline starts when their stream plays the sync chirp before the song (or matches the song's opening). Start now skips the detection.">
+    <Section title="Set list" noteLines={5} note="Arm a song, then start the backing track: each visitor's timeline starts when their stream plays the sync chirp before the song (or matches the song's opening). Visitors who miss it follow a chirp another player heard; with none within 10 s of Arm, the song starts anyway. Start now skips the detection.">
       <StatusBar text={songStatus()} stopLabel="Stop song" onStop={() => stopSong()} />
+      <Label value={serverStatus()} fontSize={TYPE.small} color={COLORS.textTertiary} textAlign="middle-left" uiTransform={{ width: '100%', height: 18 }} />
       <Label value={chirpStatus()} fontSize={TYPE.small} color={COLORS.textTertiary} textAlign="middle-left" uiTransform={{ width: '100%', height: 18 }} />
       {SONGS.map((song) => {
         const current = songRun.song?.id === song.id && songRun.phase !== 'idle'

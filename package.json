@@ -6,12 +6,12 @@
     "start": "sdk-commands start",
     "deploy": "sdk-commands deploy",
     "build": "sdk-commands build",
-    "upgrade-sdk": "npm install --save-dev @dcl/sdk@latest",
-    "upgrade-sdk:next": "npm install --save-dev @dcl/sdk@next"
+    "upgrade-sdk": "npm install --save-dev --save-exact @dcl/sdk@auth-server @dcl/js-runtime@auth-server",
+    "server-logs": "sdk-commands scene-insights tail"
   },
   "devDependencies": {
-    "@dcl/js-runtime": "7.35.2",
-    "@dcl/sdk": "7.35.2"
+    "@dcl/js-runtime": "7.35.3-48341367691.commit-e30c709",
+    "@dcl/sdk": "7.35.3-48341367691.commit-e30c709"
   },
   "engines": {
     "node": ">=16.0.0",
@@ -27,7 +27,7 @@
     "protobufjs@<7.6.3": "^7.6.6",
     "@dcl/asset-packs": {
       ".": "2.30.2",
-      "@dcl/ecs": "7.35.2"
+      "@dcl/ecs": "7.35.3-48341367691.commit-e30c709"
     }
   }
 }

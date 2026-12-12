@@ -2346,6 +2346,27 @@
             },
             "parent": 3705
           }
+        },
+        "4761": {
+          "json": {
+            "position": {
+              "x": 8,
+              "y": 5,
+              "z": 11.350000381469727
+            },
+            "scale": {
+              "x": 24.399999618530273,
+              "y": 10,
+              "z": 7.699999809265137
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 515
+          }
         }
       }
     },
@@ -3592,6 +3613,15 @@
               "box": {}
             }
           }
+        },
+        "4761": {
+          "json": {
+            "collisionMask": 2,
+            "mesh": {
+              "$case": "box",
+              "box": {}
+            }
+          }
         }
       }
     },
@@ -4408,6 +4438,11 @@
         "3799": {
           "json": {
             "value": "Fireflies East"
+          }
+        },
+        "4761": {
+          "json": {
+            "value": "Stage Blocker"
           }
         }
       }
@@ -5429,7 +5464,8 @@
                   527,
                   528,
                   514,
-                  2034
+                  2034,
+                  4761
                 ]
               },
               {
@@ -5955,6 +5991,10 @@
               },
               {
                 "entity": 3799,
+                "children": []
+              },
+              {
+                "entity": 4761,
                 "children": []
               }
             ]
@@ -8336,7 +8376,7 @@
             "creator": "0xe2b6024873d218B2E83B462D3658D8D7C3f55a18",
             "disableNearbyVoiceChat": false,
             "hideLandscapeTerrain": true,
-            "multiplayerServer": false,
+            "multiplayerServer": true,
             "logsPermissions": []
           }
         }
