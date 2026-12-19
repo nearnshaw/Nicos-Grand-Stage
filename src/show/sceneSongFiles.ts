@@ -10,4 +10,5 @@ export const SCENE_SONG_FILES: Record<string, { audio?: string; features: string
   "how-deep-is-your-love-SLOW-SHORT.mp3": { audio: "assets/Audio/test-songs/how-deep-is-your-love-slow-short.mp3", features: "assets/Audio/test-songs/how-deep-is-your-love-slow-short.json" },
   "luna roja.mp3": { audio: "assets/Audio/test-songs/luna-roja.mp3", features: "assets/Audio/test-songs/luna-roja.json" },
   "pause-for-a-little-while-BACKING.mp3": { audio: "assets/Audio/test-songs/pause-for-a-little-while-backing.mp3", features: "assets/Audio/test-songs/pause-for-a-little-while-backing.json" },
+  "resistiendo-remake-2024(shorter).mp3": { audio: "assets/Audio/test-songs/resistiendo-remake-2024-shorter.mp3", features: "assets/Audio/test-songs/resistiendo-remake-2024-shorter.json" },
 }

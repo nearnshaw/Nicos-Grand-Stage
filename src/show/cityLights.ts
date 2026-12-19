@@ -34,6 +34,10 @@ import { getSongBeat } from './show'
 //  'dawn'       the fade: a few pale ones left
 //  'alien'      Schadenfreude's chill opening and fade (another song, another palette): a few
 //               teal, green and violet lights, as if something out there were listening
+//  'lanterns'   Luna Roja's soft interlude (another song, another palette): twenty soft rose and
+//               amber lights over the sea, each swelling gently with its band
+//  'frenzy'     Pause for a Little While's frenzy (another song): all of them, every color, big,
+//               hopping on the beat, a new color every two beats
 // With no analysis (mobile, Bevy, silence) they rest small and twinkle slowly.
 // Calm visuals: they swell slowly (feel.ts), colors drift instead of stepping, no hop.
 
@@ -48,7 +52,7 @@ const BUILD = 85 // seconds over which 'acid' brightens
 // More lights on the bands a piano and a guitar live in, so the quiet parts still move.
 const BANDS = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]
 
-export type CityMode = 'alien' | 'night' | 'warm' | 'dark' | 'seventies' | 'hot' | 'sickly' | 'acid' | 'gold' | 'dawn'
+export type CityMode = 'frenzy' | 'lanterns' | 'alien' | 'night' | 'warm' | 'dark' | 'seventies' | 'hot' | 'sickly' | 'acid' | 'gold' | 'dawn'
 
 type ModeDef = {
   count: number
@@ -69,7 +73,24 @@ const ALIEN: RGB[] = [
   [0.1, 0.6, 1]
 ]
 
+const LANTERNS: RGB[] = [
+  [1, 0.55, 0.4],
+  [1, 0.72, 0.45],
+  [1, 0.45, 0.5]
+]
+
+const FRENZY: RGB[] = [
+  [1, 0.1, 0.6],
+  [1, 0.8, 0.1],
+  [0.1, 0.9, 1],
+  [0.6, 0.2, 1],
+  [0.3, 1, 0.3],
+  [1, 0.4, 0.05]
+]
+
 const MODES: Record<CityMode, ModeDef> = {
+  frenzy: { count: 44, size: 1.3, gain: 1.5, glow: 2, palette: FRENZY, colorEvery: 2, colorRate: 6, hop: 1.8, wander: 3 },
+  lanterns: { count: 20, size: 0.75, gain: 0.9, glow: 0.7, palette: LANTERNS, colorEvery: 0, colorRate: 0.3, hop: 0, wander: 2.5 },
   alien: { count: 22, size: 0.8, gain: 1.2, glow: 0.9, palette: ALIEN, colorEvery: 0, colorRate: 0.5, hop: 0, wander: 3 },
   night: { count: 26, size: 1, gain: 1, glow: 0.9, palette: ANOS.city, colorEvery: 0, colorRate: 0.6, hop: 0, wander: 1.5 },
   warm: { count: 34, size: 1.05, gain: 1.1, glow: 1.1, palette: ANOS.warm, colorEvery: 0, colorRate: 0.3, hop: 0, wander: 1.5 },
@@ -168,7 +189,9 @@ function update(dt: number) {
     const i = (paintFrom + step) % n
     const l = lights[i]
     const want = mode !== null && i < def.count ? 1 : 0
-    l.presence = want > l.presence ? Math.min(1, l.presence + dt / FADE_IN) : Math.max(0, l.presence - dt / FADE_OUT)
+    // Pause for a Little While's frenzy starts and stops at once: the contrast with the calm is the point.
+    const quick = def === MODES.frenzy
+    l.presence = want > l.presence ? Math.min(1, l.presence + dt / (quick ? 0.3 : FADE_IN)) : Math.max(0, l.presence - dt / (quick ? 0.3 : FADE_OUT))
     if (l.presence === 0) {
       if (l.shown) {
         l.shown = false

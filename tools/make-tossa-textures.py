@@ -4,6 +4,7 @@
                     wingbeat (frame 0 wings high, frame 4 wings low, back up through 5-7). White body and
                     inner wing, grey outer wing, black tips. Frame 2 is the glide pose (the gull "M").
   sun-glint.png     64×64 white four-point sparkle with a soft core (tinted by the particle color)
+  sun-glint-soft.png  the same out of focus (How Deep Is Your Love)
   dolphin.png       512×256 a dolphin in profile, nose to the right: blue-grey back, pale belly
   sailboat.png      256×256 a small sailboat in profile, backlit: dark hull and sails with a warm rim
   tossa-headland.png 2048×256 the Vila Vella on its headland across the bay: wooded slope, the walls and
@@ -90,6 +91,16 @@ rgba = np.zeros((n, n, 4), np.uint8)
 rgba[..., :3] = 255
 rgba[..., 3] = (a * 255).astype(np.uint8)
 Image.fromarray(rgba, 'RGBA').save(out / 'sun-glint.png')
+
+# The same glint out of focus, for How Deep Is Your Love (owner, 2026-12-19: the crisp one was too
+# sharp for that song): a wider core, short faint rays, more halo.
+core = np.exp(-(r / 0.3) ** 2) * 0.8
+rays = np.exp(-(np.abs(u) / 0.13) ** 2) * np.clip(1 - np.abs(v) / 0.75, 0, 1) ** 2.2
+rays += np.exp(-(np.abs(v) / 0.13) ** 2) * np.clip(1 - np.abs(u) / 0.75, 0, 1) ** 2.2
+glow = np.exp(-(r / 0.55) ** 2) * 0.35
+a = np.clip(core + rays * 0.3 + glow, 0, 1) * np.clip((1 - r) / 0.15, 0, 1)
+rgba[..., 3] = (a * 255).astype(np.uint8)
+Image.fromarray(rgba, 'RGBA').save(out / 'sun-glint-soft.png')
 
 # ── Dolphin ──
 

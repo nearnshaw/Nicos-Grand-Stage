@@ -60,15 +60,21 @@ function song(id: string, title: string, file: string, markers: SongMarker[], be
 const m = (min: number, sec: number) => min * 60 + sec
 
 // Chan Chan: driving a desert road; a storm builds, the road stops and starts, the sun comes back.
+// Under the sun, its rays fan out behind the stage, one band a ray (sunburst.ts 'desert'; agent
+// pick, 2026-12-19). Owner, same day, on a first pass that also had rain, ripples on the road and a
+// bolt on every "chan": no rings on the ground (they make no sense there); no raindrops (falling
+// straight down, they broke the impression of driving); less lightning, only on the song's main
+// accented beats as heard in the sound (lightning.ts); and the road stays still in the final storm.
+const CHAN_STORM = ['sky-storm', 'desert', 'lightning', 'wind']
 const CHAN_CHAN: SongMarker[] = [
-  { at: 0, label: 'Desert road', effects: ['sky-desert', 'desert', 'road-moving'] },
+  { at: 0, label: 'Desert road, the sun\'s rays', effects: ['sky-desert', 'desert', 'road-moving', 'sunburst-desert'] },
   { at: m(1, 9), label: 'Clouds, distant thunder', effects: ['sky-clouds', 'desert', 'road-moving', 'distant-thunder'] },
-  { at: m(1, 42), label: 'Storm', effects: ['sky-storm', 'desert', 'road-moving', 'lightning', 'wind'] },
-  { at: m(2, 9), label: 'Road stops', effects: ['sky-storm', 'desert', 'lightning', 'wind'] },
-  { at: m(3, 22), label: 'Road moves', effects: ['sky-storm', 'desert', 'road-moving', 'lightning', 'wind'] },
-  { at: m(3, 58), label: 'Road stops', effects: ['sky-storm', 'desert', 'lightning', 'wind'] },
-  { at: m(4, 16), label: 'Sun comes out', effects: ['sky-desert', 'desert', 'road-moving'] },
-  { at: m(4, 50), label: 'Storm again', effects: ['sky-storm', 'desert', 'road-moving', 'lightning', 'wind'] }
+  { at: m(1, 42), label: 'Storm', effects: [...CHAN_STORM, 'road-moving'] },
+  { at: m(2, 9), label: 'Road stops', effects: CHAN_STORM },
+  { at: m(3, 22), label: 'Road moves', effects: [...CHAN_STORM, 'road-moving'] },
+  { at: m(3, 58), label: 'Road stops', effects: CHAN_STORM },
+  { at: m(4, 16), label: 'Sun comes out, the rays return', effects: ['sky-desert', 'desert', 'road-moving', 'sunburst-desert'] },
+  { at: m(4, 50), label: 'Storm again, the road still', effects: CHAN_STORM }
 ]
 // Measured from the file (librosa): the count-in clicks run at 118.0 BPM; the best constant grid over
 // the music is 118.5 BPM with a beat at 0:19.79, where the music starts.
@@ -84,7 +90,7 @@ const CHAN_CHAN_BEAT = { bpm: 118.5, first: 19.787 }
 // sustained chord under the stop-time part (loudness peaks in 10 ms steps). Up to 2:52 they are
 // clear: three or four hits each few bars. From 2:52 to 3:18 the backing gets busier and the list
 // is the loudest hits only, a best guess to check against the song.
-const CHAN_CHAN_HITS = [
+export const CHAN_CHAN_HITS = [
   128.23, 128.56, 129.37, 130.25, 135.12, 142.17, 143.18, 144.25, 149.46, 150.51, 151.14, 152.23,
   159.14, 160.19, 161.29, 162.16, 165.82, 166.31, 167.21, 170.37, 170.74, 171.08,
   // busier from here (best guess)
@@ -109,20 +115,34 @@ const CHAN_CHAN_PERFORMER: PerformerPart = {
 // complete change to a calm sunset with red snow; more momentum at 2:14; calm at 2:40; build-ups at
 // 2:54 and 3:20 where the snow floats up, each resolving to calm; the frenzy returns at 3:33.
 // Owner's times; 0:28 and 3:33 snapped to the measured change in the file (0:28.5, 3:33.5).
-const PAUSE_FRENZY = ['sky-frenzy', 'spots-dance']
-const PAUSE_CALM = ['sky-dusk', 'embers-fall']
-const PAUSE_BUILD = ['sky-dusk-rise', 'embers-rise']
+// The contrast (owner, 2026-12-19: an over-the-top start and end against calm parts that should be
+// very soothing; accentuate it). The frenzy piles everything on, all of it following the music and
+// all of it gone at once on the last hit: a confetti storm gusting on the kick (confetti.ts), a
+// sunburst in every color behind the stage (one band a ray), the horizon full of colored lights
+// (one band each), rings bursting across the sky on kick and snare. The calm parts have one new
+// thing, slow: an aurora beyond the stage that breathes with the music and never lands on a hit
+// (aurora.ts); it drifts a little faster at 2:14 and stretches upward through each build-up.
+// Round 2 (owner, 2026-12-19: the frenzy was a bit too much, the final section most of all; the
+// lights a little less fast; the falling pieces a sprite and less colorful). The opening: the
+// spotlights dance at two thirds of their speed, the confetti is warm sparkles, the sunburst
+// changes color once a bar, the rings go out on the kick only, and the colored lights on the
+// horizon are gone. The final section is tamer still: the spotlights at half speed, under half the
+// confetti, a shorter warm sunburst, no rings.
+const PAUSE_FRENZY = ['sky-frenzy', 'spots-dance-easy', 'confetti', 'sunburst-frenzy', 'rings-frenzy']
+const PAUSE_FRENZY_END = ['sky-frenzy', 'spots-dance-slow', 'confetti-light', 'sunburst-frenzy-soft']
+const PAUSE_CALM = ['sky-dusk', 'embers-fall', 'aurora-calm']
+const PAUSE_BUILD = ['sky-dusk-rise', 'embers-rise', 'aurora-rise']
 const PAUSE_FOR_A_LITTLE_WHILE: SongMarker[] = [
   { at: 0, label: 'Waiting for the first hit', effects: ['sky-sunset'] },
-  { at: m(0, 1.68), label: 'Upbeat frenzy', effects: PAUSE_FRENZY },
-  { at: m(0, 28.08), label: 'Last hit: the spotlights go out', effects: ['sky-frenzy'] },
-  { at: m(0, 28.5), label: 'Calm sunset, red snow', effects: PAUSE_CALM },
-  { at: m(2, 14), label: 'More momentum forward', effects: ['sky-dusk-flow', 'embers-fall', 'embers-drift'] },
+  { at: m(0, 1.68), label: 'Upbeat frenzy: confetti, sunburst, rings', effects: PAUSE_FRENZY },
+  { at: m(0, 28.08), label: 'Last hit: everything goes out', effects: ['sky-frenzy'] },
+  { at: m(0, 28.5), label: 'Calm sunset, red snow, a slow aurora', effects: PAUSE_CALM },
+  { at: m(2, 14), label: 'More momentum forward', effects: ['sky-dusk-flow', 'embers-fall', 'embers-drift', 'aurora-flow'] },
   { at: m(2, 40), label: 'Calm again', effects: PAUSE_CALM },
   { at: m(2, 54), label: 'Build-up, snow floats up', effects: PAUSE_BUILD },
   { at: m(3, 6), label: 'Resolves, calm', effects: PAUSE_CALM },
   { at: m(3, 20), label: 'Build-up again', effects: PAUSE_BUILD },
-  { at: m(3, 33.5), label: 'Frenzy returns', effects: PAUSE_FRENZY }
+  { at: m(3, 33.5), label: 'Frenzy returns, a little tamer', effects: PAUSE_FRENZY_END }
 ]
 // Measured from the file (librosa): a steady 143.6 BPM from start to end, with a beat at 0.09 s.
 const PAUSE_FOR_A_LITTLE_WHILE_BEAT = { bpm: 143.55, first: 0.093 }
@@ -262,20 +282,34 @@ const DEMASIADO_PERFORMER: PerformerPart = {
 // the drums change in the file), 4:22 → 4:22.5 (the bar line), 5:00 → 5:01.3 (just after the last
 // hit, at 5:00.9), 5:13 → 5:13.7 (the first soft drum hit). The guitar is live, so 0:24 is the
 // owner's time snapped to the nearest beat.
+// One quiet layer that follows the music (owner, 2026-12-19: chill songs, subtle, less is more):
+// every note lights a star over the sea (noteStars.ts), from the guitar's entrance; none in the
+// hard riff (the fire has it) or the silence.
+// Owner, 2026-12-19: more going on in the soft interlude, softly matching the music (soft lights
+// over the sea, one band each: cityLights.ts 'lanterns'); the upbeat builds, so stage lights join
+// every 8 bars, all following the lows like the two yellow spots (spots.ts 'luna'); the riff's
+// flames wait for its second 4-bar phrase.
+const LUNA_UPBEAT = ['sky-luna-groove', 'sea', 'moon-light', 'moon', 'moon-pulse', 'luna-spots', 'note-stars-groove']
+const LUNA_RIFF = ['sky-luna-blaze', 'sea', 'moon-light', 'moon', 'moon-pulse', 'moon-blaze', 'sea-sparks']
 const LUNA_ROJA: SongMarker[] = [
   { at: 0, label: 'Cozy sunset, falling leaves', effects: ['sky-luna-sunset', 'sea', 'moon-light', 'leaves'] },
-  { at: m(0, 24.06), label: 'Guitar: the red moon starts rising', effects: ['sky-luna-moonrise', 'sea', 'moon-light', 'leaves', 'moon'] },
-  { at: m(1, 32.06), label: 'The moon is up', effects: ['sky-luna-moonrise', 'sea', 'moon-light', 'moon'] },
-  { at: m(1, 48.86), label: 'Soft interlude, lights from the sea', effects: ['sky-luna-interlude', 'sea', 'moon-light', 'moon', 'sea-lanterns'] },
-  { at: m(2, 14.46), label: 'Upbeat: night falls, yellow spots', effects: ['sky-luna-groove', 'sea', 'moon-light', 'moon', 'moon-pulse', 'luna-spots'] },
+  { at: m(0, 24.06), label: 'Guitar: the red moon starts rising', effects: ['sky-luna-moonrise', 'sea', 'moon-light', 'leaves', 'moon', 'note-stars-dusk'] },
+  { at: m(1, 32.06), label: 'The moon is up', effects: ['sky-luna-moonrise', 'sea', 'moon-light', 'moon', 'note-stars-dusk'] },
   {
-    at: m(4, 22.46),
-    label: 'Super hard riff: the interlude on fire',
-    effects: ['sky-luna-blaze', 'sea', 'moon-light', 'moon', 'moon-pulse', 'moon-blaze', 'sea-sparks', 'rock-luna']
+    at: m(1, 48.86),
+    label: 'Soft interlude, lights from the sea and over it',
+    effects: ['sky-luna-interlude', 'sea', 'moon-light', 'moon', 'sea-lanterns', 'note-stars-night', 'city-lanterns']
   },
+  { at: m(2, 14.46), label: 'Upbeat: night falls, yellow spots', effects: [...LUNA_UPBEAT] },
+  { at: m(2, 40.06), label: 'Upbeat: two more lights', effects: [...LUNA_UPBEAT, 'luna-fan-2'] },
+  { at: m(3, 5.66), label: 'Upbeat: four more', effects: [...LUNA_UPBEAT, 'luna-fan-4'] },
+  { at: m(3, 31.26), label: 'Upbeat: six more', effects: [...LUNA_UPBEAT, 'luna-fan-6'] },
+  { at: m(3, 56.86), label: 'Upbeat: every light on', effects: [...LUNA_UPBEAT, 'luna-fan-8'] },
+  { at: m(4, 22.46), label: 'Super hard riff: the interlude on fire, no flames yet', effects: [...LUNA_RIFF, 'rock-luna-lights'] },
+  { at: m(4, 35.26), label: 'Super hard riff: the flames come in', effects: [...LUNA_RIFF, 'rock-luna'] },
   { at: m(5, 1.26), label: 'Silence', effects: ['sky-luna-hush', 'sea', 'moon-light', 'moon'] },
-  { at: m(5, 13.66), label: 'Soft drums, slowly building', effects: ['sky-luna-swell', 'sea', 'moon-light', 'moon', 'moon-pulse', 'sea-lanterns'] },
-  { at: m(6, 20.06), label: 'Fading out, the moon sets', effects: ['sky-luna-fade', 'sea', 'moon-light', 'moon', 'moon-set'] }
+  { at: m(5, 13.66), label: 'Soft drums, slowly building', effects: ['sky-luna-swell', 'sea', 'moon-light', 'moon', 'moon-pulse', 'sea-lanterns', 'note-stars-night'] },
+  { at: m(6, 20.06), label: 'Fading out, the moon sets', effects: ['sky-luna-fade', 'sea', 'moon-light', 'moon', 'moon-set', 'note-stars-dusk'] }
 ]
 const LUNA_ROJA_BEAT = { bpm: 150, first: 0.083 }
 // The performer (owner, 2026-12-12): strum when the guitar comes in at 0:07, chill 0:31, strum
@@ -317,6 +351,9 @@ const LUNA_ROJA_PERFORMER: PerformerPart = {
 // guitar is live, so 0:22 is the nearest bar line. The build-ups are two bars long.
 // The moon flares on the snare hits heard in the stream (owner: fixed places on beats 2 and 4 landed
 // at unexpected beats); measured on the file, the crack band picks out beats 2 and 4, ~2 hits a bar.
+// One quiet layer that follows the music (owner, 2026-12-19: chill songs, subtle, less is more):
+// every note opens a slow ring on the water (seaDrops.ts), from the guitar's entrance to the end,
+// its color going from the moon's to the morning's.
 const HDIYL_BASE = ['sea', 'moon-light', 'moon', 'moon-up']
 const HDIYL_INTENSE = [...HDIYL_BASE, 'luna-spots', 'moon-pulse']
 // From 2:42 the sun comes up behind stage left: its light takes over from the moonlight, the moon
@@ -324,55 +361,55 @@ const HDIYL_INTENSE = [...HDIYL_BASE, 'luna-spots', 'moon-pulse']
 const HDIYL_DAWN = ['sea', 'moon', 'moon-up', 'sunrise', 'luna-spots', 'moon-pulse']
 const HOW_DEEP_IS_YOUR_LOVE: SongMarker[] = [
   { at: 0, label: 'Very soft, moonlit night', effects: ['sky-hdiyl-night', ...HDIYL_BASE] },
-  { at: m(0, 22.55), label: 'Guitar: lights drift up from the sea, the water glitters', effects: ['sky-hdiyl-glow', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft'] },
-  { at: m(0, 42.58), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves', 'glitter-soft'] },
-  { at: m(0, 57.6), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft'] },
-  { at: m(1, 22.64), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE, 'glitter-shine'] },
-  { at: m(1, 42.66), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves', 'glitter-soft'] },
-  { at: m(1, 57.69), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft'] },
-  { at: m(2, 22.72), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE, 'glitter-shine'] },
-  { at: m(2, 42.75), label: 'Breeze part, distorted: first light, the sun starts rising', effects: ['sky-hdiyl-dawn', ...HDIYL_DAWN, 'leaves', 'glitter-shine'] },
-  { at: m(2, 57.77), label: 'Intense from here on: dawn', effects: ['sky-hdiyl-dawn-surge', ...HDIYL_DAWN, 'sea-lanterns', 'glitter-solo'] },
-  { at: m(3, 20.3), label: 'Build-up 1', effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-swell', 'sea-lanterns', 'glitter-solo'] },
+  { at: m(0, 22.55), label: 'Guitar: lights drift up from the sea, the water glitters', effects: ['sky-hdiyl-glow', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft', 'sea-drops-moon'] },
+  { at: m(0, 42.58), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves', 'glitter-soft', 'sea-drops-moon'] },
+  { at: m(0, 57.6), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft', 'sea-drops-moon'] },
+  { at: m(1, 22.64), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE, 'glitter-shine', 'sea-drops-shine'] },
+  { at: m(1, 42.66), label: 'Breeze part, leaves fall', effects: ['sky-hdiyl-breeze', ...HDIYL_BASE, 'leaves', 'glitter-soft', 'sea-drops-moon'] },
+  { at: m(1, 57.69), label: 'Verse', effects: ['sky-hdiyl-verse', ...HDIYL_BASE, 'sea-lanterns', 'glitter-soft', 'sea-drops-moon'] },
+  { at: m(2, 22.72), label: 'Chorus', effects: ['sky-hdiyl-chorus', ...HDIYL_INTENSE, 'glitter-shine', 'sea-drops-shine'] },
+  { at: m(2, 42.75), label: 'Breeze part, distorted: first light, the sun starts rising', effects: ['sky-hdiyl-dawn', ...HDIYL_DAWN, 'leaves', 'glitter-shine', 'sea-drops-dawn'] },
+  { at: m(2, 57.77), label: 'Intense from here on: dawn', effects: ['sky-hdiyl-dawn-surge', ...HDIYL_DAWN, 'sea-lanterns', 'glitter-solo', 'sea-drops-dawn'] },
+  { at: m(3, 20.3), label: 'Build-up 1', effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-swell', 'sea-lanterns', 'glitter-solo', 'sea-drops-dawn'] },
   {
     at: m(3, 25.31),
     label: 'Highlight 1: the sun clears the horizon, seagulls',
-    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-blaze', 'gulls-few']
+    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-blaze', 'gulls-few', 'sea-drops-morning']
   },
   {
     at: m(3, 30.32),
     label: 'Intense: the sun just up, the moon blazing',
-    effects: ['sky-hdiyl-sunrise', ...HDIYL_DAWN, 'moon-blaze', 'sea-lanterns', 'glitter-solo', 'gulls-few']
+    effects: ['sky-hdiyl-sunrise', ...HDIYL_DAWN, 'moon-blaze', 'sea-lanterns', 'glitter-solo', 'gulls-few', 'sea-drops-morning']
   },
   {
     at: m(3, 52.85),
     label: 'Build-up 2',
-    effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-blaze', 'moon-swell', 'sea-lanterns', 'glitter-solo', 'gulls-few']
+    effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-blaze', 'moon-swell', 'sea-lanterns', 'glitter-solo', 'gulls-few', 'sea-drops-morning']
   },
   {
     at: m(3, 57.85),
     label: 'Highlight 2: more seagulls',
-    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-blaze', 'gulls-many']
+    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-blaze', 'gulls-many', 'sea-drops-morning']
   },
   {
     at: m(4, 2.86),
     label: 'More intense: morning, fire sparks',
-    effects: ['sky-hdiyl-morning', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-solo', 'gulls-many']
+    effects: ['sky-hdiyl-morning', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'glitter-solo', 'gulls-many', 'sea-drops-morning']
   },
   {
     at: m(4, 25.39),
     label: 'Build-up 3',
-    effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-blaze', 'moon-swell', 'sea-sparks', 'glitter-solo', 'gulls-many']
+    effects: ['sky-hdiyl-dawn-build', ...HDIYL_DAWN, 'moon-blaze', 'moon-swell', 'sea-sparks', 'glitter-solo', 'gulls-many', 'sea-drops-morning']
   },
   {
     at: m(4, 30.4),
     label: 'Highlight 3, leaves',
-    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'leaves', 'glitter-blaze', 'gulls-many']
+    effects: ['sky-hdiyl-sunburst', ...HDIYL_DAWN, 'moon-blaze', 'sea-sparks', 'leaves', 'glitter-blaze', 'gulls-many', 'sea-drops-morning']
   },
   {
     at: m(4, 35.41),
     label: 'Fade out: a calm morning, the moon stays',
-    effects: ['sky-hdiyl-morning-calm', 'sea', 'moon', 'moon-up', 'sunrise', 'leaves', 'glitter-soft', 'gulls-few']
+    effects: ['sky-hdiyl-morning-calm', 'sea', 'moon', 'moon-up', 'sunrise', 'leaves', 'glitter-soft', 'gulls-few', 'sea-drops-morning']
   }
 ]
 const HOW_DEEP_IS_YOUR_LOVE_BEAT = { bpm: 95.865, first: 0.04, snare: 'live' as const }
@@ -390,6 +427,88 @@ const HOW_DEEP_IS_YOUR_LOVE_PERFORMER: PerformerPart = {
     { at: m(3, 35.33), label: 'Solo', emote: 'solo' }
   ]
 }
+
+// Resistiendo: a long, slow, menacing build; something lurks in the dark, waiting to attack. Eyes
+// open in the dark around the venue during the guitar's tic-toc; the bass riff from 1:10 (there to
+// the end) is a heartbeat glowing in cracks in the ground, and brings in a giant pendulum swinging
+// on the tic-toc over the crowd; distorted guitars at 2:02 turn the eyes red; the drums at 2:20 raise
+// tentacles around the venue a step every loop, each loop's fill landing on a recoil and a flash;
+// quiet at 3:12, the tic-toc back, tentacle tips and eyes creeping closer loop by loop; the climax
+// at 4:39.6 is the attack: a colossal eye opens in the sky behind the stage (over the fill bar
+// before it), looks at each player and sweeps the crowd with lasers on the synth while the
+// tentacles thrash; the drums die at 5:49.4 and the eye closes, leaving the bass in the veins and a
+// dim drone.
+// Measured from the file (onset grid search): a steady 110.0 BPM with a beat at 0.355 s, so beat n
+// is at 0.355 + n × 0.5455 s. The sections are 32-beat loops of the riff from beat 128 (1:10.17).
+// Markers sit 0.02 s before the beat where the change is heard; every owner time is within 1 s of
+// one except the drums dying out: owner 5:59, measured 5:49.4 (beat 640, where the drums stop in
+// the file). 0:44 (beat 80, a new layer) and 6:06.9 (beat 672, the fade) are agent picks; the
+// climax's fill bar starts at 4:37.4 (beat 508, owner 4:38) and the climax lands on beat 512.
+// Round 2 (owner): the pendulum comes in with the bass riff at 1:10; the drum lights respond to the
+// kick and snare in the loud sections (strongest in each loop's fills); walls keep everyone on the
+// pier for the whole song, so nobody walks out to the eyes and tentacles.
+// Back in the set (owner, 2026-12-19, shelved since 2026-11-27: bring it back and make the visuals
+// awesome). The timeline is the one that was shelved, with layers that follow the music added in
+// its own colors (agent picks). A ripple on the floor for every note of the tic-toc, cold steel,
+// and a blood-red one for every kick, in the dark opening, the quiet middle and the ending
+// (ripples.ts 'dread'). From the distorted guitars, the stage lights as slow red searchlights
+// (spots.ts 'dread'). In the drums section, short blood-red rays behind the stage, one band a ray
+// (sunburst.ts 'dread'), and dark red rings across the sky on the kick. In the climax the rings
+// burst from the eye itself on kick and snare, and the stage lights snap from pose to pose.
+const RESIST_BASE = ['venue-walls', 'veins']
+const RESIST_LURK = [...RESIST_BASE, 'pendulum']
+const RESISTIENDO: SongMarker[] = [
+  { at: 0, label: 'Darkness, the tic-toc on the floor', effects: ['sky-resist-dark', 'venue-walls', 'ripples-dread'] },
+  { at: m(0, 43.97), label: 'Eyes open in the dark', effects: ['sky-resist-dark', 'venue-walls', 'eyes-few', 'ripples-dread'] },
+  { at: m(1, 10.15), label: 'Bass riff: heartbeat, the pendulum comes in', effects: ['sky-resist-riff', ...RESIST_LURK, 'eyes-few', 'ripples-dread'] },
+  { at: m(1, 45.06), label: 'Slightly louder, more eyes', effects: ['sky-resist-swell', ...RESIST_LURK, 'eyes-many', 'ripples-dread'] },
+  {
+    at: m(2, 2.52),
+    label: 'Distorted guitars: the eyes turn red, red searchlights',
+    effects: ['sky-resist-distort', ...RESIST_LURK, 'eyes-many', 'eyes-red', 'ripples-dread', 'spots-dread']
+  },
+  {
+    at: m(2, 19.97),
+    label: 'Drums: tentacles rise every loop, drum lights, red rays and rings',
+    effects: ['sky-resist-drums', ...RESIST_LURK, 'eyes-many', 'eyes-red', 'tentacles-rise', 'fill-lights', 'spots-dread', 'sunburst-dread', 'rings-dread']
+  },
+  {
+    at: m(3, 12.34),
+    label: 'Quiet: the tic-toc again',
+    effects: ['sky-resist-hush', ...RESIST_LURK, 'eyes-few', 'eyes-red', 'eyes-creep', 'tentacles-lurk', 'ripples-dread']
+  },
+  {
+    at: m(3, 29.79),
+    label: 'Restrained, climbing every loop',
+    effects: ['sky-resist-creep', ...RESIST_LURK, 'eyes-many', 'eyes-red', 'eyes-creep', 'tentacles-lurk', 'ripples-dread']
+  },
+  {
+    at: m(4, 37.43),
+    label: 'Fill: the eye opens',
+    effects: ['sky-resist-wake', ...RESIST_BASE, 'eyes-swarm', 'eyes-red', 'eyes-creep', 'tentacles-lurk', 'the-eye', 'fill-lights']
+  },
+  {
+    at: m(4, 39.61),
+    label: 'Climax: the attack, rings from the eye',
+    effects: [
+      'sky-resist-attack',
+      ...RESIST_BASE,
+      'eyes-swarm',
+      'eyes-red',
+      'eyes-creep',
+      'tentacles-thrash',
+      'the-eye',
+      'eye-lasers',
+      'fill-lights',
+      'spots-attack',
+      'rings-gaze'
+    ]
+  },
+  { at: m(5, 49.43), label: 'Drums die: the bass alone, the eye closes', effects: ['sky-resist-drone', ...RESIST_BASE, 'eyes-few', 'eyes-red', 'ripples-dread'] },
+  { at: m(6, 6.88), label: 'Fading, the last eyes close', effects: ['sky-resist-drone', ...RESIST_BASE] }
+]
+// No `loop`: the tentacles' default, 32-beat loops from beat 0, is this song's riff.
+const RESISTIENDO_BEAT = { bpm: 110, first: 0.355 }
 
 // 5 años después: five years later. A sad night in the rain (piano, bluesy guitar); drums and bass
 // come in gently at 0:32 and the rain eases, gone by 1:04 as it builds; the funky bass break at 1:36
@@ -575,11 +694,15 @@ const SCHADENFREUDE_PERFORMER: PerformerPart = {
   ]
 }
 
-// The set list, in running order (owner, 2026-11-27): about 39 minutes from the first file's start
-// to the last song's last sound. Other songs and their tracks are shelved in songs/shelved/.
+// The set list, in running order (owner, 2026-11-27; Resistiendo back on 2026-12-19): about 45
+// minutes from the first file's start to the last song's last sound. Other songs and their tracks are shelved in songs/shelved/.
 export const SONGS: Song[] = [
   song('pause-for-a-little-while', 'Pause for a Little While', 'pause-for-a-little-while-BACKING.mp3', PAUSE_FOR_A_LITTLE_WHILE, PAUSE_FOR_A_LITTLE_WHILE_BEAT, PAUSE_FOR_A_LITTLE_WHILE_PERFORMER),
   song('chan-chan', 'Chan Chan', 'ChanChanRemake ( c arreglos)-1.mp3', CHAN_CHAN, CHAN_CHAN_BEAT, CHAN_CHAN_PERFORMER),
+  // Back from the shelf (owner, 2026-12-19). Its place in the order is an agent pick: Chan Chan's
+  // storm leads into its dark, and its fading drone into 5 años después's night rain. No performer
+  // part yet (the owner has not said which guitar or which emotes).
+  song('resistiendo', 'Resistiendo', 'resistiendo-remake-2024(shorter).mp3', RESISTIENDO, RESISTIENDO_BEAT),
   song('5-anos-despues', '5 años después', '3 - 5 años despues - backing.wav', ANOS_DESPUES, ANOS_DESPUES_BEAT, ANOS_DESPUES_PERFORMER),
   song('luna-roja', 'Luna roja', 'luna roja.mp3', LUNA_ROJA, LUNA_ROJA_BEAT, LUNA_ROJA_PERFORMER),
   song('how-deep-is-your-love', 'How Deep Is Your Love', 'how-deep-is-your-love-SLOW-SHORT.mp3', HOW_DEEP_IS_YOUR_LOVE, HOW_DEEP_IS_YOUR_LOVE_BEAT, HOW_DEEP_IS_YOUR_LOVE_PERFORMER),

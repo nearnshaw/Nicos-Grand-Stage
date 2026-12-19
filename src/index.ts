@@ -12,11 +12,16 @@ import { setupLightning } from './show/lightning'
 import { setupMembrane } from './show/membrane'
 import { setupSpots } from './show/spots'
 import { setupEmbers } from './show/embers'
+import { setupSpeakerCones } from './show/speakerCones'
+import { setupConfetti } from './show/confetti'
+import { setupAurora } from './show/aurora'
 import { setupLeaves } from './show/leaves'
 import { setupRock } from './show/rock'
 import { setupPlanet } from './show/planet'
 import { setupLuna } from './show/luna'
 import { setupLunaSpots } from './show/lunaSpots'
+import { setupNoteStars } from './show/noteStars'
+import { setupSeaDrops } from './show/seaDrops'
 import { setupBeast } from './show/beast'
 import { setupRain } from './show/rain'
 import { setupLiquid } from './show/liquid'
@@ -76,6 +81,8 @@ export async function main() {
   setupAudio()
   // what the music is doing (levels per band, kicks, snares, notes), shared by the visuals
   setupFeel()
+  // the giant amp stacks' speaker cones move slightly with the deep notes, in every song
+  setupSpeakerCones()
   // the sea around the venue: tighter waves than the Water Plane's own
   setupSea()
   // sky, cloud and ambient colors follow the audio under the active sky preset
@@ -88,6 +95,9 @@ export async function main() {
   // Pause for a Little While: dancing spotlights and the red snow
   setupSpots()
   setupEmbers()
+  // and its contrast: a confetti storm in the frenzy, a slow aurora in the calm parts
+  setupConfetti()
+  setupAurora()
   // Demasiado: falling leaves, flame jets, slamming monoliths, the beat bump, the rising planet
   setupLeaves()
   setupRock()
@@ -102,6 +112,10 @@ export async function main() {
   // Luna Roja: the sea, the rising red moon and its reflection, lights and sparks from the sea
   setupLuna()
   setupLunaSpots()
+  // one quiet layer each that follows the notes: stars over the sea (Luna Roja), rings on the
+  // water (How Deep Is Your Love)
+  setupNoteStars()
+  setupSeaDrops()
   // Resistiendo: the pendulum, eyes in the dark, ground veins, tentacles, the eye in the sky
   setupBeast()
   // 5 años después: the rain, the 70s liquid light show

@@ -33,7 +33,7 @@ import { rockSpots, RockSpotStyle } from './spots'
 // Calm visuals (comfort.ts): no view bump, softer flames at most one burst every CALM_FLAME_GAP
 // seconds, and the slams' glow and shockwave much dimmer. The monoliths still move.
 
-export type RockMode = 'build' | 'riff' | 'drive' | 'epic' | 'riff-b' | 'solo' | 'hush' | 'finale' | 'luna'
+export type RockMode = 'build' | 'riff' | 'drive' | 'epic' | 'riff-b' | 'solo' | 'hush' | 'finale' | 'luna' | 'luna-lights'
 
 type ModeDef = {
   pillars: boolean // the monoliths are up (false: they sink into the ground)
@@ -59,7 +59,9 @@ const MODES: Record<RockMode, ModeDef> = {
   hush: { pillars: true, thump: 0, bump: 0, bumpScale: 1, spots: null, entryHit: false },
   finale: { pillars: true, thump: 0, bump: 0, bumpScale: 1, spots: 'sky', entryHit: true },
   // Luna Roja's hard riff: flames and spots only; the monoliths stay down (they would rise out of the sea).
-  luna: { pillars: false, thump: 0, bump: 0, bumpScale: 1, spots: 'riff', entryHit: true }
+  luna: { pillars: false, thump: 0, bump: 0, bumpScale: 1, spots: 'riff', entryHit: true },
+  // Luna Roja's riff before its flames come in (owner, 2026-12-19): the spots only.
+  'luna-lights': { pillars: false, thump: 0, bump: 0, bumpScale: 1, spots: 'riff', entryHit: false }
 }
 
 const DEFAULT_BPM = 140 // Demasiado's tempo, for effects toggled by hand

@@ -18,6 +18,8 @@ export const feel = {
   heard: false, // analysis data seen in the last couple of seconds
   // The bass (bands 0 and 1), 0..1: the oil blobs' pulse (design/gdd.md → Proven recipe).
   bass: 0,
+  // The same before smoothing, for a visual that follows it at its own speed (speakerCones.ts).
+  bassNow: 0,
   // Overall loudness against the loudest recent passage, 0..1, following slowly: swells, not hits.
   energy: 0,
   // Each band against its own recent peak, 0..1: quick to rise, softer to fall.
@@ -70,6 +72,7 @@ function update(dt: number) {
   const rawBass = b[0] + b[1]
   bassPeak = Math.max(rawBass, 0.01, bassPeak * (1 - PEAK_DECAY * dt))
   const bassTarget = Math.min(1, rawBass / bassPeak) ** 2
+  feel.bassNow = bassTarget
   feel.bass += (bassTarget - feel.bass) * Math.min(1, calmRate(bassTarget > feel.bass ? 16 : 3) * dt)
 
   ampPeak = Math.max(audio.amplitude, 0.01, ampPeak * (1 - 0.05 * dt))

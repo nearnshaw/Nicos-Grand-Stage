@@ -98,10 +98,41 @@ export type RockSpotStyle = 'riff' | 'drive' | 'fan' | 'converge' | 'solo' | 'sk
 // snare, in 70s colors that change every bar; 'funk' is twice as fast, the heads alternating so the
 // beams cross; 'clash' snaps every head to its own pose every two beats, in clashing colors that
 // change every beat; 'sweep' rolls slow, wide, warm-white sweeps up into the rain.
-export type SongSpotStyle = 'groove' | 'funk' | 'clash' | 'sweep'
+// Resistiendo's styles: 'dread' is the slow sweep in dark reds, searchlights looking for something
+// in the dark; 'attack' is the climax, every head snapping to its own pose every two beats, in reds
+// and a white-hot orange that change once a bar (never on the beat: saturated red).
+export type SongSpotStyle = 'groove' | 'funk' | 'clash' | 'sweep' | 'luna' | 'dread' | 'attack'
 let songStyle: SongSpotStyle | null = null
 
-export function setSongSpots(style: SongSpotStyle | null) {
+// Luna Roja's upbeat ('luna', owner 2026-12-19: more lights joining as the part builds, their
+// intensity on the lows like the two yellow spots of lunaSpots.ts). The heads come on in pairs,
+// beams raised into the night in a fan, swaying slowly, each beam's brightness and width following
+// the bass. The three truss spots that light the stage stay as they are.
+const LUNA_ORDER = [7, 10, 8, 9, 3, 4, 5, 6] // HEAD_DEFS: outer towers, inner towers, the bar, the deck
+const LUNA_COLORS: RGB[] = [
+  [1, 0.8, 0.22],
+  [1, 0.6, 0.25]
+]
+const LUNA_JOIN = 2.5 // seconds for a head to come on
+const LUNA_PAINT = 0.08 // seconds between repaints
+const LUNA_SWAY = 6.4 // seconds: two bars at 150 BPM
+let lunaLit = 0 // how many of LUNA_ORDER are on
+let lunaClock = 0
+let lunaSincePaint = 0
+const lunaShare: number[] = []
+const lunaPainted: number[] = []
+
+export function setSongSpots(style: SongSpotStyle | null, lit = 0) {
+  lunaLit = lit
+  // Resistiendo's reds are there from the first moment: no beam shows the last song's colors
+  // in the dark while it waits for its next color change.
+  if ((style === 'dread' || style === 'attack') && style !== songStyle) {
+    const palette = style === 'dread' ? DREAD_PALETTE : ATTACK_PALETTE
+    heads.forEach((h, i) => {
+      h.color = palette[i % palette.length]
+      paintBeams(h)
+    })
+  }
   songStyle = style
 }
 
@@ -134,6 +165,15 @@ const CLASH_PALETTE: RGB[] = [
 const SWEEP_PALETTE: RGB[] = [
   [1, 0.9, 0.75],
   [1, 0.78, 0.5]
+]
+const DREAD_PALETTE: RGB[] = [
+  [0.85, 0.05, 0.04],
+  [0.6, 0.03, 0.06]
+]
+const ATTACK_PALETTE: RGB[] = [
+  [1, 0.06, 0.03],
+  [1, 0.3, 0.08],
+  [0.8, 0.03, 0.1]
 ]
 const SOLO_PALETTE: RGB[] = [
   [0.55, 0.25, 1],
@@ -182,6 +222,7 @@ let kick = 0
 let kickAvg = 0
 let swing = 0 // radians; the dance's own clock, pushed forward by bass hits
 let grooveBeat = 0 // fractional beat, for the styles locked to the beat
+let wasLuna = false
 
 function rand(a: number, b: number) {
   return a + Math.random() * (b - a)
@@ -342,12 +383,12 @@ function rockTarget(h: Head, i: number, style: RockSpotStyle): Quaternion {
     if (isUplight(h)) return Quaternion.lookRotation(direction(yaw * 0.6, 60 - 8 * dip))
     return Quaternion.lookRotation(direction(yaw, -16 - 12 * dip))
   }
-  if (style === 'sweep') {
+  if (style === 'sweep' || style === 'dread') {
     // Slow and wide, lifted into the rain over the crowd.
     const a = swing * 0.12 + i * 0.9
     return Quaternion.lookRotation(direction(s * 18 + 30 * Math.sin(a), isUplight(h) ? 66 + 10 * Math.sin(a * 0.7) : 8 + 26 * Math.sin(a * 0.6)))
   }
-  if (style === 'clash') {
+  if (style === 'clash' || style === 'attack') {
     // Each head its own pose: the poses of the rock riff, shuffled per head.
     const pose = ROCK_POSES[(rockPose + i * 2) % ROCK_POSES.length]
     if (isUplight(h)) return Quaternion.lookRotation(direction(pose.yaw(s) * 0.7, pose.el > 0 ? 70 : 50))
@@ -369,6 +410,7 @@ function rockTarget(h: Head, i: number, style: RockSpotStyle): Quaternion {
 function onBeat(beat: number) {
   if (comfort.on && beat % CALM_COLOR_BEATS !== 0) return
   const style = rockSpots.style ?? songStyle
+  if (style === 'luna') return // steady colors, no poses
   if (style !== null) {
     onRockBeat(beat, style)
     return
@@ -382,7 +424,7 @@ function onBeat(beat: number) {
 }
 
 function onRockBeat(beat: number, style: RockSpotStyle) {
-  if (style === 'groove' || style === 'funk' || style === 'clash' || style === 'sweep') {
+  if (style === 'groove' || style === 'funk' || style === 'clash' || style === 'sweep' || style === 'dread' || style === 'attack') {
     onSongBeat(beat, style)
     return
   }
@@ -400,14 +442,73 @@ function onRockBeat(beat: number, style: RockSpotStyle) {
 }
 
 function onSongBeat(beat: number, style: SongSpotStyle) {
-  if (style === 'clash' && beat % 2 === 0) rockPose = (rockPose + 1 + Math.floor(Math.random() * (ROCK_POSES.length - 1))) % ROCK_POSES.length
-  const every = style === 'groove' ? 4 : style === 'funk' ? 2 : style === 'clash' ? 1 : 8
+  if ((style === 'clash' || style === 'attack') && beat % 2 === 0) rockPose = (rockPose + 1 + Math.floor(Math.random() * (ROCK_POSES.length - 1))) % ROCK_POSES.length
+  const every = style === 'groove' || style === 'attack' ? 4 : style === 'funk' ? 2 : style === 'clash' ? 1 : 8
   if (beat % every !== 0) return
   rockColor += 1
-  const palette = style === 'clash' ? CLASH_PALETTE : style === 'sweep' ? SWEEP_PALETTE : SEVENTIES_PALETTE
+  const palette =
+    style === 'clash' ? CLASH_PALETTE : style === 'sweep' ? SWEEP_PALETTE : style === 'dread' ? DREAD_PALETTE : style === 'attack' ? ATTACK_PALETTE : SEVENTIES_PALETTE
   heads.forEach((h, i) => {
     h.color = palette[(rockColor + i * (style === 'clash' ? 1 : 2)) % palette.length]
     paintBeams(h)
+  })
+}
+
+// Luna Roja's upbeat: see LUNA_ORDER.
+function updateLuna(dt: number, grow: number) {
+  lunaClock += dt
+  lunaSincePaint += dt
+  const repaint = lunaSincePaint >= LUNA_PAINT
+  if (repaint) lunaSincePaint = 0
+  const level = feel.heard ? feel.bass : 0.35
+  const wave = Math.sin((lunaClock * 2 * Math.PI) / LUNA_SWAY)
+  heads.forEach((h, i) => {
+    const rank = LUNA_ORDER.indexOf(i)
+    const want = rank >= 0 && rank < lunaLit ? 1 : 0
+    const share = (lunaShare[i] = want > (lunaShare[i] ?? 0) ? Math.min(1, (lunaShare[i] ?? 0) + dt / LUNA_JOIN) : Math.max(0, (lunaShare[i] ?? 0) - dt / LUNA_JOIN))
+    const g = grow * share * share * (3 - 2 * share)
+    if (h.home !== null) {
+      // A truss spot: left lighting the stage as it does at rest, no beam.
+      Transform.getMutable(h.pivot).rotation = { ...h.home.rotation }
+    } else {
+      const s = side(h)
+      // A fan over the crowd: the towers lean out the most, each pair swaying against the next.
+      const lean = isUplight(h) ? 14 : rank < 2 ? 46 : rank < 4 ? 30 : 16
+      const yaw = s * (lean + 10 * wave * (rank % 4 < 2 ? 1 : -1))
+      const el = (isUplight(h) ? 64 : 50) + 6 * Math.cos((lunaClock * 2 * Math.PI) / LUNA_SWAY + rank)
+      h.aim = Quaternion.slerp(h.aim, Quaternion.lookRotation(direction(yaw, el)), Math.min(1, 3 * dt))
+      Transform.getMutable(h.pivot).rotation = h.aim
+      if (h.light !== null && LightSource.has(h.light)) LightSource.getMutable(h.light).intensity = LIGHT_INTENSITY * g * (0.2 + 0.8 * level)
+    }
+    const w = h.def.beamWidth * 0.8 * (0.8 + 0.4 * level)
+    for (const b of h.beams) {
+      const t = Transform.getMutable(b)
+      t.position = Vector3.create(0, 0, (BEAM_LENGTH * g) / 2)
+      t.scale = Vector3.create(w * g, BEAM_LENGTH * g, 1)
+    }
+    const shown = g > 0 ? 0.1 + 0.9 * level : -1
+    if (!repaint || Math.abs(shown - (lunaPainted[i] ?? -2)) < 0.05) return
+    lunaPainted[i] = shown
+    if (g === 0) {
+      restHead(h)
+      return
+    }
+    const c = LUNA_COLORS[rank < 0 ? 0 : (rank >> 1) % LUNA_COLORS.length]
+    h.color = c
+    setFixtureLens(h.fixture, c, 0.6 + 4 * level)
+    for (const b of h.beams) {
+      Material.setPbrMaterial(b, {
+        texture: Material.Texture.Common({ src: BEAM_TEXTURE }),
+        emissiveTexture: Material.Texture.Common({ src: BEAM_TEXTURE }),
+        albedoColor: Color4.create(c[0], c[1], c[2], 0.1 + 0.36 * level),
+        emissiveColor: Color3.create(c[0], c[1], c[2]),
+        emissiveIntensity: 0.6 + 2.4 * level,
+        roughness: 1,
+        metallic: 0,
+        castShadows: false,
+        transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND
+      })
+    }
   })
 }
 
@@ -484,8 +585,20 @@ function update(dt: number) {
 
   const grow = presence * presence * (3 - 2 * presence)
   // The rock poses snap; everything else glides.
-  const k = Math.min(1, (calm ? CALM_AIM_RATE : style === 'riff' || style === 'drive' || style === 'clash' ? AIM_RATE * 2.2 : AIM_RATE) * dt)
+  const k = Math.min(1, (calm ? CALM_AIM_RATE : style === 'riff' || style === 'drive' || style === 'clash' || style === 'attack' ? AIM_RATE * 2.2 : AIM_RATE) * dt)
   const hit = calm ? 0 : rockSpots.hit
+  if (style === 'luna') {
+    wasLuna = true
+    updateLuna(dt, grow)
+    return
+  }
+  if (wasLuna) {
+    // Back from Luna Roja's look: every head gets its beam's usual paint again.
+    wasLuna = false
+    lunaShare.length = 0
+    lunaPainted.length = 0
+    heads.forEach((h) => paintBeams(h))
+  }
   heads.forEach((h, i) => {
     h.aim = Quaternion.slerp(h.aim, style !== null ? rockTarget(h, i, style) : target(h, i, pattern), k)
     if (h.light !== null && LightSource.has(h.light)) {

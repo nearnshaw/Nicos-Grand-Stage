@@ -7,6 +7,9 @@ import { feel } from './feel'
 //  'soft'   the sad opening: a thin, steady drizzle, pale blue
 //  'light'  easing off: fewer drops (also the fade at the end)
 //  'heavy'  the sad melody's return, with momentum: dense, faster drops, lit warm by the spots
+// Chan Chan's desert storm (another song, another look: cold and grey):
+//  'storm'    the storm breaks: a downpour
+//  'drizzle'  the stop-time part and the near-silence: thin rain, the storm holding its breath
 // Drops are thin streaks on billboards (tools/make-anos-textures.py), so they read as falling lines
 // from anywhere in the crowd. They live in world space; switching modes rewrites the emitter's
 // rate and look, and turning it off lets the drops in the air finish falling.
@@ -21,14 +24,16 @@ const HIGH = FLOOR_Y + 20
 const FALL_SPEED = 11 // m/s, terminal
 const LIFETIME = 2.1 // seconds: from HIGH to just under the floor at FALL_SPEED
 
-export type RainMode = 'soft' | 'light' | 'heavy'
+export type RainMode = 'soft' | 'light' | 'heavy' | 'storm' | 'drizzle'
 
 type Look = { rate: number; size: number; color: Color4; speed: number }
 
 const LOOKS: Record<RainMode, Look> = {
   soft: { rate: 160, size: 0.75, color: Color4.create(0.7, 0.8, 1, 0.38), speed: FALL_SPEED },
   light: { rate: 60, size: 0.7, color: Color4.create(0.75, 0.82, 1, 0.3), speed: FALL_SPEED },
-  heavy: { rate: 330, size: 1, color: Color4.create(1, 0.88, 0.7, 0.5), speed: FALL_SPEED * 1.25 }
+  heavy: { rate: 330, size: 1, color: Color4.create(1, 0.88, 0.7, 0.5), speed: FALL_SPEED * 1.25 },
+  storm: { rate: 360, size: 1.05, color: Color4.create(0.8, 0.86, 0.95, 0.5), speed: FALL_SPEED * 1.3 },
+  drizzle: { rate: 80, size: 0.75, color: Color4.create(0.78, 0.84, 0.95, 0.34), speed: FALL_SPEED }
 }
 
 let emitter: Entity | null = null

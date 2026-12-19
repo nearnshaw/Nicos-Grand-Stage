@@ -18,6 +18,12 @@ import { getSongBeat } from './show'
 //            brighter as it builds
 //  'gold'    the sad melody's return: long, slow rays of gold light breaking through the rain,
 //            breathing with the music's swells more than with its hits
+// Other songs, other palettes:
+//  'frenzy'  Pause for a Little While's frenzy: long rays in every color, a new color every bar
+//            (owner, 2026-12-19: it was a bit too much; it was every two beats, longer, brighter)
+//  'frenzySoft'  its final section, tamer: shorter, dimmer, warm colors only, a new one every two bars
+//  'desert'  Chan Chan's open road: the desert sun's own rays, pale gold, long and steady
+//  'dread'   Resistiendo's drums: short blood-red rays, each leaning its own way
 // With no analysis (mobile, Bevy, silence) the rays rest short and breathe slowly.
 // Calm visuals: the rays swell slowly (feel.ts), colors drift, the sway is slower.
 
@@ -34,7 +40,7 @@ const DEFAULT_BPM = 90
 const MAX_PAINTS = 6
 const BUILD = 85 // seconds over which 'clash' grows
 
-export type SunburstMode = 'groove' | 'heavy' | 'jazz' | 'clash' | 'gold'
+export type SunburstMode = 'groove' | 'heavy' | 'jazz' | 'clash' | 'gold' | 'frenzy' | 'frenzySoft' | 'desert' | 'dread'
 
 type ModeDef = {
   min: number // a ray's length at rest, metres
@@ -50,7 +56,33 @@ type ModeDef = {
   swell: number // 0..1: how much of the length follows the overall swell instead of the ray's band
 }
 
+const FRENZY: RGB[] = [
+  [1, 0.1, 0.6],
+  [1, 0.8, 0.1],
+  [0.1, 0.9, 1],
+  [0.6, 0.2, 1],
+  [0.3, 1, 0.3],
+  [1, 0.4, 0.05]
+]
+const FRENZY_WARM: RGB[] = [
+  [1, 0.75, 0.25],
+  [1, 0.4, 0.5],
+  [1, 0.55, 0.2]
+]
+const DESERT: RGB[] = [
+  [1, 0.93, 0.7],
+  [1, 0.8, 0.42]
+]
+const DREAD: RGB[] = [
+  [0.85, 0.04, 0.03],
+  [0.5, 0.02, 0.05]
+]
+
 const MODES: Record<SunburstMode, ModeDef> = {
+  frenzy: { min: 14, max: 54, glow: 1.25, palette: FRENZY, colorEvery: 4, colorRate: 3, sway: 6, lean: 0, attack: 30, release: 9, swell: 0 },
+  frenzySoft: { min: 12, max: 42, glow: 0.9, palette: FRENZY_WARM, colorEvery: 8, colorRate: 1.5, sway: 4, lean: 0, attack: 22, release: 6, swell: 0.2 },
+  desert: { min: 20, max: 52, glow: 1, palette: DESERT, colorEvery: 0, colorRate: 0.5, sway: 4, lean: 1, attack: 14, release: 4, swell: 0.25 },
+  dread: { min: 8, max: 34, glow: 1, palette: DREAD, colorEvery: 0, colorRate: 0.5, sway: 3, lean: 3, attack: 30, release: 7, swell: 0 },
   groove: { min: 12, max: 46, glow: 1.1, palette: ANOS.seventies, colorEvery: 4, colorRate: 3, sway: 5, lean: 0, attack: 30, release: 9, swell: 0 },
   heavy: { min: 14, max: 58, glow: 1.5, palette: ANOS.hot, colorEvery: 2, colorRate: 5, sway: 8, lean: 0, attack: 30, release: 9, swell: 0 },
   jazz: { min: 6, max: 30, glow: 0.7, palette: ANOS.sickly, colorEvery: 0, colorRate: 1.5, sway: 0, lean: 8, attack: 30, release: 6, swell: 0 },
@@ -127,7 +159,9 @@ function setShown(value: boolean) {
 
 function update(dt: number) {
   now += dt
-  presence = mode !== null ? Math.min(1, presence + dt / FADE_IN) : Math.max(0, presence - dt / FADE_OUT)
+  // Pause for a Little While's frenzy starts and stops at once: the contrast with the calm is the point.
+  const quick = def === MODES.frenzy || def === MODES.frenzySoft
+  presence = mode !== null ? Math.min(1, presence + dt / (quick ? 0.25 : FADE_IN)) : Math.max(0, presence - dt / (quick ? 0.3 : FADE_OUT))
   if (presence === 0) {
     if (shown) setShown(false)
     lastBeat = null

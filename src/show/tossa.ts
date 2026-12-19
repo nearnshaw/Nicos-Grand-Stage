@@ -337,6 +337,8 @@ function updateFar(dt: number, cam: Vector3) {
 // ── The sun's glitter on the water ──
 
 const GLINT_TEXTURE = 'assets/Images/sun-glint.png'
+// Out of focus, for How Deep Is Your Love (owner, 2026-12-19: the crisp glints were too sharp there).
+const SOFT_GLINT_TEXTURE = 'assets/Images/sun-glint-soft.png'
 const SOFT_DOT = 'assets/Images/soft-dot.png'
 const GLITTER_START = 6 // metres from the camera (under the pier the floor hides them anyway)
 const GLITTER_MAX = 135
@@ -358,13 +360,18 @@ const GLITTER: Record<GlitterMode, { rate: number; size: number; follow: number;
 let glitter: Entity | null = null
 let glitterMode: GlitterMode | null = null
 let glitterActive = false
+let glitterSoft = false
 let glitterLength = 0
 let sparkle = 0
 let sparklePeak = 0.01
 let sinceGlitter = PAINT_INTERVAL
 
-export function setGlitter(mode: GlitterMode | null) {
+export function setGlitter(mode: GlitterMode | null, soft = false) {
   glitterMode = mode
+  if (soft !== glitterSoft && glitter !== null) {
+    glitterSoft = soft
+    ParticleSystem.getMutable(glitter).texture = { src: soft ? SOFT_GLINT_TEXTURE : GLINT_TEXTURE }
+  }
 }
 
 // Which light the glitter lies toward: the sun when it is up, else the moon, else none.

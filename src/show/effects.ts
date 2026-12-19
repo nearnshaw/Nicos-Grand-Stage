@@ -2,6 +2,8 @@ import { setSkyPreset, SkyPresetName } from '../skyReactive'
 import { setDesert, setRoadMoving, setWind } from './desert'
 import { setDistantThunder, setLightning } from './lightning'
 import { setEmbers } from './embers'
+import { AuroraMode, setAurora } from './aurora'
+import { setConfetti } from './confetti'
 import { setLeaves } from './leaves'
 import { setPlanet } from './planet'
 import { setMoon, setMoonLight, setSeaLights } from './luna'
@@ -18,6 +20,8 @@ import { setStrings, StringsMode } from './strings'
 import { setWings, WingsMode } from './wings'
 import { HeroMode, setHeroLight } from './heroLight'
 import { LightersMode, setLighters } from './lighters'
+import { NoteStarsMode, setNoteStars } from './noteStars'
+import { SeaDropsMode, setSeaDrops } from './seaDrops'
 import { setTransmission, TransmissionMode } from './transmission'
 import { FloorGlyphMode, setFloorGlyphs } from './floorGlyphs'
 import { setSongSpots, setSpotsDance, SongSpotStyle } from './spots'
@@ -72,6 +76,7 @@ export const EFFECTS: Effect[] = [
   { id: 'spots-pulse', label: 'Spotlight pulse', set: 'General', placeholder: true },
   { id: 'spots-dance', label: 'Spotlights · Dance', set: 'General' },
   { id: 'spots-dance-slow', label: 'Spotlights · Dance at half speed', set: 'General' },
+  { id: 'spots-dance-easy', label: 'Spotlights · Dance at two thirds speed', set: 'General' },
   { id: 'screen-glow-pulse', label: 'Screen glow pulse', set: 'General', placeholder: true },
   { id: 'venue-walls', label: 'Walls: keep players on the pier', set: 'General', scenery: true },
   { id: 'sky-desert', label: 'Sky · Desert sun', set: 'Chan Chan', group: 'sky' },
@@ -160,6 +165,12 @@ export const EFFECTS: Effect[] = [
   { id: 'sea-lanterns', label: 'Lights rising from the sea', set: 'Luna', group: 'sea-lights' },
   { id: 'sea-sparks', label: 'Fire sparks from the sea', set: 'Luna', group: 'sea-lights' },
   { id: 'rock-luna', label: 'Stage · Riff (flames, spots)', set: 'Luna', group: 'rock' },
+  { id: 'rock-luna-lights', label: 'Stage · Riff (spots only, no flames yet)', set: 'Luna', group: 'rock' },
+  { id: 'luna-fan-2', label: 'Stage lights on the lows · 2 more', set: 'Luna', group: 'song-spots' },
+  { id: 'luna-fan-4', label: 'Stage lights on the lows · 4 more', set: 'Luna', group: 'song-spots' },
+  { id: 'luna-fan-6', label: 'Stage lights on the lows · 6 more', set: 'Luna', group: 'song-spots' },
+  { id: 'luna-fan-8', label: 'Stage lights on the lows · 8 more', set: 'Luna', group: 'song-spots' },
+  { id: 'city-lanterns', label: 'Soft lights over the sea (spectrum)', set: 'Luna', group: 'city' },
   { id: 'sky-hdiyl-night', label: 'Sky · Soft moonlit night', set: 'How Deep', group: 'sky' },
   { id: 'sky-hdiyl-glow', label: 'Sky · Guitar glow (10 s)', set: 'How Deep', group: 'sky' },
   { id: 'sky-hdiyl-breeze', label: 'Sky · Breeze (amber, breathing)', set: 'How Deep', group: 'sky' },
@@ -322,8 +333,57 @@ EFFECTS.push(
   { id: 'floor-glyphs-blaze', label: 'Floor script · blaze', set: 'Schaden · Signal', group: 'floor-glyphs' },
   { id: 'tentacles-alien', label: 'Tentacles in alien colors (with a Tentacles mode)', set: 'Schaden · Signal' },
   { id: 'city-alien', label: 'Listening lights on the horizon (spectrum)', set: 'Schaden · Signal', group: 'city' },
-  { id: 'ripples-alien', label: 'Floor ripples · the drum, alien colors', set: 'Schaden · Signal', group: 'ripples' }
+  { id: 'ripples-alien', label: 'Floor ripples · the drum, alien colors', set: 'Schaden · Signal', group: 'ripples' },
+  { id: 'note-stars-dusk', label: 'Stars lit by the notes · first stars', set: 'Luna', group: 'note-stars' },
+  { id: 'note-stars-night', label: 'Stars lit by the notes · night', set: 'Luna', group: 'note-stars' },
+  { id: 'note-stars-groove', label: 'Stars lit by the notes · upbeat, more', set: 'Luna', group: 'note-stars' },
+  { id: 'sea-drops-moon', label: 'Rings on the water from the notes · moonlit', set: 'How Deep', group: 'sea-drops' },
+  { id: 'sea-drops-shine', label: 'Rings on the water from the notes · chorus', set: 'How Deep', group: 'sea-drops' },
+  { id: 'sea-drops-dawn', label: 'Rings on the water from the notes · first light', set: 'How Deep', group: 'sea-drops' },
+  { id: 'sea-drops-morning', label: 'Rings on the water from the notes · morning', set: 'How Deep', group: 'sea-drops' }
 )
+
+// Round of 2026-12-19: Pause for a Little While's contrast, Chan Chan's storm, Resistiendo's return.
+EFFECTS.push(
+  { id: 'confetti', label: 'Sparkle confetti (gusts on the kick)', set: 'Pause', group: 'confetti' },
+  { id: 'confetti-light', label: 'Sparkle confetti · lighter (final section)', set: 'Pause', group: 'confetti' },
+  { id: 'sunburst-frenzy-soft', label: 'Sunburst · warm, tamer (final section)', set: 'Pause', group: 'sunburst' },
+  { id: 'sunburst-frenzy', label: 'Sunburst · every color (spectrum rays)', set: 'Pause', group: 'sunburst' },
+  { id: 'city-frenzy', label: 'Lights on the horizon · every color (spectrum)', set: 'Pause', group: 'city' },
+  { id: 'rings-frenzy', label: 'Sky rings · every color, kick only', set: 'Pause', group: 'sky-rings' },
+  { id: 'aurora-calm', label: 'Aurora · calm (breathes with the music)', set: 'Pause', group: 'aurora' },
+  { id: 'aurora-flow', label: 'Aurora · more momentum', set: 'Pause', group: 'aurora' },
+  { id: 'aurora-rise', label: 'Aurora · build-up, stretching upward', set: 'Pause', group: 'aurora' },
+  { id: 'sunburst-desert', label: 'Sun rays behind the stage (spectrum)', set: 'Chan Chan', group: 'sunburst' },
+  { id: 'lightning-hits', label: 'Lightning on every chan (stop-time)', set: 'Chan Chan' },
+  { id: 'rain-storm', label: 'Rain · downpour', set: 'Chan Chan', group: 'rain' },
+  { id: 'rain-drizzle', label: 'Rain · thin, the storm holding its breath', set: 'Chan Chan', group: 'rain' },
+  { id: 'ripples-squall', label: 'Ripples on the wet road (notes and drums)', set: 'Chan Chan', group: 'ripples' },
+  { id: 'ripples-dread', label: 'Floor ripples · the tic-toc (steel), kicks (red)', set: 'Resist · Stage', group: 'ripples' },
+  { id: 'rings-dread', label: 'Sky rings · dark red, from the stage (kick)', set: 'Resist · Stage', group: 'sky-rings' },
+  { id: 'rings-gaze', label: 'Sky rings · from the eye (kick and snare)', set: 'Resist · Stage', group: 'sky-rings' },
+  { id: 'sunburst-dread', label: 'Sunburst · blood-red rays (spectrum)', set: 'Resist · Stage', group: 'sunburst' },
+  { id: 'spots-dread', label: 'Spots · red searchlights, slow', set: 'Resist · Stage', group: 'song-spots' },
+  { id: 'spots-attack', label: 'Spots · the attack (red, snapping)', set: 'Resist · Stage', group: 'song-spots' }
+)
+
+const AURORA_BY_EFFECT: Record<string, AuroraMode> = {
+  'aurora-calm': 'calm',
+  'aurora-flow': 'flow',
+  'aurora-rise': 'rise'
+}
+
+const NOTE_STARS_BY_EFFECT: Record<string, NoteStarsMode> = {
+  'note-stars-dusk': 'dusk',
+  'note-stars-night': 'night',
+  'note-stars-groove': 'groove'
+}
+const SEA_DROPS_BY_EFFECT: Record<string, SeaDropsMode> = {
+  'sea-drops-moon': 'moon',
+  'sea-drops-shine': 'shine',
+  'sea-drops-dawn': 'dawn',
+  'sea-drops-morning': 'morning'
+}
 
 export const EFFECT_SETS: string[] = EFFECTS.map((e) => e.set).filter((s, i, all) => all.indexOf(s) === i)
 
@@ -430,7 +490,8 @@ const ROCK_BY_EFFECT: Record<string, RockMode> = {
   'rock-solo': 'solo',
   'rock-hush': 'hush',
   'rock-finale': 'finale',
-  'rock-luna': 'luna'
+  'rock-luna': 'luna',
+  'rock-luna-lights': 'luna-lights'
 }
 
 const TENTACLES_BY_EFFECT: Record<string, TentacleMode> = {
@@ -442,7 +503,9 @@ const TENTACLES_BY_EFFECT: Record<string, TentacleMode> = {
 const RAIN_BY_EFFECT: Record<string, RainMode> = {
   'rain-soft': 'soft',
   'rain-light': 'light',
-  'rain-heavy': 'heavy'
+  'rain-heavy': 'heavy',
+  'rain-storm': 'storm',
+  'rain-drizzle': 'drizzle'
 }
 
 const LIQUID_BY_EFFECT: Record<string, LiquidMode> = {
@@ -506,7 +569,9 @@ const CITY_BY_EFFECT: Record<string, CityMode> = {
   'city-sickly': 'sickly',
   'city-acid': 'acid',
   'city-gold': 'gold',
-  'city-dawn': 'dawn'
+  'city-dawn': 'dawn',
+  'city-lanterns': 'lanterns',
+  'city-frenzy': 'frenzy'
 }
 
 const SUNBURST_BY_EFFECT: Record<string, SunburstMode> = {
@@ -514,7 +579,11 @@ const SUNBURST_BY_EFFECT: Record<string, SunburstMode> = {
   'sunburst-heavy': 'heavy',
   'sunburst-jazz': 'jazz',
   'sunburst-clash': 'clash',
-  'sunburst-gold': 'gold'
+  'sunburst-gold': 'gold',
+  'sunburst-frenzy': 'frenzy',
+  'sunburst-frenzy-soft': 'frenzySoft',
+  'sunburst-desert': 'desert',
+  'sunburst-dread': 'dread'
 }
 
 const RIPPLES_BY_EFFECT: Record<string, RippleMode> = {
@@ -522,21 +591,28 @@ const RIPPLES_BY_EFFECT: Record<string, RippleMode> = {
   'ripples-drums': 'drums',
   'ripples-jazz': 'jazz',
   'ripples-storm': 'storm',
-  'ripples-alien': 'alien'
+  'ripples-alien': 'alien',
+  'ripples-squall': 'squall',
+  'ripples-dread': 'dread'
 }
 
 const SKY_RINGS_BY_EFFECT: Record<string, SkyRingMode> = {
   'rings-lone': 'lone',
   'rings-groove': 'groove',
   'rings-heavy': 'heavy',
-  'rings-clash': 'clash'
+  'rings-clash': 'clash',
+  'rings-frenzy': 'frenzy',
+  'rings-dread': 'dread',
+  'rings-gaze': 'gaze'
 }
 
 const SONG_SPOTS_BY_EFFECT: Record<string, SongSpotStyle> = {
   'spots-groove': 'groove',
   'spots-funk': 'funk',
   'spots-clash': 'clash',
-  'spots-sweep': 'sweep'
+  'spots-sweep': 'sweep',
+  'spots-dread': 'dread',
+  'spots-attack': 'attack'
 }
 
 const GLITTER_BY_EFFECT: Record<string, GlitterMode> = {
@@ -634,7 +710,7 @@ export function applyEffects(active: readonly string[]) {
   setDesert(active.includes('desert'))
   setRoadMoving(active.includes('road-moving'))
   setWind(active.includes('wind'))
-  setLightning(active.includes('lightning'))
+  setLightning(active.includes('lightning'), active.includes('lightning-hits'))
   setDistantThunder(active.includes('distant-thunder'))
   setMembraneMood((sky && MOOD_BY_SKY[sky]) ?? 'calm')
   setTunnel(active.includes('tunnel'))
@@ -645,8 +721,12 @@ export function applyEffects(active: readonly string[]) {
   setClimax(active.includes('climax'))
   setSuspend(active.includes('suspend'))
   setDissolve(active.includes('dissolve'))
-  setSpotsDance(active.includes('spots-dance') || active.includes('spots-dance-slow'), active.includes('spots-dance') ? 1 : 0.5)
+  const dance = active.includes('spots-dance') ? 1 : active.includes('spots-dance-easy') ? 0.67 : active.includes('spots-dance-slow') ? 0.5 : 0
+  setSpotsDance(dance > 0, dance > 0 ? dance : 1)
   setEmbers(active.includes('embers-fall'), active.includes('embers-rise'), active.includes('embers-drift'))
+  const aurora = active.find((id) => AURORA_BY_EFFECT[id] !== undefined)
+  setAurora(aurora === undefined ? null : AURORA_BY_EFFECT[aurora])
+  setConfetti(active.includes('confetti') ? 'full' : active.includes('confetti-light') ? 'light' : null)
   setLeaves(active.includes('leaves'))
   setPlanet(active.includes('planet'))
   const rock = active.find((id) => ROCK_BY_EFFECT[id] !== undefined)
@@ -676,7 +756,9 @@ export function applyEffects(active: readonly string[]) {
   const liquid = active.find((id) => LIQUID_BY_EFFECT[id] !== undefined)
   setLiquid(liquid === undefined ? null : LIQUID_BY_EFFECT[liquid])
   const songSpots = active.find((id) => SONG_SPOTS_BY_EFFECT[id] !== undefined)
-  setSongSpots(songSpots === undefined ? null : SONG_SPOTS_BY_EFFECT[songSpots])
+  const lunaFan = active.find((id) => id.startsWith('luna-fan-'))
+  if (lunaFan !== undefined) setSongSpots('luna', Number(lunaFan.slice('luna-fan-'.length)))
+  else setSongSpots(songSpots === undefined ? null : SONG_SPOTS_BY_EFFECT[songSpots])
   const strings = active.find((id) => STRINGS_BY_EFFECT[id] !== undefined)
   setStrings(strings === undefined ? null : STRINGS_BY_EFFECT[strings])
   const trace = active.find((id) => TRACE_BY_EFFECT[id] !== undefined)
@@ -689,6 +771,10 @@ export function applyEffects(active: readonly string[]) {
   setHeroLight(hero === undefined ? null : HERO_BY_EFFECT[hero])
   const lighters = active.find((id) => LIGHTERS_BY_EFFECT[id] !== undefined)
   setLighters(lighters === undefined ? null : LIGHTERS_BY_EFFECT[lighters])
+  const noteStars = active.find((id) => NOTE_STARS_BY_EFFECT[id] !== undefined)
+  setNoteStars(noteStars === undefined ? null : NOTE_STARS_BY_EFFECT[noteStars])
+  const seaDrops = active.find((id) => SEA_DROPS_BY_EFFECT[id] !== undefined)
+  setSeaDrops(seaDrops === undefined ? null : SEA_DROPS_BY_EFFECT[seaDrops])
   const city = active.find((id) => CITY_BY_EFFECT[id] !== undefined)
   setCityLights(city === undefined ? null : CITY_BY_EFFECT[city])
   const sunburst = active.find((id) => SUNBURST_BY_EFFECT[id] !== undefined)
@@ -701,7 +787,8 @@ export function applyEffects(active: readonly string[]) {
   setTossaSun(active.includes('sun-low') ? 'low' : active.includes('sunrise') ? 'rise' : null)
   setTossaCoast(active.includes('tossa-coast'), active.includes('lighthouse'), active.includes('sailboat'))
   const glitter = active.find((id) => GLITTER_BY_EFFECT[id] !== undefined)
-  setGlitter(glitter === undefined ? null : GLITTER_BY_EFFECT[glitter])
+  // Softer glints in the red moon's songs (How Deep Is Your Love); Tossa de Mar keeps the crisp ones.
+  setGlitter(glitter === undefined ? null : GLITTER_BY_EFFECT[glitter], active.includes('moon'))
   const gulls = active.find((id) => GULLS_BY_EFFECT[id] !== undefined)
   setGulls(gulls === undefined ? null : GULLS_BY_EFFECT[gulls])
   const orbs = active.find((id) => ORBS_BY_EFFECT[id] !== undefined)

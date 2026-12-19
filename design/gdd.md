@@ -68,6 +68,8 @@ A new effect that flashes, snaps colors or pulses with the beat must check `comf
 - **Beat-locked layer** (heavier sections): a squash on beats 2 and 4 from the song's beat clock, `exp(−5 × fraction of the beat)`, 0.1–0.12 deep. It sits on top of the bass swell, not in place of it.
 - **Without analysis** (mobile, Bevy, silence) the level stays 0: everything rests at its base size and 55 % glow.
 
+- **Speaker cones** (owner, 2026-12-19: in every song, very subtle): the sixteen cones of the two giant amp stacks beside the stage move with the deep notes (`src/show/speakerCones.ts`, always on). Each pushes out up to 16 cm, widens up to 7 % and its dust cap swells up to 40 % with `feel.bass` (round 2, owner: the first amounts, 3.5 cm and 8 %, could only be seen from right in front; it must read from the back of the audience area). Round 3 (owner: visible enough now; the shrinking looked too damped, half as much): they fall back at 6/s, twice as fast as `feel.bass`. Round 4 (owner: the damping is good; the change in size a tad less, about 20 %): 12.8 cm, 5.6 % and 32 %. The model's cones are baked into one mesh, so each is covered by a cone and cap made in code, as children of the tower entities. `[agent-decided: the amounts; the code-made cones' color may differ slightly from the model's]` Not checked in-world.
+
 ## Songs, set list and timeline
 
 - **Owner (2026-11-23): all marker times are positions in the backing-track file**, not offsets from where the audio becomes detectable. The kickoff detector maps the recognised moment back onto the file clock (music start + anchor + time since anchor). "Start now" means file time 0.
@@ -100,7 +102,8 @@ A new effect that flashes, snaps colors or pulses with the beat must check `comf
   - A visitor who arrives mid-song doesn't join that song's timeline. They keep the last effects the admin toggled.
   - Clients without audio analysis (mobile, Bevy) never detect the start. They only follow Start now and the admin's manual toggles.
 - **Set list (owner, 2026-11-27):** seven songs, in this order: Pause for a Little While, Chan Chan, 5 años después, Luna roja, How Deep Is Your Love, Schadenfreude, Demasiado. About 39:15 from the first file's start to the last song's last sound (38:42 of music without the count-ins; 39:24 with the 1.5 s chirps). `src/show/songs.ts` lists them in that order, each with its own timeline.
-- **Shelved songs (owner, 2026-11-27):** Tossa de Mar, Eucalidian Membrane, Resistiendo, Veiled Incantations, base-impro, Bossa Super Nova 2, Vista desde arriba and You Were Already There are out of the set list and the panel. Their originals and chirped copies are in `songs/shelved/` (the old 15-track analysis is in `songs/shelved/features/`). The timelines of Tossa de Mar, Eucalidian Membrane and Resistiendo are in the git history (commit 38c00b2). Their effects stay in the Effect presets tab, so they can be reused in other songs. `trackFingerprints.ts` and `localSongFiles.ts` were regenerated for the seven tracks; the kept fingerprints came out identical.
+- **Set list (owner, 2026-12-19):** Resistiendo is back, eight songs, about 45:40 from the first file's start to the last song's last sound. Order: Pause for a Little While, Chan Chan, Resistiendo, 5 años después, Luna roja, How Deep Is Your Love, Schadenfreude, Demasiado. Resistiendo's position is `[agent-decided]`.
+- **Shelved songs (owner, 2026-11-27; Resistiendo back on 2026-12-19):** Tossa de Mar, Eucalidian Membrane, Veiled Incantations, base-impro, Bossa Super Nova 2, Vista desde arriba and You Were Already There are out of the set list and the panel. Their originals and chirped copies are in `songs/shelved/` (the old 15-track analysis is in `songs/shelved/features/`). The timelines of Tossa de Mar, Eucalidian Membrane and Resistiendo are in the git history (commit 38c00b2). Their effects stay in the Effect presets tab, so they can be reused in other songs. `trackFingerprints.ts` and `localSongFiles.ts` were regenerated for the seven tracks; the kept fingerprints came out identical.
 - **Panel visibility:** admins only. The tabs are inside the Admin Tools panel and use its admin list.
 
 ## Admin panel
@@ -201,9 +204,23 @@ Built in `src/show/desert.ts`, `src/show/lightning.ts` and `CHAN_CHAN` in `src/s
 - 1:42 storm: dark sky, bolts visible in front of the audience, 4 strikes in ~3 s on music hits, debris flying.
 - The live-stream version is not tested yet. Lightning on the live stream depends on Decentraland's own analysis values, but the trigger is relative only, so the scale of those values shouldn't matter.
 
+
+**Round of 2026-12-19: layers that follow the music** (owner: improve Chan Chan; everything below is `[agent-decided]`, not checked in-world):
+- **Under the sun** (0:00–1:09 and 4:16–4:50): the sun's rays fan out behind the stage, pale gold, one frequency band a ray (`sunburst-desert`, 5 años después's sunburst in another palette).
+- **The storm** (1:42, 3:22, 4:50): real rain, a cold grey downpour that thickens with the music's swells (`rain-storm`), and white ripples on the wet road for the notes, kicks and snares (`ripples-squall`).
+- **The stop-time part** (now from 2:08.1, where the performer's strums start; it was 2:09): the rain thins to a drizzle and **a bolt of lightning lands on every "chan"** (`lightning-hits`, the same hit list the performer strums, `CHAN_CHAN_HITS`), nothing in between. One short flash a hit, at least 0.3 s apart and never more than three in a second; from 2:52 the list is the loudest hits only, a best guess. Toggled by hand outside the song it behaves like `lightning`.
+- **The near-silence** (3:58): drizzle. **The sun comes out** (4:16): the rain stops, the rays return.
+
+**Owner on that round (2026-12-19):**
+- **No rings on the ground:** they make no sense on the road. Removed.
+- **No raindrops:** falling straight down, they broke the impression of driving. Removed (the alternative offered was slanting them with the road).
+- **Less lightning, on the main accented beats heard in the sound:** it felt constant. The bolt on every "chan" is gone; all storm parts use the accent detector again, with stricter ratios and a 3 s cooldown: about 10 strikes a minute in the loud storm parts and 6 in the stop-time part, measured on the track's analysis (it was about 30 and 13). `[agent-decided: the amounts]`
+- **The final storm (4:50):** the road stays still.
+- "Road stops" is back at 2:09. The sun's rays stay. `rain-storm`, `rain-drizzle`, `ripples-squall` and `lightning-hits` remain in the panel, unused by the song.
+
 ## Eucalidian Membrane — 4D corridor (owner, 2026-11-23)
 
-> **Shelved (owner, 2026-11-27):** not in the set list. Track in `songs/shelved/`, timeline in the git history (commit 38c00b2), effects still in the panel.
+> **Back in the set (owner, 2026-12-19):** "bring back Resistiendo, bring it back to the debug panel, and prepare it to be part of the set, and make the visuals awesome". It was shelved from 2026-11-27 to 2026-12-19; its tentacles also play in Demasiado and Schadenfreude. See the round of 2026-12-19 below.
 
 **Owner's vision:** mysterious; weird geometric shapes and physics; strange shifting shapes that seem to have more than 3 dimensions; particles and strange skyboxes at times; a sense of always moving forward.
 
@@ -275,6 +292,17 @@ Built in `src/show/spots.ts`, `src/show/embers.ts`, the new sky presets in `src/
   - The Membrane's particle systems are never on during this song, so the scene's live-particle budget holds.
 - Both textures come from `tools/make-pause-textures.py`.
 - The sky now takes the shorter way round when the time of day changes (21:00 → 18:30 used to sweep through almost a full day).
+
+
+**Round of 2026-12-19: the contrast** (owner: the over-the-top start and end against the calm parts is the song; accentuate it, the calm parts very soothing. The layers are `[agent-decided]`, not checked in-world):
+- **The frenzy** (0:01.7–0:28.1 and 3:33.5 to the end) piles everything on, all of it following the music: a confetti storm in every color over the crowd, thicker the louder it gets, a gust on every kick (`confetti`, `src/show/confetti.ts`, at most 660 particles); a sunburst in every color behind the stage, one band a ray (`sunburst-frenzy`); the horizon full of colored lights, one band each (`city-frenzy`); rings across the sky on kick and snare (`rings-frenzy`). All of it starts and stops within a third of a second: on the last hit the confetti in the air is removed, the rings are cleared, the rays and lights are gone.
+- **The calm parts** get one slow thing: nine tall curtains of light beyond the stage and round to the sides, an aurora in rose, violet and peach (`aurora-calm`, `src/show/aurora.ts`). Each breathes with one band and the overall swell, following them over about a second, so nothing lands on a hit. It fades in over 6 s after the frenzy, drifts a little faster with a touch of teal at 2:14 (`aurora-flow`), and stretches upward and brightens through each build-up (`aurora-rise`). The frenzy's return cuts it off in half a second.
+- Textures: `aurora-curtain.png`, `confetti.png` (`tools/make-pause-textures.py`).
+
+**Round 2 of the frenzy** (owner, 2026-12-19: "a bit too much", the final section most of all; the lights a little less fast; the falling pieces a sprite and less colorful). Amounts are `[agent-decided]`, not checked in-world:
+- **Confetti:** soft four-point sparkles (`confetti.png`) in two warm ranges, gold to warm white and rose to peach, about a third fewer. No more plain rectangles in every color.
+- **Opening frenzy:** the spotlights dance at two thirds of their speed (`spots-dance-easy`); the sunburst is shorter and dimmer and changes color once a bar, not every two beats; the sky rings go out on the kick only; the colored lights on the horizon are removed.
+- **Final section (3:33.5):** tamer still: spotlights at half speed (`spots-dance-slow`), under half the confetti with softer gusts (`confetti-light`), a shorter sunburst in warm colors only (`sunburst-frenzy-soft`), no sky rings.
 
 ## Demasiado — heavy epic rock (owner, 2026-11-23)
 
@@ -390,6 +418,8 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 - **Corner bursts** (rock mode `luna`): in the hard riff, flames burst outward from the screen's upper corners on the snare (beats 3 and 7 both corners, 4½ and 8 alternating) and on the riff's first beat.
 - **Between songs** (`src/show/show.ts`): arming or starting a song applies its opening look at once; stopping a song (panel or test player) resets to the default look.
 - **Admin panel:** two new sets, "Luna · Sky" and "Luna".
+- **Round 2** (owner, 2026-12-19) `[agent-decided: the details]`, not checked in-world. **Interlude** (1:48.9): more going on, softly matching the music: twenty soft rose and amber lights over the sea, each swelling gently with one frequency band (`city-lanterns`, 5 años's horizon lights in another palette). **Upbeat** (2:14.5): it builds, so stage lights join the two yellow spots every 8 bars (2:40.1 the outer towers, 3:05.7 the inner towers, 3:31.3 the bar, 3:56.9 the deck: ten in all), raised in a fan, yellow and amber, each beam's brightness and width following the lows as the first two do (`luna-fan-*`, `spots.ts`); the three truss spots keep lighting the stage. **Hard riff** (4:22.5): no flames for its first 4-bar phrase, only the spots (`rock-luna-lights`); the flames come in with a hit at 4:35.3.
+- **Stars lit by the notes** (owner, 2026-12-19: Luna Roja and How Deep Is Your Love are chill, so be subtle, less is more; `src/show/noteStars.ts`, effects `note-stars-*`) `[agent-decided]`: the one layer added here that follows the music. Every note heard lights one star in the sky over the sea, which fades over 4–6 s: higher notes light stars higher up, louder ones brighter. At most one star every 0.9 s from the guitar's entrance (0:24), every 0.6 s in the interlude and the slow build, every 0.3 s in the upbeat; none in the hard riff or the silence. With no analysis a star lights by itself every 2.6 s. Calm visuals: stars swell in over 1.5 s. Not checked in-world.
 
 ## How Deep Is Your Love — after Luna Roja, same moonlit sea (owner, 2026-11-24)
 
@@ -420,6 +450,7 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 - Not checked in-world. To watch for: the sun disc at 21:00 with its direction set (Luna Roja hides it the same way, so it should show), and the red moon in a morning sky.
 
 - **Beat:** a steady 95.865 BPM with a downbeat at 0.04 s; 4/4, kicks on 1 and 3, snare on 2 and 4. The moon flares on the snare hits heard in the stream (`snare: 'live'`), not on fixed beat places. Markers 0.02 s before the bar line nearest the owner's time. 1:56 and 2:56 moved to 1:57.7 and 2:57.8: the verse starts six bars into the breeze part, as at 0:42 → 0:57.6. The three highlights are 13 bars apart.
+- **Rings on the water** (owner, 2026-12-19: subtle, less is more; `src/show/seaDrops.ts`, effects `sea-drops-*`) `[agent-decided]`: the one layer added here that follows the music. Every note heard opens a slow ring on the sea beside the pier or beyond the stage, widening to 4–10 m and fading over about 4 s: louder notes open wider rings, low notes fall near the pier. From the guitar's entrance (0:22.55) to the end: dim rose-silver at night (at most one every 0.8 s), a little brighter in the choruses, pale gold from first light, warm white once the sun is up. With no analysis a ring opens by itself every 3.2 s. Not checked in-world.
 - **New effects** ("How Deep" set in the admin panel): fourteen sky looks, `moon-up`, `moon-swell`, `sunrise`. The glitter and the gulls are Tossa de Mar's; everything else is Luna Roja's.
 
 ## Resistiendo — something lurking, waiting to attack (owner, 2026-11-24)
@@ -460,6 +491,17 @@ Built in `src/show/rock.ts`, `src/show/leaves.ts`, the rock style in `src/show/s
 **Round 3** (owner, 2026-11-25):
 - The pendulum's handle (arm, collars, hub, socket) looked white. It now has the blade body's grey and glows exactly as much as the blade's body, glinting with it.
 - The eye's closing felt laggy (it took 9 s). Now the lids drop to a slit in 0.7 s, it peeps through it for 2.5 s (the lids flutter slightly and it keeps following you), then shuts in 0.35 s.
+
+
+**Round of 2026-12-19: back in the set** (owner; everything below is `[agent-decided]` and not checked in-world):
+- **The track** is back in `songs/backing-tracks` and `songs/with-chirp`; its fingerprint is added to `trackFingerprints.ts` (the others untouched), its clip and analysis to `assets/Audio/test-songs/` (4.6 MB at 96 kbps), so it is in the Set list and Test player tabs again.
+- **Place in the order:** third, after Chan Chan (its storm leads into the dark) and before 5 años después (the drone fades into the night rain). `[OPEN: owner to confirm the position]`
+- **No performer part yet:** the song predates the performer's cues. `[OPEN: which guitar, which emotes and where]`
+- **The timeline** is the one that was shelved, plus layers that follow the music:
+  - A ripple on the floor for every note of the tic-toc, cold steel, and a blood-red one for every kick: in the dark opening (which had nothing moving for its first 44 s), up to the drums, in the quiet middle and at the end (`ripples-dread`).
+  - From the distorted guitars (2:02.5): the stage lights as slow red searchlights (`spots-dread`).
+  - In the drums section (2:20): short blood-red rays behind the stage, one band a ray (`sunburst-dread`), and dark red rings across the sky on the kick (`rings-dread`). The rays stop before the eye opens, because long rays would cross it.
+  - In the climax (4:39.6): the rings burst from the eye itself on kick and snare (`rings-gaze`), and the stage lights snap from pose to pose every two beats in reds that change once a bar (`spots-attack`). Never a color change on the beat: saturated red.
 
 ## 5 años después — five years later: rain, a 70s light show, dawn (owner, 2026-11-25)
 

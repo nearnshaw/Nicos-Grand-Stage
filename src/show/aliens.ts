@@ -707,7 +707,7 @@ function updateRings(dt: number) {
       return
     }
     show(r.pivot, true)
-    const speed = (glyphMode === 'ring' ? 8 : glyphMode === 'halo' ? 50 : 30) * (max ? 1.6 : 1) * (i === 0 ? 1 : -1.5)
+    const speed = (glyphMode === 'ring' ? 8 : glyphMode === 'halo' ? 25 : 30) * (max ? 1.6 : 1) * (i === 0 ? 1 : -1.5)
     r.angle += dt * speed
     const tr = Transform.getMutable(r.pivot)
     // The tilted ring's lean swings slowly round, so it never crosses the sky the same way twice.

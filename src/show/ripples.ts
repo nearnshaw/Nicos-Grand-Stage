@@ -18,12 +18,19 @@ import { getSongBeat } from './show'
 //           a green ripple for every hit, teal to violet ones for the notes
 //  'storm'  the sad melody's return: gold ripples for notes, kicks and snares alike; the hardest
 //           kicks also light the clouds like sheet lightning (at most one every 2.5 s)
+//  'squall' Chan Chan's storm (another song): cold white ripples on the wet road, for notes,
+//           kicks and snares; the lightning is lightning.ts's
+//  'dread'  Resistiendo (another song): a cold steel ripple for every note of the tic-toc, a
+//           blood-red one for every kick and bass note
 //
 // Rings in the sky, widening from one point and fading, one for every kick and bass note:
 //  'lone'    the funky bass break: from the lone oil blob
 //  'groove'  the 70s groove: from the middle of the sunburst, behind the stage
 //  'heavy'   heavier: wider, hotter, and a smaller one on the snare
 //  'clash'   the dissonant groove: acid green and magenta, kick and snare
+//  'frenzy'  Pause for a Little While's frenzy (another song): every color, kick only
+//  'dread'   Resistiendo's drums (another song): dark red, from behind the stage, kick only
+//  'gaze'    Resistiendo's climax: red, from the eye in the sky, kick and snare
 //
 // With no analysis (mobile, Bevy, silence) a ripple lands about once a second like plain rain, and
 // while a song runs the sky rings go out on beats 1 and 3.
@@ -46,9 +53,31 @@ const CALM_GAP = 1.2
 const SHEET_GAP = 2.5 // seconds between sheet-lightning flickers
 const LOW_NOTE: RGB = [1, 0.6, 0.3]
 const HIGH_NOTE: RGB = [0.6, 0.8, 1]
+const BEAST_EYE = Vector3.create(64, FLOOR_Y + 46, 128.5) // just in front of beast.ts's eye in the sky
+const FRENZY: RGB[] = [
+  [1, 0.1, 0.6],
+  [1, 0.8, 0.1],
+  [0.1, 0.9, 1],
+  [0.6, 0.2, 1],
+  [0.3, 1, 0.3],
+  [1, 0.4, 0.05]
+]
+const DREAD: RGB[] = [
+  [0.7, 0.03, 0.03],
+  [0.9, 0.12, 0.04]
+]
+const GAZE: RGB[] = [
+  [1, 0.05, 0.03],
+  [1, 0.3, 0.08]
+]
+const STEEL_LOW: RGB = [0.5, 0.62, 0.72]
+const STEEL_HIGH: RGB = [0.9, 0.95, 1]
+const BLOOD: RGB = [0.85, 0.06, 0.04]
+const WET_LOW: RGB = [0.7, 0.8, 0.95]
+const WET_HIGH: RGB = [1, 1, 1]
 
-export type RippleMode = 'notes' | 'drums' | 'jazz' | 'storm' | 'alien'
-export type SkyRingMode = 'lone' | 'groove' | 'heavy' | 'clash'
+export type RippleMode = 'notes' | 'drums' | 'jazz' | 'storm' | 'alien' | 'squall' | 'dread'
+export type SkyRingMode = 'lone' | 'groove' | 'heavy' | 'clash' | 'frenzy' | 'dread' | 'gaze'
 
 type Ring = {
   entity: Entity
@@ -78,6 +107,14 @@ export function setRipples(next: RippleMode | null) {
 }
 
 export function setSkyRings(next: SkyRingMode | null) {
+  // Pause for a Little While's frenzy stops at once: its rings in the air go with it.
+  if (skyMode === 'frenzy' && next === null) {
+    for (const r of skyRings) {
+      if (r.life === 0) continue
+      r.life = 0
+      VisibilityComponent.getMutable(r.entity).visible = false
+    }
+  }
   skyMode = next
 }
 
@@ -138,12 +175,14 @@ function skyRing(strength: number, small: boolean) {
   if (skyMode === null || now - lastSky < (comfort.on ? CALM_GAP : SKY_GAP)) return
   lastSky = now
   colorStep += 1
-  const palette = skyMode === 'lone' ? ANOS.dark : skyMode === 'groove' ? ANOS.seventies : skyMode === 'heavy' ? ANOS.hot : ANOS.duo
+  const palette =
+    skyMode === 'lone' ? ANOS.dark : skyMode === 'groove' ? ANOS.seventies : skyMode === 'heavy' ? ANOS.hot : skyMode === 'frenzy' ? FRENZY : skyMode === 'dread' ? DREAD : skyMode === 'gaze' ? GAZE : ANOS.duo
   const color = palette[colorStep % palette.length]
-  const reach = (skyMode === 'heavy' ? 1.25 : 1) * (small ? 0.55 : 1) * (0.7 + 0.3 * strength)
+  const reach = (skyMode === 'heavy' || skyMode === 'gaze' ? 1.25 : 1) * (small ? 0.55 : 1) * (0.7 + 0.3 * strength)
   const ring = take(skyRings)
   Transform.getMutable(ring.entity).rotation = skyMode === 'lone' ? FACE_FROM_BLOB : FACE_CROWD
   if (skyMode === 'lone') start(ring, LONE_BLOB, 30, 95 * reach, 1.7, color, 1.6)
+  else if (skyMode === 'gaze') start(ring, BEAST_EYE, 30, 130 * reach, 1.8, color, small ? 1.1 : 1.7)
   else start(ring, STAGE_CENTER, 22, 120 * reach, 1.8, color, small ? 1.1 : 1.6)
 }
 
@@ -158,11 +197,17 @@ function hear() {
           ? mix([0.1, 0.9, 0.75], [0.6, 0.3, 1], feel.pitch)
           : storm
           ? mix(ANOS.gold[1], ANOS.gold[2], feel.pitch)
+          : rippleMode === 'squall'
+          ? mix(WET_LOW, WET_HIGH, feel.pitch)
+          : rippleMode === 'dread'
+          ? mix(STEEL_LOW, STEEL_HIGH, feel.pitch)
           : mix(LOW_NOTE, HIGH_NOTE, feel.pitch)
       ripple(2.5 + 6 * feel.note, color, 1 + 0.6 * feel.note)
     }
     if (feel.kick > 0 && rippleMode !== 'notes') {
-      ripple(7 + 9 * feel.kick, jazz ? ANOS.sickly[0] : storm ? ANOS.gold[0] : rippleMode === 'alien' ? [0.3, 1, 0.3] : [1, 0.8, 0.6], 1.3 + 0.7 * feel.kick)
+      const kickColor: RGB =
+        jazz ? ANOS.sickly[0] : storm ? ANOS.gold[0] : rippleMode === 'alien' ? [0.3, 1, 0.3] : rippleMode === 'squall' ? WET_LOW : rippleMode === 'dread' ? BLOOD : [1, 0.8, 0.6]
+      ripple(7 + 9 * feel.kick, kickColor, 1.3 + 0.7 * feel.kick)
       // The hardest hits of the return light the clouds (skyReactive drops it in calm visuals).
       if (storm && feel.kick > 0.8 && now - lastSheet > SHEET_GAP) {
         lastSheet = now
@@ -170,16 +215,19 @@ function hear() {
       }
     }
     if (feel.snare > 0 && storm) ripple(4 + 5 * feel.snare, ANOS.gold[3], 1.2)
+    if (feel.snare > 0 && rippleMode === 'squall') ripple(4 + 5 * feel.snare, WET_HIGH, 1.1)
   }
   if (feel.kick > 0) skyRing(feel.kick, false)
-  if (feel.snare > 0 && (skyMode === 'heavy' || skyMode === 'clash')) skyRing(feel.snare, true)
+  if (feel.snare > 0 && (skyMode === 'heavy' || skyMode === 'clash' || skyMode === 'gaze')) skyRing(feel.snare, true)
 }
 
 // No analysis on this client: plain rain on the floor, sky rings on beats 1 and 3.
 function idle() {
   if (rippleMode !== null && now >= nextIdle) {
     nextIdle = now + 0.6 + Math.random() * 0.9
-    ripple(3 + Math.random() * 4, rippleMode === 'storm' ? ANOS.gold[0] : rippleMode === 'jazz' ? ANOS.sickly[2] : rippleMode === 'alien' ? [0.3, 1, 0.3] : HIGH_NOTE, 0.9)
+    const idleColor: RGB =
+      rippleMode === 'storm' ? ANOS.gold[0] : rippleMode === 'jazz' ? ANOS.sickly[2] : rippleMode === 'alien' ? [0.3, 1, 0.3] : rippleMode === 'dread' ? STEEL_LOW : rippleMode === 'squall' ? WET_HIGH : HIGH_NOTE
+    ripple(3 + Math.random() * 4, idleColor, 0.9)
   }
   const sb = getSongBeat()
   const beat = sb === null ? null : Math.floor(sb.beat)
