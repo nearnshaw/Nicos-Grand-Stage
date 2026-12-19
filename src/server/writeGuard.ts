@@ -9,6 +9,11 @@ import { engine } from '@dcl/sdk/ecs'
 // Writes this refuses in normal play, all harmless, each kept on the client that made it:
 //  - core::VideoPlayer / core::GltfNodeModifiers on the Stage Screen (network id 8002): the screen's
 //    video is set by the server through ScreenState, and every client applies it locally;
+//  - core-schema::Sync-Components on the Stage Screen: at start every client's Admin Toolkit rewrites
+//    the screen's sync list without VideoPlayer, to carry video over its own message bus. The server
+//    keeps VideoPlayer synced, and equal to ScreenState (applyScreenToVideo in server/server.ts), so
+//    what it sends back is the admin's video. Refused, unlike in a scene where the toolkit's bus
+//    drives the screen: there the server's copy is the default clip, and casts flip back to it;
 //  - asset-packs::VideoControlState on the Admin Toolkit entity (8000): only the stream key's expiry,
 //    which each admin's panel fetches for itself. Refusing it also keeps the server from creating
 //    that entity, whose arrival would break the next client's own syncEntity(…, 8000).

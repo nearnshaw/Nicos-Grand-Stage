@@ -5545,7 +5545,7 @@
               },
               {
                 "entity": 3703,
-                "open": false,
+                "open": true,
                 "children": [
                   3704,
                   3705

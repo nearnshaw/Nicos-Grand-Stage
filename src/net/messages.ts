@@ -31,6 +31,14 @@ export const Messages = {
   // clock, the original file's 0:00 plays at `startAt`. Valid only for 30 s after Arm.
   chirpHeard: Schemas.Map({ songSeq: Schemas.Int, startAt: Schemas.Int64 }),
 
+  // A signed GET of comms-gatekeeper's /scene-admin, for the server to make itself (server/admins.ts):
+  // the URL signed and the x-identity-* headers from getHeaders(), as a JSON object.
+  adminHeaders: Schemas.Map({ url: Schemas.String, authHeaders: Schemas.String }),
+
+  // ── Server → every client ──
+  // The server's copy of the admin list is out of date: send fresh adminHeaders (net/adminList.ts).
+  adminHeadersWanted: Schemas.Map({}),
+
   // ── Server → one client ──
   refused: Schemas.Map({ action: Schemas.String, reason: Schemas.String })
 }

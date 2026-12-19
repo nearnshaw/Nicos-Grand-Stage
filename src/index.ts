@@ -31,6 +31,7 @@ import { setupPerformer } from './show/performer'
 import { setupCalmUi } from './calmUi'
 import { setupServerClock } from './net/clock'
 import { setupAdminBridge } from './net/adminBridge'
+import { setupAdminListOffers } from './net/adminList'
 import { setupStageAccess } from './stageAccess'
 
 export async function main() {
@@ -49,6 +50,8 @@ export async function main() {
   setupServerClock()
   // the Admin Toolkit's screen and announcement controls go through the server
   setupAdminBridge()
+  // signs the Admin Toolkit's admin-list request for the server, which cannot sign it (server/admins.ts)
+  setupAdminListOffers()
   // the performer's guitar, seen by everyone (scene wearable on the performer's avatar)
   setupSceneWearables()
   // performer panel: switch guitars and loop the guitar emotes
