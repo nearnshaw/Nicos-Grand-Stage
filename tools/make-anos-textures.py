@@ -5,6 +5,10 @@
                   marbled inside, like the projected oil of a 70s light show
   rain-streak.png 128×128 one falling drop: a thin vertical streak, brightest low down, fading at
                   both ends (a particle billboard, square, so the streak is narrow in it)
+  bokeh.png       128×128 an out-of-focus light: a flat soft disc with a brighter rim (cityLights.ts)
+  sun-ray.png     128×512 one ray of a 70s sunburst: narrow and bright at the bottom (the base),
+                  widening and fading toward the top (the tip); a plane's +Y is the image's top
+  ripple-ring.png 256×256 a ripple: a thin soft ring with a fainter one inside it (ripples.ts)
 Usage:
   uv run --with numpy --with pillow python -I tools/make-anos-textures.py assets/Images
 """
@@ -84,3 +88,28 @@ across = np.exp(-((x / 0.012) ** 2))
 along = smoothstep(0.04, 0.5, y) * smoothstep(0.98, 0.82, y)
 alpha = across * along
 save(alpha, np.ones((S, S, 3)), 'rain-streak.png')
+
+# ── Bokeh ──
+S = 128
+yy, xx = np.mgrid[0:S, 0:S]
+r = np.hypot((xx + 0.5) / S * 2 - 1, (yy + 0.5) / S * 2 - 1)
+disc = smoothstep(0.94, 0.8, r)
+rim = np.exp(-(((r - 0.8) / 0.07) ** 2))
+save(np.clip(disc * 0.5 + rim * 0.4, 0, 1) * smoothstep(0.98, 0.9, r), np.ones((S, S, 3)), 'bokeh.png')
+
+# ── Sunburst ray ──
+W, H = 128, 512
+yy, xx = np.mgrid[0:H, 0:W]
+x = (xx + 0.5) / W * 2 - 1  # -1..1 across
+t = 1 - (yy + 0.5) / H  # 0 at the base (image bottom), 1 at the tip (image top)
+half = 0.1 + 0.85 * t  # the ray's half-width along its length
+across = smoothstep(1.0, 0.55, np.abs(x) / half)
+along = smoothstep(0.0, 0.04, t) * (1 - smoothstep(0.35, 1.0, t)) ** 1.3
+save(across * along, np.ones((H, W, 3)), 'sun-ray.png')
+
+# ── Ripple ring ──
+S = 256
+yy, xx = np.mgrid[0:S, 0:S]
+r = np.hypot((xx + 0.5) / S * 2 - 1, (yy + 0.5) / S * 2 - 1)
+ring = np.exp(-(((r - 0.88) / 0.035) ** 2)) + 0.45 * np.exp(-(((r - 0.64) / 0.03) ** 2))
+save(np.clip(ring, 0, 1), np.ones((S, S, 3)), 'ripple-ring.png')

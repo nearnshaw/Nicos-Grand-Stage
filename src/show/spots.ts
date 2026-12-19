@@ -13,6 +13,7 @@ import { audio } from '../audio'
 import { comfort } from '../comfort'
 import { RGB } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
+import { feel } from './feel'
 import { createFixtureHead, FixtureHead, setFixtureLens } from './fixtures'
 import { getSongBeat } from './show'
 
@@ -168,6 +169,7 @@ type Head = {
 const heads: Head[] = []
 let on = false
 let danceOn = false
+let dancePace = 1
 let quickOut = false // the dance was the last thing on: fade out in DANCE_OUT_TIME
 let rockPose = 0
 let rockColor = 0
@@ -437,7 +439,9 @@ function setShown(show: boolean) {
   }
 }
 
-export function setSpotsDance(value: boolean) {
+// `pace`: share of the dance's sweep speed (Schadenfreude's guitar solo runs it at half).
+export function setSpotsDance(value: boolean, pace = 1) {
+  dancePace = pace
   danceOn = value
 }
 
@@ -446,6 +450,9 @@ function update(dt: number) {
   on = danceOn || style !== null
   if (on) quickOut = style === null
   rockSpots.hit = Math.max(0, rockSpots.hit - HIT_DECAY * dt)
+  // 5 años después, the heavier sections: the beams widen and the lamps brighten on every snare
+  // heard in the music (beats 2 and 4, 1.5 a second).
+  if ((songStyle === 'funk' || songStyle === 'clash') && feel.snare > 0) rockSpots.hit = Math.max(rockSpots.hit, 0.5 * feel.snare)
   presence = on ? Math.min(1, presence + dt / FADE_TIME) : Math.max(0, presence - dt / (quickOut ? DANCE_OUT_TIME : FADE_TIME))
   if (presence > 0 && !shown) {
     takeOverSpots()
@@ -473,7 +480,7 @@ function update(dt: number) {
     lastBeat = beat
   }
   // One full sweep every four beats; bass hits shove it forward.
-  swing += ((dt * bpm) / 60) * (Math.PI / 2) * (1 + kick * 1.5) * (calm ? CALM_SWING : 1)
+  swing += ((dt * bpm) / 60) * (Math.PI / 2) * (1 + kick * 1.5) * (calm ? CALM_SWING : 1) * (danceOn && style === null ? dancePace : 1)
 
   const grow = presence * presence * (3 - 2 * presence)
   // The rock poses snap; everything else glides.

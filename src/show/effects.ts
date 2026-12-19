@@ -7,10 +7,19 @@ import { setPlanet } from './planet'
 import { setMoon, setMoonLight, setSeaLights } from './luna'
 import { setSea, setSeaDay, setVenueWalls } from '../sea'
 import { setLunaSpots } from './lunaSpots'
-import { setBeastEye, setFillLights, setLurkers, setPendulum, setTentacles, setVeins, TentacleMode } from './beast'
+import { setBeastEye, setFillLights, setLurkers, setPendulum, setTentacleLook, setTentacles, setVeins, TentacleMode } from './beast'
 import { RockMode, setRockMode, setShake } from './rock'
 import { RainMode, setRain } from './rain'
 import { LiquidMode, setLiquid } from './liquid'
+import { CityMode, setCityLights } from './cityLights'
+import { setSunburst, SunburstMode } from './sunburst'
+import { RippleMode, setRipples, setSkyRings, SkyRingMode } from './ripples'
+import { setStrings, StringsMode } from './strings'
+import { setWings, WingsMode } from './wings'
+import { HeroMode, setHeroLight } from './heroLight'
+import { LightersMode, setLighters } from './lighters'
+import { setTransmission, TransmissionMode } from './transmission'
+import { FloorGlyphMode, setFloorGlyphs } from './floorGlyphs'
 import { setSongSpots, setSpotsDance, SongSpotStyle } from './spots'
 import { DustMode, GlitterMode, GullMode, OrbMode, setDolphins, setGlitter, setGulls, setOrbs, setSunDust, setTossaCoast, setTossaSun } from './tossa'
 import {
@@ -62,6 +71,7 @@ export const EFFECTS: Effect[] = [
   { id: 'particles-fall', label: 'Falling particles', set: 'General', placeholder: true },
   { id: 'spots-pulse', label: 'Spotlight pulse', set: 'General', placeholder: true },
   { id: 'spots-dance', label: 'Spotlights · Dance', set: 'General' },
+  { id: 'spots-dance-slow', label: 'Spotlights · Dance at half speed', set: 'General' },
   { id: 'screen-glow-pulse', label: 'Screen glow pulse', set: 'General', placeholder: true },
   { id: 'venue-walls', label: 'Walls: keep players on the pier', set: 'General', scenery: true },
   { id: 'sky-desert', label: 'Sky · Desert sun', set: 'Chan Chan', group: 'sky' },
@@ -116,6 +126,22 @@ export const EFFECTS: Effect[] = [
   { id: 'rock-finale', label: 'Stage · Final note', set: 'Dem · Stage', group: 'rock' },
   { id: 'rock-max', label: 'Stage · Even bigger', set: 'Dem · Stage' },
   { id: 'shake', label: 'Camera bump on the beat', set: 'Dem · Stage' },
+  { id: 'strings-soft', label: 'Strings · soft (amber)', set: 'Dem · Strings', group: 'strings' },
+  { id: 'strings-fire', label: 'Strings · riff (fire)', set: 'Dem · Strings', group: 'strings' },
+  { id: 'strings-epic', label: 'Strings · epic (blue to gold)', set: 'Dem · Strings', group: 'strings' },
+  { id: 'strings-crimson', label: 'Strings · riff B (crimson)', set: 'Dem · Strings', group: 'strings' },
+  { id: 'strings-electric', label: 'Strings · solo (electric)', set: 'Dem · Strings', group: 'strings' },
+  { id: 'strings-ember', label: 'Strings · hush (ember)', set: 'Dem · Strings', group: 'strings' },
+  { id: 'strings-blaze', label: 'Strings · final note (blaze)', set: 'Dem · Strings', group: 'strings' },
+  { id: 'wings-crimson', label: 'Wings of light · crimson', set: 'Dem · Hero', group: 'wings' },
+  { id: 'wings-electric', label: 'Wings of light · electric', set: 'Dem · Hero', group: 'wings' },
+  { id: 'wings-fire', label: 'Wings of light · fire', set: 'Dem · Hero', group: 'wings' },
+  { id: 'wings-blaze', label: 'Wings of light · blaze', set: 'Dem · Hero', group: 'wings' },
+  { id: 'hero-electric', label: 'Pillar of light on the guitarist · solo', set: 'Dem · Hero', group: 'hero' },
+  { id: 'hero-blaze', label: 'Pillar of light on the guitarist · blaze', set: 'Dem · Hero', group: 'hero' },
+  { id: 'lighters-warm', label: 'Lighters in the crowd · warm', set: 'Dem · Hero', group: 'lighters' },
+  { id: 'lighters-gold', label: 'Lighters in the crowd · gold, more', set: 'Dem · Hero', group: 'lighters' },
+  { id: 'lighters-ember', label: 'Lighters in the crowd · a few embers', set: 'Dem · Hero', group: 'lighters' },
   { id: 'sky-luna-sunset', label: 'Sky · Cozy sunset', set: 'Luna · Sky', group: 'sky' },
   { id: 'sky-luna-moonrise', label: 'Sky · Nightfall (68 s)', set: 'Luna · Sky', group: 'sky' },
   { id: 'sky-luna-interlude', label: 'Sky · Moonlit interlude', set: 'Luna · Sky', group: 'sky' },
@@ -196,6 +222,28 @@ export const EFFECTS: Effect[] = [
   { id: 'spots-funk', label: 'Spots · funk (crossing)', set: 'Años', group: 'song-spots' },
   { id: 'spots-clash', label: 'Spots · clash', set: 'Años', group: 'song-spots' },
   { id: 'spots-sweep', label: 'Spots · slow sweep into the rain', set: 'Años', group: 'song-spots' },
+  { id: 'city-night', label: 'City lights · night (spectrum)', set: 'Años · Lights', group: 'city' },
+  { id: 'city-warm', label: 'City lights · warmer, more', set: 'Años · Lights', group: 'city' },
+  { id: 'city-dark', label: 'City lights · a few (bass break)', set: 'Años · Lights', group: 'city' },
+  { id: 'city-70s', label: 'City lights · 70s colors', set: 'Años · Lights', group: 'city' },
+  { id: 'city-hot', label: 'City lights · hotter', set: 'Años · Lights', group: 'city' },
+  { id: 'city-sickly', label: 'City lights · sickly, wandering', set: 'Años · Lights', group: 'city' },
+  { id: 'city-acid', label: 'City lights · clashing, building', set: 'Años · Lights', group: 'city' },
+  { id: 'city-gold', label: 'City lights · gold', set: 'Años · Lights', group: 'city' },
+  { id: 'city-dawn', label: 'City lights · a few pale ones', set: 'Años · Lights', group: 'city' },
+  { id: 'sunburst-groove', label: 'Sunburst · 70s (spectrum rays)', set: 'Años · Lights', group: 'sunburst' },
+  { id: 'sunburst-heavy', label: 'Sunburst · heavier', set: 'Años · Lights', group: 'sunburst' },
+  { id: 'sunburst-jazz', label: 'Sunburst · sickly, leaning', set: 'Años · Lights', group: 'sunburst' },
+  { id: 'sunburst-clash', label: 'Sunburst · clashing, building', set: 'Años · Lights', group: 'sunburst' },
+  { id: 'sunburst-gold', label: 'Sunburst · gold rays (swells)', set: 'Años · Lights', group: 'sunburst' },
+  { id: 'ripples-notes', label: 'Floor ripples · every note', set: 'Años · Rings', group: 'ripples' },
+  { id: 'ripples-drums', label: 'Floor ripples · notes and kicks', set: 'Años · Rings', group: 'ripples' },
+  { id: 'ripples-jazz', label: 'Floor ripples · sickly (stray hits)', set: 'Años · Rings', group: 'ripples' },
+  { id: 'ripples-storm', label: 'Floor ripples · gold storm, clouds lit', set: 'Años · Rings', group: 'ripples' },
+  { id: 'rings-lone', label: 'Sky rings · from the lone blob (bass)', set: 'Años · Rings', group: 'sky-rings' },
+  { id: 'rings-groove', label: 'Sky rings · from the stage (kick)', set: 'Años · Rings', group: 'sky-rings' },
+  { id: 'rings-heavy', label: 'Sky rings · wider, kick and snare', set: 'Años · Rings', group: 'sky-rings' },
+  { id: 'rings-clash', label: 'Sky rings · clashing', set: 'Años · Rings', group: 'sky-rings' },
   { id: 'sky-tossa-open', label: 'Sky · Soft afternoon', set: 'Tossa · Sky', group: 'sky' },
   { id: 'sky-tossa-melody', label: 'Sky · Main melody', set: 'Tossa · Sky', group: 'sky' },
   { id: 'sky-tossa-teaser', label: 'Sky · Melody B teaser (rosy)', set: 'Tossa · Sky', group: 'sky' },
@@ -252,7 +300,7 @@ export const EFFECTS: Effect[] = [
   { id: 'aliens-frenzy', label: 'Aliens · rave dances', set: 'Schaden', group: 'aliens' },
   { id: 'aliens-leave', label: 'Aliens · beamed back up', set: 'Schaden', group: 'aliens' },
   { id: 'giants', label: 'Two giant aliens beside the stage', set: 'Schaden' },
-  { id: 'signal-notes', label: 'Four notes (D D F F) · pillars, start on the bar', set: 'Schaden' },
+  { id: 'signal-notes', label: 'Four-note hook · pillars, start on the bar', set: 'Schaden' },
   { id: 'glyphs-ring', label: 'Alien writing · one slow ring', set: 'Schaden', group: 'glyphs' },
   { id: 'glyphs-scramble', label: 'Alien writing · two rings, scrambling', set: 'Schaden', group: 'glyphs' },
   { id: 'glyphs-halo', label: 'Alien writing · fast halo', set: 'Schaden', group: 'glyphs' },
@@ -260,6 +308,22 @@ export const EFFECTS: Effect[] = [
   { id: 'mothership', label: 'Mothership over the stage', set: 'Schaden' },
   { id: 'schaden-max', label: 'Even weirder (faster, bigger)', set: 'Schaden' }
 ]
+
+// Listed after the songs' own effects: Schadenfreude's layers that follow the music.
+EFFECTS.push(
+  { id: 'trace-calm', label: 'Transmission trace · calm (teal)', set: 'Schaden · Signal', group: 'trace' },
+  { id: 'trace-groove', label: 'Transmission trace · groove (acid)', set: 'Schaden · Signal', group: 'trace' },
+  { id: 'trace-candy', label: 'Transmission trace · cheeky (candy)', set: 'Schaden · Signal', group: 'trace' },
+  { id: 'trace-weird', label: 'Transmission trace · bizarre', set: 'Schaden · Signal', group: 'trace' },
+  { id: 'trace-blaze', label: 'Transmission trace · blaze', set: 'Schaden · Signal', group: 'trace' },
+  { id: 'floor-glyphs-acid', label: 'Floor script · acid (every note)', set: 'Schaden · Signal', group: 'floor-glyphs' },
+  { id: 'floor-glyphs-candy', label: 'Floor script · candy', set: 'Schaden · Signal', group: 'floor-glyphs' },
+  { id: 'floor-glyphs-weird', label: 'Floor script · bizarre', set: 'Schaden · Signal', group: 'floor-glyphs' },
+  { id: 'floor-glyphs-blaze', label: 'Floor script · blaze', set: 'Schaden · Signal', group: 'floor-glyphs' },
+  { id: 'tentacles-alien', label: 'Tentacles in alien colors (with a Tentacles mode)', set: 'Schaden · Signal' },
+  { id: 'city-alien', label: 'Listening lights on the horizon (spectrum)', set: 'Schaden · Signal', group: 'city' },
+  { id: 'ripples-alien', label: 'Floor ripples · the drum, alien colors', set: 'Schaden · Signal', group: 'ripples' }
+)
 
 export const EFFECT_SETS: string[] = EFFECTS.map((e) => e.set).filter((s, i, all) => all.indexOf(s) === i)
 
@@ -389,6 +453,85 @@ const LIQUID_BY_EFFECT: Record<string, LiquidMode> = {
   'liquid-clash': 'clash'
 }
 
+const STRINGS_BY_EFFECT: Record<string, StringsMode> = {
+  'strings-soft': 'soft',
+  'strings-fire': 'fire',
+  'strings-epic': 'epic',
+  'strings-crimson': 'crimson',
+  'strings-electric': 'electric',
+  'strings-ember': 'ember',
+  'strings-blaze': 'blaze'
+}
+
+const TRACE_BY_EFFECT: Record<string, TransmissionMode> = {
+  'trace-calm': 'calm',
+  'trace-groove': 'groove',
+  'trace-candy': 'candy',
+  'trace-weird': 'weird',
+  'trace-blaze': 'blaze'
+}
+
+const FLOOR_GLYPHS_BY_EFFECT: Record<string, FloorGlyphMode> = {
+  'floor-glyphs-acid': 'acid',
+  'floor-glyphs-candy': 'candy',
+  'floor-glyphs-weird': 'weird',
+  'floor-glyphs-blaze': 'blaze'
+}
+
+const WINGS_BY_EFFECT: Record<string, WingsMode> = {
+  'wings-crimson': 'crimson',
+  'wings-electric': 'electric',
+  'wings-fire': 'fire',
+  'wings-blaze': 'blaze'
+}
+
+const HERO_BY_EFFECT: Record<string, HeroMode> = {
+  'hero-electric': 'electric',
+  'hero-blaze': 'blaze'
+}
+
+const LIGHTERS_BY_EFFECT: Record<string, LightersMode> = {
+  'lighters-warm': 'warm',
+  'lighters-gold': 'gold',
+  'lighters-ember': 'ember'
+}
+
+const CITY_BY_EFFECT: Record<string, CityMode> = {
+  'city-alien': 'alien',
+  'city-night': 'night',
+  'city-warm': 'warm',
+  'city-dark': 'dark',
+  'city-70s': 'seventies',
+  'city-hot': 'hot',
+  'city-sickly': 'sickly',
+  'city-acid': 'acid',
+  'city-gold': 'gold',
+  'city-dawn': 'dawn'
+}
+
+const SUNBURST_BY_EFFECT: Record<string, SunburstMode> = {
+  'sunburst-groove': 'groove',
+  'sunburst-heavy': 'heavy',
+  'sunburst-jazz': 'jazz',
+  'sunburst-clash': 'clash',
+  'sunburst-gold': 'gold'
+}
+
+const RIPPLES_BY_EFFECT: Record<string, RippleMode> = {
+  'ripples-notes': 'notes',
+  'ripples-drums': 'drums',
+  'ripples-jazz': 'jazz',
+  'ripples-storm': 'storm',
+  'ripples-alien': 'alien'
+}
+
+const SKY_RINGS_BY_EFFECT: Record<string, SkyRingMode> = {
+  'rings-lone': 'lone',
+  'rings-groove': 'groove',
+  'rings-heavy': 'heavy',
+  'rings-clash': 'clash'
+}
+
 const SONG_SPOTS_BY_EFFECT: Record<string, SongSpotStyle> = {
   'spots-groove': 'groove',
   'spots-funk': 'funk',
@@ -502,7 +645,7 @@ export function applyEffects(active: readonly string[]) {
   setClimax(active.includes('climax'))
   setSuspend(active.includes('suspend'))
   setDissolve(active.includes('dissolve'))
-  setSpotsDance(active.includes('spots-dance'))
+  setSpotsDance(active.includes('spots-dance') || active.includes('spots-dance-slow'), active.includes('spots-dance') ? 1 : 0.5)
   setEmbers(active.includes('embers-fall'), active.includes('embers-rise'), active.includes('embers-drift'))
   setLeaves(active.includes('leaves'))
   setPlanet(active.includes('planet'))
@@ -524,6 +667,8 @@ export function applyEffects(active: readonly string[]) {
   setVeins(active.includes('veins'))
   const tentacles = active.find((id) => TENTACLES_BY_EFFECT[id] !== undefined)
   setTentacles(tentacles === undefined ? null : TENTACLES_BY_EFFECT[tentacles])
+  // The skin only changes with tentacles on, so the ones sinking away keep the look they had.
+  if (tentacles !== undefined) setTentacleLook(active.includes('tentacles-alien') ? 'alien' : 'beast')
   setBeastEye(active.includes('the-eye'), active.includes('eye-lasers'))
   setFillLights(active.includes('fill-lights'))
   const rain = active.find((id) => RAIN_BY_EFFECT[id] !== undefined)
@@ -532,6 +677,26 @@ export function applyEffects(active: readonly string[]) {
   setLiquid(liquid === undefined ? null : LIQUID_BY_EFFECT[liquid])
   const songSpots = active.find((id) => SONG_SPOTS_BY_EFFECT[id] !== undefined)
   setSongSpots(songSpots === undefined ? null : SONG_SPOTS_BY_EFFECT[songSpots])
+  const strings = active.find((id) => STRINGS_BY_EFFECT[id] !== undefined)
+  setStrings(strings === undefined ? null : STRINGS_BY_EFFECT[strings])
+  const trace = active.find((id) => TRACE_BY_EFFECT[id] !== undefined)
+  setTransmission(trace === undefined ? null : TRACE_BY_EFFECT[trace])
+  const floorGlyphs = active.find((id) => FLOOR_GLYPHS_BY_EFFECT[id] !== undefined)
+  setFloorGlyphs(floorGlyphs === undefined ? null : FLOOR_GLYPHS_BY_EFFECT[floorGlyphs])
+  const wings = active.find((id) => WINGS_BY_EFFECT[id] !== undefined)
+  setWings(wings === undefined ? null : WINGS_BY_EFFECT[wings])
+  const hero = active.find((id) => HERO_BY_EFFECT[id] !== undefined)
+  setHeroLight(hero === undefined ? null : HERO_BY_EFFECT[hero])
+  const lighters = active.find((id) => LIGHTERS_BY_EFFECT[id] !== undefined)
+  setLighters(lighters === undefined ? null : LIGHTERS_BY_EFFECT[lighters])
+  const city = active.find((id) => CITY_BY_EFFECT[id] !== undefined)
+  setCityLights(city === undefined ? null : CITY_BY_EFFECT[city])
+  const sunburst = active.find((id) => SUNBURST_BY_EFFECT[id] !== undefined)
+  setSunburst(sunburst === undefined ? null : SUNBURST_BY_EFFECT[sunburst])
+  const ripples = active.find((id) => RIPPLES_BY_EFFECT[id] !== undefined)
+  setRipples(ripples === undefined ? null : RIPPLES_BY_EFFECT[ripples])
+  const skyRings = active.find((id) => SKY_RINGS_BY_EFFECT[id] !== undefined)
+  setSkyRings(skyRings === undefined ? null : SKY_RINGS_BY_EFFECT[skyRings])
   setSeaDay(active.includes('sea-day'))
   setTossaSun(active.includes('sun-low') ? 'low' : active.includes('sunrise') ? 'rise' : null)
   setTossaCoast(active.includes('tossa-coast'), active.includes('lighthouse'), active.includes('sailboat'))

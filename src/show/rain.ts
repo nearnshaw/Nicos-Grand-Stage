@@ -1,6 +1,7 @@
 import { engine, Entity, ParticleSystem, PBParticleSystem_BlendMode, PBParticleSystem_SimulationSpace, TextureWrapMode, Transform } from '@dcl/sdk/ecs'
 import { Color4, Quaternion, Vector3 } from '@dcl/sdk/math'
 import { FLOOR_Y } from '../venue'
+import { feel } from './feel'
 
 // 5 años después: rain over the audience and the stage, one emitter.
 //  'soft'   the sad opening: a thin, steady drizzle, pale blue
@@ -9,6 +10,9 @@ import { FLOOR_Y } from '../venue'
 // Drops are thin streaks on billboards (tools/make-anos-textures.py), so they read as falling lines
 // from anywhere in the crowd. They live in world space; switching modes rewrites the emitter's
 // rate and look, and turning it off lets the drops in the air finish falling.
+// The rain follows the music: it thins in the quiet passages and thickens with every swell
+// (feel.energy, the overall loudness against the loudest recent passage). With no analysis it
+// falls at its mode's own steady rate.
 // At most 700 live particles; no other song's particle systems are on during this song.
 
 const TEXTURE = 'assets/Images/rain-streak.png'
@@ -29,6 +33,21 @@ const LOOKS: Record<RainMode, Look> = {
 
 let emitter: Entity | null = null
 let mode: RainMode | null = null
+const FOLLOW_INTERVAL = 0.25 // seconds between rate updates
+const FOLLOW = 0.9 // the rate swings from 55 % in a quiet passage to 145 % on a swell
+let sinceFollow = 0
+let shownRate = 0
+
+function follow(dt: number) {
+  if (emitter === null || mode === null) return
+  sinceFollow += dt
+  if (sinceFollow < FOLLOW_INTERVAL) return
+  sinceFollow = 0
+  const rate = Math.round(LOOKS[mode].rate * (feel.heard ? 1 + FOLLOW * (feel.energy - 0.5) : 1))
+  if (Math.abs(rate - shownRate) < 0.06 * LOOKS[mode].rate) return
+  shownRate = rate
+  ParticleSystem.getMutable(emitter).rate = rate
+}
 
 // The Explorer asks for a particle texture once, when it first sees it, and never again: if that
 // request fails (seen in the published scene, where the drops stayed white quads), nothing retries.
@@ -52,6 +71,7 @@ export function setRain(next: RainMode | null) {
   if (mode === null) return
   const look = LOOKS[mode]
   ps.rate = look.rate
+  shownRate = look.rate
   ps.initialSize = { start: look.size * 0.8, end: look.size * 1.2 }
   ps.initialColor = { start: look.color, end: Color4.create(look.color.r * 0.85, look.color.g * 0.9, look.color.b, look.color.a * 0.7) }
   ps.limitVelocity = { speed: look.speed, dampen: 1 }
@@ -84,4 +104,5 @@ export function setupRain() {
     simulationSpace: PBParticleSystem_SimulationSpace.PSS_WORLD,
     shape: ParticleSystem.Shape.Box({ size: Vector3.create(AREA.width, AREA.depth, 3) })
   })
+  engine.addSystem(follow)
 }

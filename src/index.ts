@@ -20,6 +20,16 @@ import { setupLunaSpots } from './show/lunaSpots'
 import { setupBeast } from './show/beast'
 import { setupRain } from './show/rain'
 import { setupLiquid } from './show/liquid'
+import { setupFeel } from './show/feel'
+import { setupCityLights } from './show/cityLights'
+import { setupSunburst } from './show/sunburst'
+import { setupRipples } from './show/ripples'
+import { setupStrings } from './show/strings'
+import { setupWings } from './show/wings'
+import { setupHeroLight } from './show/heroLight'
+import { setupLighters } from './show/lighters'
+import { setupTransmission } from './show/transmission'
+import { setupFloorGlyphs } from './show/floorGlyphs'
 import { setupTossa } from './show/tossa'
 import { setupAliens } from './show/aliens'
 import { setupPreshow } from './show/preshow'
@@ -64,6 +74,8 @@ export async function main() {
   setupCalmUi()
   // the stream's audio analysis, read once per frame
   setupAudio()
+  // what the music is doing (levels per band, kicks, snares, notes), shared by the visuals
+  setupFeel()
   // the sea around the venue: tighter waves than the Water Plane's own
   setupSea()
   // sky, cloud and ambient colors follow the audio under the active sky preset
@@ -80,6 +92,13 @@ export async function main() {
   setupLeaves()
   setupRock()
   setupPlanet()
+  // and its layers that follow the music, around the guitarist as a heroic figure: giant guitar
+  // strings over the crowd (one band each), wings of light behind the stage (one band a feather),
+  // a pillar of light on the guitarist, lighters held up in the crowd
+  setupStrings()
+  setupWings()
+  setupHeroLight()
+  setupLighters()
   // Luna Roja: the sea, the rising red moon and its reflection, lights and sparks from the sea
   setupLuna()
   setupLunaSpots()
@@ -88,12 +107,21 @@ export async function main() {
   // 5 años después: the rain, the 70s liquid light show
   setupRain()
   setupLiquid()
+  // and its layers that follow the music: city lights around the horizon (the spectrum), the
+  // sunburst behind the stage (one band per ray), ripples and rings set off by notes and drums
+  setupCityLights()
+  setupSunburst()
+  setupRipples()
   // Tossa de Mar: the low sun and its glitter on the sea, seagulls, gentle lights, the old town
   // across the bay, dolphins, a sailboat sailing into the sunset
   setupTossa()
   // Schadenfreude: dancing aliens, flying saucers, pillars of light, alien writing, a wormhole,
   // the mothership
   setupAliens()
+  // and its layers that follow the music: the transmission (the music as a trace across the sky)
+  // and the alien script each note writes on the floor
+  setupTransmission()
+  setupFloorGlyphs()
   // the editor's "Surroundings": the forest (before the show, Pause and 5 años) and the pre-show lights
   setupPreshow()
   // admin-controlled effect presets and the song timelines (panel tabs in Admin Tools)

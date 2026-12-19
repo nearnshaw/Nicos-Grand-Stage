@@ -16,11 +16,13 @@ import { audio } from '../audio'
 import { calmRate, comfort } from '../comfort'
 import { flashSky, RGB } from '../skyReactive'
 import { FLOOR_Y } from '../venue'
+import { feel } from './feel'
 import { getSongBeat, songRun } from './show'
 
 // Schadenfreude: a bizarre, over-the-top alien visitation.
 //  beacon      the chill opening: one far light blinking the drum's 3-3-2 pattern
-//  saucers     eight flying saucers: far lights on the horizon ('far'), wobbling over the venue
+//  saucers     eight flying saucers, one for each frequency band (its belly light and its beam
+//              brighten and widen while its band sounds, feel.ts): far lights on the horizon ('far'), wobbling over the venue
 //              ('hover'), hopping on the swung beat ('cheeky'), tumbling all over the sky with their
 //              beams on ('bizarre'), racing round the mothership ('frenzy'), leaving ('leave')
 //  aliens      eight Nasca Aliens (the wearable, on AvatarShapes) beamed down under the saucers to
@@ -55,12 +57,17 @@ export type AlienMode = 'groove' | 'cheeky' | 'bizarre' | 'stare' | 'frenzy' | '
 export type SaucerMode = 'far' | 'hover' | 'cheeky' | 'bizarre' | 'frenzy' | 'leave'
 export type GlyphMode = 'ring' | 'scramble' | 'halo'
 
-// Seconds after the effect starts at which each of the four notes (D D F F) sounds. The effect
-// starts on the bar (the markers at 1:02.0 and 3:42.0); the figure is the same both times: two D
-// on the swung off-beats, two F on the beats, then the next section's downbeat at 2.03.
-// Measured from the spectrum (D4+A4 and F3+C4+F4 onsets): 62.34, 62.89, 63.04, 63.54 s, and the
-// same 160 s later (less clear under the fuller mix there).
-const NOTE_TIMES = [0.34, 0.89, 1.04, 1.54]
+// The four-note hook: seconds from the bar line of the last bar of a 16-bar sequence at which each
+// note sounds. Two D on swung off-beats (the one before the bar line and the one after it), then
+// two F on beats 3 and 4. Measured from note onsets (D4 and F3) at all four places it is played:
+// bar lines at 1:02.03, 1:34.03, 2:06.03 and 3:42.03, notes at -0.17, +0.31, +1.00 and +1.50 s.
+// Owner, 2026-12-19, on two earlier tries: lighting 1:03.03 and 1:03.53 first put the first two
+// pillars on the last two notes; lighting 1:02.34 and 1:02.89 first was out of sync (the D at
+// 1:02.88 is a pickup into the F, not one of the four). The marker sits half a second before the
+// bar, so the sky is dark by the first note.
+const NOTE_TIMES = [-0.17, 0.31, 1.0, 1.5]
+const BAR_FIRST = 0.03 // Schadenfreude's bar grid: a bar line every 2 s from 0.03 s
+const BAR_LEN = 2
 
 const ACID: RGB[] = [
   [0.35, 1, 0.2],
@@ -89,7 +96,7 @@ const BLAZE: RGB[] = [
   [1, 1, 1],
   [0.6, 0.3, 1]
 ]
-// One colour per pitch: the two D pillars, then the two F pillars.
+// The pillars' colours, in the order the notes light them.
 const PILLARS: RGB[] = [
   [0.2, 1, 0.9],
   [0.2, 1, 0.9],
@@ -115,7 +122,8 @@ const RAVE = E('0x897a2ee48eda9dbf26346f25e826d5b9033d6e52', 0)
 const GABBER = E('0xffdfd5d255309d80490bd843322f0901aa304938', 0)
 const TECHNO_RAGE = E('0x5b7bd3e12f7d1461fc0ad370cd12402049b4b0d9', 1)
 const JUMP_JUMP = E('0x2eacd09438b1c547329f357bf8ce067dd3fdf61d', 0)
-const RHYTHM_EXPLOSION = E('0x9172f752cb6ad6e35adde8a81801e65b910d0b83', 1)
+// Not Rhythm Explosion (0x9172…0b83:1), which opened the guitar solo: the avatar folds out of
+// existence in it, too jarring (owner, 2026-12-19). Never give it to the aliens.
 const SLOW_DANCE = E('0x4a39657782abd8bf94c402b183bec0714c18c396', 0)
 
 const DANCES: Record<AlienMode, string[]> = {
@@ -123,7 +131,7 @@ const DANCES: Record<AlienMode, string[]> = {
   cheeky: [MACARENA, CARLTON, FLOSSING],
   bizarre: [SPAGHETTI, POPPING, WORM, DAB_GLITCH, MATRIX],
   stare: [SLOW_DANCE],
-  frenzy: [RAVE, GABBER, TECHNO_RAGE, JUMP_JUMP, RHYTHM_EXPLOSION],
+  frenzy: [RAVE, GABBER, TECHNO_RAGE, JUMP_JUMP],
   leave: [MILLY_ROCK, SHUFFLIN]
 }
 const ALL_DANCES = [...new Set(Object.values(DANCES).flat())]
@@ -359,6 +367,7 @@ type Saucer = {
   beam: Entity
   lamps: Entity[]
   pos: Vector3
+  band: number // the frequency band it glows with
   presence: number
   beamK: number
   lamp: number
@@ -420,6 +429,7 @@ function makeSaucer(i: number): Saucer {
     beam,
     lamps,
     pos: Vector3.create(64, FLOOR_Y + 40, 150),
+    band: i % 8,
     presence: 0,
     beamK: 0,
     lamp: 0,
@@ -435,12 +445,18 @@ function makeSaucer(i: number): Saucer {
 
 function paintSaucer(s: Saucer, all: boolean) {
   const c = s.color
+  const level = saucerLevel(s)
   glow(s.belly, c, 1.2 + 2.2 * level)
   if (all) {
     glow(s.dome, [c[0] * 0.5 + 0.2, c[1] * 0.5 + 0.4, c[2] * 0.5 + 0.4], 0.9, 0.55)
     s.lamps.forEach((lamp, k) => glow(lamp, k === s.lamp ? [1, 1, 0.8] : c, k === s.lamp ? 5 : 0.8))
   }
   if (s.beamK > 0.02) glow(s.beam, c, 1.6 + 1.5 * level, 0.16 * s.beamK)
+}
+
+// A saucer's own band; with no analysis, the shared bass level (0 in silence).
+function saucerLevel(s: Saucer): number {
+  return feel.heard ? feel.bands[s.band] : level
 }
 
 function saucerPalette(): RGB[] {
@@ -503,7 +519,8 @@ function updateSaucer(s: Saucer, i: number, dt: number, beat: number, frac: numb
     rate = 2.5
     beam = 1
   } else if (mode === 'frenzy') {
-    // Racing in a ring round the mothership's beam, banking into the turn.
+    // Racing in a ring round the mothership's beam, banking into the turn. No beams of their own
+    // (owner, 2026-12-19: the guitar solo was too busy).
     const a = now * 0.9 * speed + (i / saucers.length) * 2 * Math.PI
     const r = 40 + (max ? 6 * Math.sin(now * 1.3) : 0)
     target = Vector3.create(64 + r * Math.cos(a), FLOOR_Y + 27 + 6 * Math.sin(a * 2 + now), 98 + r * Math.sin(a))
@@ -512,7 +529,7 @@ function updateSaucer(s: Saucer, i: number, dt: number, beat: number, frac: numb
     s.spin = (-a * 180) / Math.PI
     size = 1.15 + 0.35 * level
     rate = 3
-    beam = 1
+    beam = 0
   } else if (mode === 'leave') {
     beam = alien.presence > 0 && now > alien.arriveAt - 0.5 ? 1 : 0
     if (leaving) {
@@ -535,7 +552,7 @@ function updateSaucer(s: Saucer, i: number, dt: number, beat: number, frac: numb
   const k = size * s.presence
   tr.scale = Vector3.create(k, k, k)
   const beamTr = Transform.getMutable(s.beam)
-  const w = 5.5 * s.beamK
+  const w = 5.5 * s.beamK * (0.8 + 0.5 * saucerLevel(s))
   beamTr.scale = Vector3.create(w, HOVER, w)
   if (repaint) paintSaucer(s, false)
 }
@@ -600,9 +617,12 @@ export function setSignal(on: boolean) {
   if (on === signalOn) return
   signalOn = on
   if (!on) return // notes still due sound on time; the pillars fade after the last
-  const start = clock()
-  notes = NOTE_TIMES.map((t) => start + t)
-  signalEnd = notes[notes.length - 1] + 2
+  // In the song the notes hang on its bar grid, not on the frame the marker was reached in.
+  const inSong = songRun.phase === 'playing' && songRun.song !== null
+  const t = clock()
+  const start = inSong ? BAR_FIRST + BAR_LEN * Math.floor((t - BAR_FIRST + 0.6) / BAR_LEN) : t - (NOTE_TIMES[0] - 0.3)
+  notes = NOTE_TIMES.map((n) => start + n).filter((n) => n >= t)
+  signalEnd = start + NOTE_TIMES[NOTE_TIMES.length - 1] + 2
   pillars.forEach((p) => (p.lit = false))
 }
 

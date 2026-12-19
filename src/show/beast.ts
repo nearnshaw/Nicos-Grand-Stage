@@ -248,7 +248,7 @@ let pulse = 0
 let veinsPainted = -1
 let sinceVeinsPaint = 0
 
-type Tentacle = { root: Entity; joints: Entity[]; tip: Entity; phase: number; x: number; z: number }
+type Tentacle = { root: Entity; joints: Entity[]; meshes: Entity[]; tip: Entity; phase: number; x: number; z: number }
 const tentacles: Tentacle[] = []
 let tentacleMode: TentacleMode | null = null
 let tentacleDef: TentacleDef = TENTACLE_MODES.lurk
@@ -330,6 +330,39 @@ export function setLurkers(count: 'few' | 'many' | 'swarm' | null, red: boolean,
 
 export function setVeins(on: boolean) {
   veinsOn = on
+}
+
+// The tentacles' skin. 'beast': Resistiendo's and Demasiado's, near-black with a dull red sheen and
+// red tips. 'alien': Schadenfreude's (owner, 2026-12-19: tentacles there too, in another palette),
+// wet dark teal with an acid-green sheen and magenta tips.
+export type TentacleLook = 'beast' | 'alien'
+let tentacleLook: TentacleLook = 'beast'
+
+function paintTentacles() {
+  const alien = tentacleLook === 'alien'
+  for (const t of tentacles) {
+    for (const mesh of t.meshes) {
+      Material.setPbrMaterial(mesh, {
+        albedoColor: alien ? Color4.create(0.02, 0.1, 0.09, 1) : Color4.create(0.06, 0.025, 0.07, 1),
+        emissiveColor: alien ? Color3.create(0.1, 0.9, 0.45) : Color3.create(0.3, 0.02, 0.14),
+        emissiveIntensity: alien ? 0.45 : 0.35,
+        metallic: 0.2,
+        roughness: alien ? 0.15 : 0.3
+      })
+    }
+    Material.setPbrMaterial(t.tip, {
+      albedoColor: alien ? Color4.create(1, 0.15, 0.85, 1) : Color4.create(1, 0.1, 0.05, 1),
+      emissiveColor: alien ? Color3.create(1, 0.15, 0.85) : RED,
+      emissiveIntensity: 4,
+      castShadows: false
+    })
+  }
+}
+
+export function setTentacleLook(look: TentacleLook) {
+  if (look === tentacleLook) return
+  tentacleLook = look
+  paintTentacles()
 }
 
 export function setTentacles(mode: TentacleMode | null) {
@@ -990,6 +1023,7 @@ function setupTentacles() {
     Transform.create(root, { position: Vector3.create(base.x, FLOOR_Y - SEGMENTS * SEG_LEN, base.z), rotation: Quaternion.fromEulerDegrees(0, yaw, 0) })
     hidden(root)
     const joints: Entity[] = []
+    const meshes: Entity[] = []
     let parent = root
     for (let i = 0; i < SEGMENTS; i++) {
       const joint = engine.addEntity()
@@ -1000,22 +1034,16 @@ function setupTentacles() {
       // A little longer than a segment, so bends don't open gaps.
       Transform.create(mesh, { parent: joint, position: Vector3.create(0, SEG_LEN / 2, 0), scale: Vector3.create(1, SEG_LEN * 1.15, 1) })
       MeshRenderer.setCylinder(mesh, r0, r1)
-      Material.setPbrMaterial(mesh, {
-        albedoColor: Color4.create(0.06, 0.025, 0.07, 1),
-        emissiveColor: Color3.create(0.3, 0.02, 0.14),
-        emissiveIntensity: 0.35,
-        metallic: 0.2,
-        roughness: 0.3
-      })
+      meshes.push(mesh)
       joints.push(joint)
       parent = joint
     }
     const tip = engine.addEntity()
     Transform.create(tip, { parent, position: Vector3.create(0, SEG_LEN, 0) })
     MeshRenderer.setSphere(tip)
-    Material.setPbrMaterial(tip, { albedoColor: Color4.create(1, 0.1, 0.05, 1), emissiveColor: RED, emissiveIntensity: 4, castShadows: false })
-    tentacles.push({ root, joints, tip, phase: random() * 6.3, x: base.x, z: base.z })
+    tentacles.push({ root, joints, meshes, tip, phase: random() * 6.3, x: base.x, z: base.z })
   }
+  paintTentacles()
 }
 
 function setupSkyEye() {

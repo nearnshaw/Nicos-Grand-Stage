@@ -9,6 +9,13 @@
                    with turbulent edges and a pale storm, for the epic section's planet (sphere UVs)
   planet-ring.png  1024×1024 planetary ring seen from above: many fine bands with gaps between
                    0.6 and 0.98 of the radius, transparent inside and out
+  string-blur.png  64×512 a vibrating guitar string as the eye sees it: a spindle, widest in the
+                   middle, brightest along its two edges where the string turns back (strings.ts)
+  glow-line.png    32×256 a soft glowing line, fading at both ends (the strings' cores)
+  feather.png      64×512 one feather of the wings of fire: a long blade, pointed at the top (the
+                   tip), with a bright quill and softer barbs (wings.ts)
+  hero-beam.png    64×256 the pillar of light on the guitarist: solid at the bottom, fading out
+                   toward the top, soft across (heroLight.ts)
 Usage:
   uv run --with numpy --with pillow python -I tools/make-demasiado-textures.py assets/Images
 """
@@ -106,3 +113,47 @@ inside = np.clip((r - 0.6) / 0.02, 0, 1) * np.clip((0.98 - r) / 0.02, 0, 1)
 a = np.clip(fine, 0, 1) * gaps * inside * (0.55 + 0.45 * np.clip((r - 0.6) / 0.25, 0, 1))
 tone = np.stack([0.95 + 0 * r, 0.82 - 0.15 * (r - 0.6), 0.6 - 0.2 * (r - 0.6)], -1)
 save(a, tone, 'planet-ring.png')
+
+
+def smooth(e0, e1, v):
+    t = np.clip((v - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ── Vibrating string ──
+W, H = 64, 512
+yy, xx = np.mgrid[0:H, 0:W]
+ax = np.abs((xx + 0.5) / W * 2 - 1)
+t = (yy + 0.5) / H
+half = 0.04 + 0.92 * np.sin(np.pi * t)  # the standing wave's envelope
+u = ax / half
+blur = smooth(1.0, 0.9, u) * (0.3 + 0.7 * u**3)
+save(blur * smooth(0, 0.03, t) * smooth(1, 0.97, t), np.ones((H, W, 3)), 'string-blur.png')
+
+# ── Glowing line ──
+W, H = 32, 256
+yy, xx = np.mgrid[0:H, 0:W]
+ax = np.abs((xx + 0.5) / W * 2 - 1)
+t = (yy + 0.5) / H
+line = np.exp(-((ax / 0.16) ** 2)) + 0.35 * np.exp(-((ax / 0.55) ** 2))
+save(np.clip(line, 0, 1) * smooth(0, 0.06, t) * smooth(1, 0.94, t), np.ones((H, W, 3)), 'glow-line.png')
+
+# ── Feather ──
+W, H = 64, 512
+yy, xx = np.mgrid[0:H, 0:W]
+ax = np.abs((xx + 0.5) / W * 2 - 1)
+t = 1 - (yy + 0.5) / H  # 0 at the root (image bottom), 1 at the tip (image top)
+half = 0.06 + 0.9 * np.sin(np.pi * np.clip(t, 0, 1) ** 0.75) ** 0.8
+u = ax / half
+vane = smooth(1.0, 0.7, u) * (0.35 + 0.3 * (1 - u))
+barbs = 0.12 * np.sin(60 * t + 9 * u) * smooth(1.0, 0.5, u)
+quill = np.exp(-((ax / 0.07) ** 2)) * smooth(1.0, 0.8, t)
+save(np.clip(vane + barbs + 0.6 * quill, 0, 1) * smooth(0, 0.03, t), np.ones((H, W, 3)), 'feather.png')
+
+# ── Hero beam ──
+W, H = 64, 256
+yy, xx = np.mgrid[0:H, 0:W]
+ax = np.abs((xx + 0.5) / W * 2 - 1)
+t = 1 - (yy + 0.5) / H  # 0 at the bottom, 1 at the top
+beam = np.exp(-((ax / 0.22) ** 2)) + 0.4 * np.exp(-((ax / 0.6) ** 2))
+save(np.clip(beam, 0, 1) * (1 - smooth(0.15, 1.0, t)) * smooth(1.0, 0.85, ax), np.ones((H, W, 3)), 'hero-beam.png')

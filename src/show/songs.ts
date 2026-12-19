@@ -44,7 +44,9 @@ export type PerformerCue = {
   dance?: AvatarEmote
   guitar?: GuitarId | null
 }
-export type PerformerPart = { guitar: GuitarId | null; cues: PerformerCue[] }
+// `crowd`: file-time windows in which everyone else in the venue plays the same guitar emotes as
+// air guitar (owner, 2026-12-19: Demasiado's later sections; never in other songs).
+export type PerformerPart = { guitar: GuitarId | null; cues: PerformerCue[]; crowd?: [number, number][] }
 
 // While a song is armed (and through the chirp's lead-in) only the scenery of its opening look
 // shows: see sceneryOf in effects.ts. Everything else starts with the song.
@@ -154,25 +156,44 @@ const PAUSE_FOR_A_LITTLE_WHILE_PERFORMER: PerformerPart = {
 // near-silence, climb again in the final build, thrash on the final note and sink away in the
 // afterglow. Their 16-beat loop starts on beat 8 of the grid (beat 8 + 16n), where riff B and the
 // solo crash, so they coil through each phrase's last bar and recoil on its crash.
-const DEM_RIFF = ['sky-anthem', 'rock-riff', 'shake']
-const DEM_SOFT = ['sky-autumn', 'leaves']
+// Layers that follow the music (owner, 2026-12-19: the same treatment as 5 años después, with its
+// own feel: the guitarist as an epic, heroic figure). Lighters held up in the crowd in the quiet
+// passages and under the planet (lighters.ts); six giant guitar strings over the crowd, one band
+// each, in the first riffs and again from the bigger riff B (strings.ts: owner liked them, for
+// part of the song); wings of light behind the stage from riff B on, one band a feather
+// (wings.ts); a pillar of light on the guitarist in the solo and on the final note
+// (heroLight.ts). From the solo on, the audience plays air guitar with the performer (`crowd`).
+const DEM_RIFF = ['sky-anthem', 'rock-riff', 'shake', 'strings-fire']
+const DEM_SOFT = ['sky-autumn', 'leaves', 'lighters-warm']
 const DEMASIADO: SongMarker[] = [
   { at: 0, label: 'Soft, falling leaves', effects: DEM_SOFT },
-  { at: m(0, 13.76), label: 'Strong build-up', effects: ['sky-rise', 'leaves', 'rock-build'] },
+  { at: m(0, 13.76), label: 'Strong build-up', effects: ['sky-rise', 'leaves', 'rock-build', 'strings-fire'] },
   { at: m(0, 17.19), label: 'The huge riff', effects: DEM_RIFF },
-  { at: m(0, 44.62), label: 'Big build-up', effects: ['sky-rise', 'rock-build', 'shake'] },
-  { at: m(0, 48.05), label: 'Double time', effects: ['sky-anthem-hot', 'rock-drive', 'shake'] },
-  { at: m(1, 15.48), label: 'More epic, a planet rises', effects: ['sky-epic', 'rock-epic', 'planet', 'shake'] },
+  { at: m(0, 44.62), label: 'Big build-up', effects: ['sky-rise', 'rock-build', 'shake', 'strings-fire'] },
+  { at: m(0, 48.05), label: 'Double time', effects: ['sky-anthem-hot', 'rock-drive', 'shake', 'strings-fire'] },
+  { at: m(1, 15.48), label: 'More epic, a planet rises', effects: ['sky-epic', 'rock-epic', 'planet', 'shake', 'lighters-gold'] },
   { at: m(1, 44.19), label: 'Soft again, leaves', effects: DEM_SOFT },
-  { at: m(2, 6.05), label: 'Build-up', effects: ['sky-rise', 'leaves', 'rock-build'] },
+  { at: m(2, 6.05), label: 'Build-up', effects: ['sky-rise', 'leaves', 'rock-build', 'lighters-warm'] },
   { at: m(2, 10.34), label: 'The riff returns', effects: DEM_RIFF },
-  { at: m(2, 36.05), label: 'Build-up', effects: ['sky-rise', 'rock-build', 'shake'] },
-  { at: m(2, 37.76), label: 'Riff B: four build-ups', effects: ['sky-crimson', 'rock-riff-b', 'shake'] },
-  { at: m(3, 1.76), label: 'Intense solo: tentacles rise', effects: ['sky-solo', 'rock-solo', 'shake', 'tentacles-rise'] },
-  { at: m(3, 29.19), label: 'Riff B, even bigger: tentacles thrash', effects: ['sky-crimson', 'rock-riff-b', 'rock-max', 'shake', 'tentacles-thrash'] },
-  { at: m(3, 57.05), label: 'Drums only, near silence: tentacles lurk', effects: ['sky-hush', 'rock-hush', 'tentacles-lurk'] },
-  { at: m(4, 10.34), label: 'Final build-up', effects: ['sky-rise', 'rock-build', 'rock-max', 'shake', 'tentacles-rise'] },
-  { at: m(4, 13.76), label: 'The final note', effects: ['sky-blaze', 'rock-finale', 'rock-max', 'shake', 'tentacles-thrash'] },
+  { at: m(2, 36.05), label: 'Build-up', effects: ['sky-rise', 'rock-build', 'shake', 'strings-fire'] },
+  { at: m(2, 37.76), label: 'Riff B: four build-ups, wings unfurl', effects: ['sky-crimson', 'rock-riff-b', 'shake', 'wings-crimson'] },
+  {
+    at: m(3, 1.76),
+    label: 'Intense solo: tentacles rise, a pillar of light',
+    effects: ['sky-solo', 'rock-solo', 'shake', 'tentacles-rise', 'wings-electric', 'hero-electric']
+  },
+  {
+    at: m(3, 29.19),
+    label: 'Riff B, even bigger: tentacles thrash',
+    effects: ['sky-crimson', 'rock-riff-b', 'rock-max', 'shake', 'tentacles-thrash', 'wings-crimson', 'strings-crimson']
+  },
+  { at: m(3, 57.05), label: 'Drums only, near silence: tentacles lurk', effects: ['sky-hush', 'rock-hush', 'tentacles-lurk', 'lighters-ember'] },
+  { at: m(4, 10.34), label: 'Final build-up', effects: ['sky-rise', 'rock-build', 'rock-max', 'shake', 'tentacles-rise', 'strings-fire', 'wings-fire'] },
+  {
+    at: m(4, 13.76),
+    label: 'The final note',
+    effects: ['sky-blaze', 'rock-finale', 'rock-max', 'shake', 'tentacles-thrash', 'strings-blaze', 'wings-blaze', 'hero-blaze']
+  },
   { at: m(4, 15.5), label: 'Afterglow', effects: ['sky-afterglow'] }
 ]
 const DEMASIADO_BEAT = { bpm: 140, first: 0.07, loop: { beats: 16, offset: 8 } }
@@ -217,6 +238,12 @@ const DEMASIADO_PERFORMER: PerformerPart = {
     { at: m(3, 57.05), label: 'Drums only: nothing' },
     { at: m(4, 10.34), label: 'Final build-up and note: riff', emote: 'riff' },
     { at: m(4, 15.5), label: 'End' }
+  ],
+  // The audience plays air guitar through both riff Bs and the solo between them (owner,
+  // 2026-12-19: on both repetitions of riff B), and again through the final build-up and note.
+  crowd: [
+    [m(2, 37.76), m(3, 57.05)],
+    [m(4, 10.34), m(4, 15.5)]
   ]
 }
 
@@ -371,6 +398,11 @@ const HOW_DEEP_IS_YOUR_LOVE_PERFORMER: PerformerPart = {
 // blobs apart at random; the dissonant groove at 3:33 puts them back on the beat in clashing colors,
 // building; the sad melody returns at 4:58 with heavy rain lit gold and slow sweeps into it; the fade
 // at 6:02 brings the dawn as the rain stops.
+// On top of that, every section has layers driven by the audio analysis (owner, 2026-12-19: an
+// intense audiovisual experience, always something mapped to the analysis): the city lights around
+// the horizon (one band each, cityLights.ts), the sunburst behind the stage in the grooves (one
+// band per ray, sunburst.ts), ripples on the floor for the notes and rings in the sky for the kick
+// (ripples.ts), and the rain itself thickening with the swells (rain.ts).
 // Measured from the file (onset grid search): a steady 90.0 BPM in 4/4 from start to end, beat at
 // 0.035 s, so bars start at 0.035 + 2.667 n s (kick on 1 and 3; the snare on 3 until 1:36, on 2 and 4
 // in the grooves). Every owner time is a bar line; markers sit 0.02 s before it. The drums actually
@@ -378,17 +410,17 @@ const HOW_DEEP_IS_YOUR_LOVE_PERFORMER: PerformerPart = {
 // return at 4:58.7. 1:04 (bar 24, the build getting louder) and 6:21.4 (the rain stops) are agent
 // picks. The jazz section's drums are free, so nothing in it is locked to the beat.
 const ANOS_DESPUES: SongMarker[] = [
-  { at: 0, label: 'Sad piano and blues guitar: night rain', effects: ['sky-anos-rain', 'rain-soft'] },
-  { at: m(0, 32.02), label: 'Drums and bass, gently: the rain eases', effects: ['sky-anos-drift', 'rain-light'] },
-  { at: m(1, 4.02), label: 'Building: the rain stops, a warm glow', effects: ['sky-anos-clearing'] },
-  { at: m(1, 36.02), label: 'Funky bass: one blob in the dark', effects: ['sky-anos-funk', 'liquid-lone'] },
-  { at: m(1, 46.68), label: '70s fuzz groove: liquid light show', effects: ['sky-anos-70s', 'liquid-groove', 'spots-groove'] },
-  { at: m(2, 29.35), label: 'Heavier and funkier', effects: ['sky-anos-heavy', 'liquid-heavy', 'spots-funk'] },
-  { at: m(3, 1.35), label: 'Dissonant jazz: everything comes apart', effects: ['sky-anos-jazz', 'liquid-scatter'] },
-  { at: m(3, 33.35), label: 'Dissonant groove, building', effects: ['sky-anos-clash', 'liquid-clash', 'spots-clash'] },
-  { at: m(4, 58.68), label: 'The sad melody returns: heavy rain, gold light', effects: ['sky-anos-return', 'rain-heavy', 'spots-sweep'] },
-  { at: m(6, 2.68), label: 'Fading out: the rain eases, dawn comes', effects: ['sky-anos-dawn', 'rain-light'] },
-  { at: m(6, 21.35), label: 'The rain stops', effects: ['sky-anos-dawn'] }
+  { at: 0, label: 'Sad piano and blues guitar: night rain', effects: ['sky-anos-rain', 'rain-soft', 'city-night', 'ripples-notes'] },
+  { at: m(0, 32.02), label: 'Drums and bass, gently: the rain eases', effects: ['sky-anos-drift', 'rain-light', 'city-night', 'ripples-drums'] },
+  { at: m(1, 4.02), label: 'Building: the rain stops, a warm glow', effects: ['sky-anos-clearing', 'city-warm', 'ripples-drums'] },
+  { at: m(1, 36.02), label: 'Funky bass: one blob in the dark', effects: ['sky-anos-funk', 'liquid-lone', 'city-dark', 'rings-lone'] },
+  { at: m(1, 46.68), label: '70s fuzz groove: liquid light show', effects: ['sky-anos-70s', 'liquid-groove', 'spots-groove', 'city-70s', 'sunburst-groove', 'rings-groove'] },
+  { at: m(2, 29.35), label: 'Heavier and funkier', effects: ['sky-anos-heavy', 'liquid-heavy', 'spots-funk', 'city-hot', 'sunburst-heavy', 'rings-heavy', 'ripples-drums'] },
+  { at: m(3, 1.35), label: 'Dissonant jazz: everything comes apart', effects: ['sky-anos-jazz', 'liquid-scatter', 'city-sickly', 'sunburst-jazz', 'ripples-jazz'] },
+  { at: m(3, 33.35), label: 'Dissonant groove, building', effects: ['sky-anos-clash', 'liquid-clash', 'spots-clash', 'city-acid', 'sunburst-clash', 'rings-clash'] },
+  { at: m(4, 58.68), label: 'The sad melody returns: heavy rain, gold light', effects: ['sky-anos-return', 'rain-heavy', 'spots-sweep', 'city-gold', 'sunburst-gold', 'ripples-storm'] },
+  { at: m(6, 2.68), label: 'Fading out: the rain eases, dawn comes', effects: ['sky-anos-dawn', 'rain-light', 'city-dawn', 'ripples-notes'] },
+  { at: m(6, 21.35), label: 'The rain stops', effects: ['sky-anos-dawn', 'city-dawn'] }
 ]
 const ANOS_DESPUES_BEAT = { bpm: 90, first: 0.035 }
 // The performer (owner, 2026-12-12): PRS. Chill when the guitar comes in at 0:09, nothing in the
@@ -430,61 +462,84 @@ const ANOS_DESPUES_PERFORMER: PerformerPart = {
 // 120.0 BPM in 4/4 with a beat at 0.03 s, so bars start at 0.03 + 2 n s, and from 1:03 the off-beats
 // are swung two thirds of the way through the beat (a triplet swing). The opening drum plays 3-3-2
 // in eighths. Every owner time is a 16-bar boundary of that grid: 1:04.03 (the beat, after the notes),
-// 1:36.03, 2:08.03, 3:44.03; markers sit 0.02 s before. The four notes: at 1:02 a pickup at 1:02.33
-// then 1:03.03, 1:03.53, 1:04.03 (the drums come in under the second); at 3:42 four quick ones at
-// 3:43.30, .53, .78 and 3:44.03 (measured from note onsets; less sure than the grid). Agent picks,
+// 1:36.03, 2:08.03, 3:44.03; markers sit 0.02 s before. The four-note hook (owner, 2026-12-19: a
+// catchy bit, wanted every time it is played) is the last bar before 1:04.03, 1:36.03, 2:08.03
+// and 3:44.03: two D on the swung off-beats either side of that bar's line (2.17 and 1.69 s before
+// the downbeat), two F on its beats 3 and 4 (1.00 and 0.50 s before); measured from note onsets,
+// see aliens.ts. Its markers sit half a second before the bar. Agent picks,
 // each a measured change: 0:23.8 (the bass comes in), 2:40 and 3:12 (16-bar thirds of the synth
 // solo: the low end thins out, then returns), 3:36 (the synth drops out), 4:16 and 4:48 (16-bar
 // thirds of the guitar solo; stop-time hits from 4:50), 5:12 (the cymbals thin out), 5:20.8 (the
 // opening drum pattern returns), 5:53.5 (the drums stop; last sound 6:04).
-const SCHADEN_SOLO = ['mothership', 'giants', 'aliens-frenzy', 'saucers-frenzy', 'glyphs-halo', 'spots-dance', 'forward']
+// Layers that follow the music (owner, 2026-12-19: the same treatment as 5 años después and
+// Demasiado, its own feel; some effects reused in other colors). Each saucer glows with one band
+// (aliens.ts). The transmission, a trace of the music across the sky (transmission.ts), for the
+// whole song but the dark bars of the four-note hook. Alien script written on the floor by every
+// note, from the swung beat to the end of the synth solo (floorGlyphs.ts). The tentacles (owner),
+// in alien colors: they rise through the synth solo a step every 8 bars, thrash when it gets even
+// weirder, lurk in the held breath, rise again through the guitar solo, thrash in its final push
+// and sink as it winds down.
+// Reused in alien colors for the chill opening and the fade: the lights on the horizon
+// (cityLights.ts) and a ripple on the floor for every hit of the one clear drum (ripples.ts).
+const SCHADEN_CHILL = ['venue-walls', 'beacon', 'city-alien', 'ripples-alien', 'trace-calm']
+const SCHADEN_SYNTH = ['venue-walls', 'saucers-bizarre', 'aliens-bizarre', 'glyphs-scramble', 'wormhole', 'trace-weird', 'floor-glyphs-weird', 'tentacles-alien']
+// The guitar solo (owner, 2026-12-19: it was too frenetic, toned down a little): no script on the
+// floor, the tentacles rise through it and thrash only in the final push, which is also the only
+// part that runs "even weirder". Round 2, still too busy: the saucers race without their beams
+// (aliens.ts) and the stage lights dance at half speed.
+const SCHADEN_SOLO = ['mothership', 'giants', 'aliens-frenzy', 'saucers-frenzy', 'glyphs-halo', 'spots-dance-slow', 'forward', 'trace-blaze', 'tentacles-alien']
+// The four-note hook (aliens.ts): two bars of dark sky, the pillars lit one per note.
+const SCHADEN_HOOK = ['sky-schaden-signal', 'venue-walls', 'signal-notes']
 const SCHADENFREUDE: SongMarker[] = [
-  { at: 0, label: 'Chill: a far beacon blinks with the drum', effects: ['sky-schaden-still', 'venue-walls', 'beacon'] },
-  { at: m(0, 23.8), label: 'Bass: lights gather on the horizon', effects: ['sky-schaden-hum', 'venue-walls', 'beacon', 'saucers-far'] },
-  { at: m(1, 2), label: 'The four notes: four pillars of light', effects: ['sky-schaden-signal', 'venue-walls', 'saucers-far', 'signal-notes'] },
+  { at: 0, label: 'Chill: a far beacon blinks with the drum', effects: ['sky-schaden-still', ...SCHADEN_CHILL] },
+  { at: m(0, 23.8), label: 'Bass: lights gather on the horizon', effects: ['sky-schaden-hum', ...SCHADEN_CHILL, 'saucers-far'] },
+  { at: m(1, 1.5), label: 'The four-note hook: four pillars of light', effects: [...SCHADEN_HOOK, 'saucers-far'] },
   {
     at: m(1, 4.01),
     label: 'Swung beat, wobbling drones: saucers beam down the aliens',
-    effects: ['sky-schaden-groove', 'venue-walls', 'saucers-hover', 'aliens-groove', 'spots-groove']
+    effects: ['sky-schaden-groove', 'venue-walls', 'saucers-hover', 'aliens-groove', 'spots-groove', 'trace-groove', 'floor-glyphs-acid']
   },
+  { at: m(1, 33.5), label: 'The hook again: the pillars', effects: [...SCHADEN_HOOK, 'saucers-hover', 'aliens-groove'] },
   {
     at: m(1, 36.01),
     label: 'Cheeky piano: saucers hop, alien writing',
-    effects: ['sky-schaden-cheeky', 'venue-walls', 'saucers-cheeky', 'aliens-cheeky', 'glyphs-ring', 'spots-groove']
+    effects: ['sky-schaden-cheeky', 'venue-walls', 'saucers-cheeky', 'aliens-cheeky', 'glyphs-ring', 'spots-groove', 'trace-candy', 'floor-glyphs-candy']
   },
-  {
-    at: m(2, 8.01),
-    label: 'Synth solo: it gets bizarre',
-    effects: ['sky-schaden-warp', 'venue-walls', 'saucers-bizarre', 'aliens-bizarre', 'glyphs-scramble', 'wormhole', 'spots-funk']
-  },
-  {
-    at: m(2, 40.01),
-    label: 'Synth solo: the sky turns inside out',
-    effects: ['sky-schaden-cosmos', 'venue-walls', 'saucers-bizarre', 'aliens-bizarre', 'glyphs-scramble', 'wormhole', 'spots-funk']
-  },
+  { at: m(2, 5.5), label: 'The hook again: the pillars', effects: [...SCHADEN_HOOK, 'saucers-cheeky', 'aliens-cheeky', 'glyphs-ring'] },
+  { at: m(2, 8.01), label: 'Synth solo: it gets bizarre, tentacles rise', effects: ['sky-schaden-warp', ...SCHADEN_SYNTH, 'spots-funk', 'tentacles-rise'] },
+  { at: m(2, 40.01), label: 'Synth solo: the sky turns inside out', effects: ['sky-schaden-cosmos', ...SCHADEN_SYNTH, 'spots-funk', 'tentacles-rise'] },
   {
     at: m(3, 12.01),
-    label: 'Synth solo: even weirder',
-    effects: ['sky-schaden-cosmos', 'venue-walls', 'saucers-bizarre', 'aliens-bizarre', 'glyphs-scramble', 'wormhole', 'spots-clash', 'schaden-max']
+    label: 'Synth solo: even weirder, tentacles thrash',
+    effects: ['sky-schaden-cosmos', ...SCHADEN_SYNTH, 'spots-clash', 'schaden-max', 'tentacles-thrash']
   },
-  { at: m(3, 36.01), label: 'Break: everything holds its breath', effects: ['sky-schaden-hush', 'venue-walls', 'saucers-hover', 'aliens-stare', 'wormhole'] },
   {
-    at: m(3, 42),
-    label: 'The four notes again: the mothership comes down',
-    effects: ['sky-schaden-signal', 'venue-walls', 'saucers-hover', 'aliens-stare', 'wormhole', 'signal-notes', 'mothership']
+    at: m(3, 36.01),
+    label: 'Break: everything holds its breath',
+    effects: ['sky-schaden-hush', 'venue-walls', 'saucers-hover', 'aliens-stare', 'wormhole', 'trace-calm', 'tentacles-lurk', 'tentacles-alien']
   },
-  { at: m(3, 44.01), label: 'Guitar solo: giants, the mothership, everything', effects: ['sky-schaden-blaze', 'venue-walls', ...SCHADEN_SOLO] },
-  { at: m(4, 16.01), label: 'Guitar solo: the cosmos again, even bigger', effects: ['sky-schaden-cosmos', 'venue-walls', ...SCHADEN_SOLO, 'wormhole', 'schaden-max'] },
-  { at: m(4, 48.01), label: 'Guitar solo: the final push', effects: ['sky-schaden-blaze', 'venue-walls', ...SCHADEN_SOLO, 'wormhole', 'schaden-max'] },
+  {
+    at: m(3, 41.5),
+    label: 'The hook again: the mothership comes down',
+    effects: [...SCHADEN_HOOK, 'saucers-hover', 'aliens-stare', 'wormhole', 'mothership', 'tentacles-lurk', 'tentacles-alien']
+  },
+  { at: m(3, 44.01), label: 'Guitar solo: giants, the mothership, tentacles rising', effects: ['sky-schaden-blaze', 'venue-walls', ...SCHADEN_SOLO, 'tentacles-rise'] },
+  { at: m(4, 16.01), label: 'Guitar solo: the cosmos again, even bigger', effects: ['sky-schaden-cosmos', 'venue-walls', ...SCHADEN_SOLO, 'wormhole', 'tentacles-rise'] },
+  { at: m(4, 48.01), label: 'Guitar solo: the final push, tentacles thrash', effects: ['sky-schaden-blaze', 'venue-walls', ...SCHADEN_SOLO, 'wormhole', 'schaden-max', 'tentacles-thrash'] },
   {
     at: m(5, 12.01),
-    label: 'Winding down: the mothership and the giants leave',
-    effects: ['sky-schaden-groove', 'venue-walls', 'saucers-hover', 'aliens-groove', 'glyphs-ring', 'spots-groove']
+    label: 'Winding down: the mothership and the giants leave, the tentacles sink',
+    effects: ['sky-schaden-groove', 'venue-walls', 'saucers-hover', 'aliens-groove', 'glyphs-ring', 'spots-groove', 'trace-groove', 'floor-glyphs-acid']
   },
-  { at: m(5, 20.8), label: 'The opening drum returns: the aliens are beamed up', effects: ['sky-schaden-hum', 'venue-walls', 'saucers-leave', 'aliens-leave', 'beacon'] },
-  { at: m(5, 53.5), label: 'Fading: the beacon, alone again', effects: ['sky-schaden-still', 'venue-walls', 'beacon'] }
+  {
+    at: m(5, 20.8),
+    label: 'The opening drum returns: the aliens are beamed up',
+    effects: ['sky-schaden-hum', ...SCHADEN_CHILL, 'saucers-leave', 'aliens-leave']
+  },
+  { at: m(5, 53.5), label: 'Fading: the beacon, alone again', effects: ['sky-schaden-still', 'venue-walls', 'beacon', 'city-alien', 'trace-calm'] }
 ]
-const SCHADENFREUDE_BEAT = { bpm: 120, first: 0.03 }
+// `loop`: the tentacles' phrase (beast.ts), 8 bars from the first bar line.
+const SCHADENFREUDE_BEAT = { bpm: 120, first: 0.03, loop: { beats: 32, offset: 0 } }
 // The performer (owner, 2026-12-12): plays the piano for most of the song, so no guitar on the
 // avatar, which dances and does different things; from 4:16 the Samick and shred. Agent calls, all
 // on the markers or 16-bar lines: a new dance every 8 bars or section, a built-in one-shot on the
@@ -500,8 +555,10 @@ const SCHADENFREUDE_PERFORMER: PerformerPart = {
     { at: m(1, 2), label: 'The four notes: hands in the air', dance: 'handsair' },
     { at: m(1, 4.01), label: 'Swung beat: robot', dance: 'robot' },
     { at: m(1, 20.01), label: 'Dance', dance: 'dance' },
+    { at: m(1, 34), label: 'The hook again: hands in the air', dance: 'handsair' },
     { at: m(1, 36.01), label: 'Cheeky piano: hammer', dance: 'hammer' },
     { at: m(1, 52.01), label: 'Disco', dance: 'disco' },
+    { at: m(2, 6), label: 'The hook again: hands in the air', dance: 'handsair' },
     { at: m(2, 8.01), label: 'Synth solo: tektonik', dance: 'tektonik' },
     { at: m(2, 24.01), label: 'Robot', dance: 'robot' },
     { at: m(2, 40.01), label: 'The sky turns inside out: head explodes', dance: 'headexplode' },

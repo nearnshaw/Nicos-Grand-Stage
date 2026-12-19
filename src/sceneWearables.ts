@@ -49,7 +49,8 @@ export function isLocalPerformer(): boolean {
   return isPerformer(localAddress())
 }
 
-function findPerformer(): Entity | null {
+/** The performer's avatar among the players in the scene (null: not here). */
+export function findPerformer(): Entity | null {
   if (isLocalPerformer()) return engine.PlayerEntity
   for (const [entity, identity] of engine.getEntitiesWith(PlayerIdentityData)) {
     if (isPerformer(identity.address)) return entity

@@ -6,9 +6,10 @@ import { PerformerCue, PerformerPart } from './songs'
 
 // The performer's emotes and guitar, following the running song's cues (songs.ts → performer).
 // Runs on the performer's own client, the only one that can play an emote on their avatar;
-// everyone else sees it through comms. The emotes also run on the admin test player's client, so a
-// song's moves can be checked in the preview on whoever runs the test (the guitar does not: only
-// the performer may change it).
+// everyone else sees it through comms. Nobody else's avatar plays them (owner, 2026-12-19: not
+// the admin test player's either), except in a song's `crowd` windows (Demasiado's later
+// sections), where every other client plays the same emotes on its own avatar as air guitar. An
+// emote there starts at each cue, so a player who walks off is left alone until the next one.
 // Both change only when the cues ask for something new, so a pick from the performer panel holds
 // until the next change. When the song ends or is stopped, the emote stops and the guitar stays.
 
@@ -67,7 +68,10 @@ export function setupPerformer() {
   engine.addSystem(() => {
     const song = songRun.song
     const performer = isLocalPerformer()
-    const part = songRun.phase === 'playing' && (performer || songRun.source === 'test') ? song?.performer : undefined
+    const playing = songRun.phase === 'playing' ? song?.performer : undefined
+    const t = songRun.time
+    const airGuitar = !performer && (playing?.crowd?.some(([from, to]) => t >= from - LEAD && t < to) ?? false)
+    const part = performer || airGuitar ? playing : undefined
     if (part === undefined) {
       if (active) {
         active = false
