@@ -13,7 +13,7 @@ import { Color4, Vector3 } from '@dcl/sdk/math'
 
 ## Scope
 
-- **Clients**: not supported yet on mobile (Godot explorer); those players keep the regular sky, sun and fog. Never make the overrides gameplay-critical. The Creator Hub's Bevy editor shows them while the scene runs or is paused (viewport **Run** / **Pause**); while the scene is stopped it resets all three to the defaults (**lighting-environment** → *Gotchas*).
+- **Clients**: desktop, and mobile from app 1.16.5; older mobile apps keep the regular sky, sun and fog. Never make the overrides gameplay-critical. The Creator Hub's Bevy editor shows them while the scene runs or is paused (viewport **Run** / **Pause**); while the scene is stopped it resets all three to the defaults (**lighting-environment** → *Gotchas*).
 - **Root entity only**: write them to `engine.RootEntity`. On any other entity they do nothing.
 - Every field is optional; an unset field keeps its time-of-day default.
 - **The three are independent.** Any one of them on its own puts the scene in control of that part of the environment; they do not need to be set together, and each resets on its own when deleted.
@@ -60,7 +60,7 @@ Skybox.create(engine.RootEntity, { skyboxTexture: 'assets/Images/night_skybox.jp
 - The image must be equirectangular 2:1; a cube cross, 3x2 or six-face layout renders distorted. Sampled with horizontal wrap (Repeat) and bilinear filtering.
 - A failed load keeps the default sky.
 - **Published size: up to 4096x2048 in a World, 1024x512 in Genesis City.** Published images are resized on the way to the player. For the large size, do all three: deploy to a World, set the image on `Skybox`, and end its file name in `_skybox` before the extension (`night_skybox.jpg`, case-insensitive). Each condition feeds a different pipeline, so keep all three: the desktop client asks the media converter for the large size for the image on a World's `Skybox`, whatever its name, and the converter grants it only for a file hosted in a World (unity-explorer `SceneSkyboxPlugin.cs`, metamorph `SkyboxSourcePolicy`); asset bundles keep the large size only for a World image named `*_skybox` (abgen `texprofile.rs`). An image named `*_skybox` but used as a regular texture gets the standard 1024 cap on desktop.
-- Author a World sky at 4096x2048 and a Genesis City sky at 1024x512; anything larger is downscaled. A 4096x2048 sky uses up to 16 times the memory of a 1024x512 one, so keep the large size for skies whose detail shows. Prefer `.jpg` for photographic skies.
+- Anything above 4096x2048 (World) or 1024x512 (Genesis City) is downscaled, so a larger file gains nothing. In a World, 2048x1024 suits most skies: a 4096x2048 sky uses up to 16 times the memory of a 1024x512 one, so keep the largest size for fine detail on the horizon, such as a tree line or a city skyline. Prefer `.jpg` for photographic skies.
 - Local preview on the same machine (`localhost`, `127.0.0.1`) loads the source file unresized, so a sky looks sharper there than in a published Genesis City scene; a preview reached through a LAN IP is resized. Judge sharpness in the published scene.
 - The texture does not change the lighting; on the High quality preset, reflections on shiny materials follow it.
 - While it is set, `clouds` and `stars` are ignored and `skyColors` no longer color the sky, but `skyColors` still drive the ambient light (next section): set them to match the image. `Sun` and `EnvironmentFog` still apply.
@@ -133,7 +133,7 @@ Sun.createOrReplace(engine.RootEntity, { intensity: 0, visible: false })
 EnvironmentFog.createOrReplace(engine.RootEntity, { color: black })
 ```
 
-Scene lights do not render on desktop *Low* (**lighting-environment** → *Light Limits*), so a dark scene must stay playable from emissive materials alone. On mobile the components are ignored and the scene keeps the regular sky.
+Scene lights do not render on desktop *Low* (**lighting-environment** → *Light Limits*), so a dark scene must stay playable from emissive materials alone. Mobile apps before 1.16.5 ignore the components and keep the regular sky.
 
 ## Back to the default sky and lighting
 

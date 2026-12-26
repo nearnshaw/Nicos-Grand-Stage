@@ -83,7 +83,7 @@ export async function main() {
   setupFeel()
   // the giant amp stacks' speaker cones move slightly with the deep notes, in every song
   setupSpeakerCones()
-  // the sea around the venue: tighter waves than the Water Plane's own
+  // the sea around the venue: walls at the pier's edges, and the Water Plane's surface restyled
   setupSea()
   // sky, cloud and ambient colors follow the audio under the active sky preset
   setupSkyReactive()

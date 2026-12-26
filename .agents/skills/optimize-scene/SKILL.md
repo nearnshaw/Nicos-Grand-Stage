@@ -1,6 +1,6 @@
 ---
 name: optimize-scene
-description: "Optimize Decentraland scene performance and fit scene limits — per-parcel and mobile limit tables, draw calls and materials, reuse vs merge of models, object pooling, LOD, textures, per-tick component writes and system throttling, asset preloading, a low-FPS prompt that opens the player's settings. Use when the user wants to fix lag or load time, check or reduce triangle/entity/material counts, fit a scene to mobile, or help players on slow machines."
+description: "Optimize a Decentraland scene: lag and low FPS, load time, per-parcel and mobile limits, triangle, entity, material and texture counts, model reuse, pooling, LOD, system throttling, asset preloading, a low-FPS settings prompt. Deployed upload size → deploy-scene."
 ---
 
 # Optimizing Decentraland Scenes
@@ -9,7 +9,7 @@ For a deployed authoritative multiplayer scene's server performance, use the **a
 
 ## Scene Limits (Per Parcel Count)
 
-All limits below scale with parcel count `n`. Triangles, entities, and bodies scale linearly. Materials and textures scale logarithmically. The height limit does **not** scale — it is a flat 330 m for every scene (see below).
+All limits below scale with parcel count `n`. Triangles, entities, and bodies scale linearly. Materials, textures and the Genesis City height scale logarithmically.
 
 | Resource           | Formula         | 1 parcel | 2 parcels | 3 parcels | 4 parcels | 6 parcels | 9 parcels | 16 parcels | 20 parcels |
 | ------------------ | --------------- | -------- | --------- | --------- | --------- | --------- | --------- | ---------- | ---------- |
@@ -18,18 +18,19 @@ All limits below scale with parcel count `n`. Triangles, entities, and bodies sc
 | **Physics bodies** | n x 300         | 300      | 600       | 900       | 1,200     | 1,800     | 2,700     | 4,800      | 6,000      |
 | **Materials**      | log2(n+1) x 20  | 20       | 31        | 40        | 46        | 56        | 66        | 81         | 87         |
 | **Textures**       | log2(n+1) x 10  | 10       | 15        | 20        | 23        | 28        | 33        | 40         | 43         |
+| **Height, Genesis City** | log2(n+1) x 20 m | 20 m | 31 m | 40 m | 46 m | 56 m | 66 m | 81 m | 87 m |
 
 **Size limit: 100×100 parcels per scene**, so `n` never exceeds 10,000 (**sdk-scenes** → *Size cap*).
 
-**Height limit: 330 m for every scene, regardless of parcel count.** Entities whose world position exceeds it are hidden. ⚠️ Anything above ~200 m may suffer multiplayer sync issues — keep gameplay-relevant and networked content below that height.
+**Height limit: by parcel count in Genesis City (table row above), a flat 330 m in Worlds.** The desktop Explorer cuts whatever rises above it: materials, colliders and text (unity-explorer `ParcelMathHelper`, applied when the realm is Genesis City). **The local preview always uses 330 m**, so a tower that looks right there is cut once published to LAND: compute the limit before building tall. In a World, anything above ~200 m may suffer multiplayer sync issues, so keep gameplay-relevant and networked content below that.
 
 **Read the Materials row as a memory signal**, not a count of authored materials (see *Repeated Models*).
 
-**File limits:** 15 MB per parcel, 300 MB max total, 200 files per parcel, 50 MB max per individual file.
+**File limits (Genesis City):** 15 MB per parcel, 300 MB max total, 200 files per parcel, 50 MB max per individual file. A World's size limit comes from its server (**deploy-worlds**).
 
 File limits count only what is actually uploaded on deploy. Make sure `.dclignore` (at the project root) excludes all working files — Blender/FBX sources, draft models, concept art, spreadsheets, markdown docs — since these are often the bulk of a project's size and are never needed at runtime. See the `.dclignore` section in the **deploy-scene** skill.
 
-Important: Except for the MB size limits, all other limits can be exceeded. It's generally not recommended to go over them because of performance impact, but if a user tests their scene and determines that it's good enough, it should be ok to publish.
+Important: the file limits block the deploy and the height limit cuts geometry; the other limits can be exceeded. It's generally not recommended to go over them because of performance impact, but if a user tests their scene and determines that it's good enough, it should be ok to publish.
 
 ## Mobile Scene Limits
 
@@ -58,6 +59,7 @@ A **separate**, flat set of limits applies when the scene runs on the mobile cli
 
 - Each mobile **graphics profile** activates only a budget of the **nearest** light sources — **0 on Very Low up to 8 on High** — and may disable shadows entirely. A scene that authors 20 lights still pays the full scene cost even though at most 8 ever emit. Author to the 8/16 limit; do not rely on the runtime budget to make an over-lit scene cheap. See **lighting-environment**.
 - Particles are additionally **clamped at runtime**: **5,000 per emitter, 50,000 per scene**. Anything authored above those caps is silently reduced, so exceeding them only wastes scene budget with no visual gain. See **particle-system**.
+- **A scene with more effects than the phone budget** (a light per torch, an emitter per hazard) keeps them as data and gives the real `LightSource` / `ParticleSystem` components only to the nearest few: an effects budget manager. Lean until the platform is known, with a timeout: `{baseDir}/references/mobile-effects-budget.md`.
 
 Measure on a real phone: Creator Hub **Play Options** > **Show QR Code for Mobile**, then open the **Scene Limits Preview** (monitor-with-red-stats icon, top right) on the phone. Target **Performance > 90% on the High profile** on a mid-spec device. That panel exists **only in the preview**; a published scene has no Scene Limits panel. The preview also serves files from your PC, so it can't show download time: time cold loads (cache cleared) on the published scene. Readings move with the device's frame target and the moment (one 7% performance score read 100% when retaken), so take each reading twice before acting on it.
 
@@ -158,6 +160,8 @@ See the [gltf-reuse-vs-merge benchmark scene](https://github.com/decentraland/sd
 - Large buildings: 1,500-5,000 triangles
 - Hero pieces: Up to 10,000 triangles
 
+Ground sculpted with the Creator Hub's terrain tool: lower its mesh detail, grass budget and scatter density in the tool, not the generated GLBs (**add-3d-models** → `references/terrain-tool.md` → Cost).
+
 ### Use LOD (Level of Detail)
 
 Show simpler models at distance, from a throttled system that writes only when the choice changes:
@@ -197,12 +201,12 @@ When the stats point at specific models — a prop with tens of thousands of tri
 
 - **Decimate modifier** to cut triangle count on imported or over-detailed models (a rescue tool for existing assets — new models should be modeled low-poly from the start).
 - **Resize textures** to power-of-two, 1024×1024 or less, and repack them into the GLB.
-- **Delete never-visible faces** (undersides, occluded backs) and enable back-face culling instead of doubling geometry.
+- **Delete never-visible faces** (undersides, occluded backs).
 - **Merge per-color materials** into a single palette-texture material, and per-part textures into one atlas.
 - **Strip lights, cameras, and materials on `_collider` meshes** — dead weight the engine ignores or pays for twice. Also merge duplicate materials (same settings under different names).
 - **Join each static model's objects by material, and its `_collider` meshes into one.** Blender exports every object as its own node: one primitive is one draw call and one collider node is one physics body, so 48 bottles sharing a material are 48 draws. This is a join *within one model*, which duplicates no geometry (unlike merging many copies, *Repeated Models*). Leave apart: animated or skinned objects, `BLEND` materials (sorted per object), nodes that code targets by name (`GltfNodeModifiers` paths), linked duplicates of one mesh, and shape keys. One team measured −370 draw calls and −227 collider bodies on a large plaza, with phone draw calls in view dropping 554 → 453 (2026-09).
 - **Drop normal and metallic-roughness maps that hold one value.** glTF multiplies a map by its factor, so a constant metallic-roughness map folds exactly into `metallicFactor` / `roughnessFactor` (metal in the blue channel, roughness in green), and a flat normal map (128, 128, 255 everywhere) changes nothing. Test "constant" by per-channel peak-to-peak (max − min), never by standard deviation: a map whose detail sits in one small area (a raised logo) has a low deviation. A deviation-based pass that deleted 35 real maps was reverted (2026-09). Never fold base colour or emissive this way (sRGB texture, linear factor), and grep the code for the file before deleting it: materials built in code read files no GLB references.
-- **Set materials to opaque when they declare transparency they do not use.** Exports leave `BLEND` or `MASK` on materials whose alpha is 1 everywhere; those are still drawn on the transparent path (depth-sorted, extra overdraw). Check the texture's alpha channel and the factor, then `mat.blend_method = 'OPAQUE'`.
+- **Set materials to opaque when they declare transparency they do not use.** Exports leave `BLEND` or `MASK` on materials whose alpha is 1 everywhere; those are still drawn on the transparent path (depth-sorted, extra overdraw). Check the texture's alpha channel and the factor, then unlink the Principled BSDF's **Alpha** input and set it to 1 (the glTF exporter reads the nodes and ignores `blend_method`).
 
 Audit before and after with the triangle-count and material-audit scripts in the patterns file, export back to the same path, confirm the preview shows the new version (in-place overwrites have been seen to stay stale: `{baseDir}/../add-3d-models/references/blender-authoring.md` → *Workflow*, step 4), and re-check the stats panel. For a quick non-Blender pass, `gltf-transform` (below) can compress and strip a GLB without touching its geometry choices.
 
@@ -210,9 +214,9 @@ Audit before and after with the triangle-count and material-audit scripts in the
 
 - **Dimensions must be power-of-two**: 256, 512, 1024
 - **Maximum is 1024x1024.** The asset-bundle converter caps the longest side at **1024 for Windows and Mac bundles and 512 for WebGL** (abgen `crate/src/texprofile.rs`, `max_texture_size_for`; exception: a World sky image, up to 4096x2048, see **lighting-environment** → `references/sky-sun-fog.md` → *Skybox: sky texture*), so authoring above 1024 wastes source size without visual benefit. A 1024 atlas page reaches WebGL players at 512, halving every material on it.
+- **The Creator Hub's import dialog resizes** the PNG and JPEG textures of a model to the nearest power of two, 1024 at most. Files copied into `assets/` by hand or by an agent, WebP textures and images imported on their own keep their size: resize those yourself.
 - **Recommended sizes**: 512x512 for most objects, 1024x1024 for hero pieces
 - **Size by texel density, not by object type.** Per primitive, density = `texture px × sqrt(UV area / world surface area)` in texels per metre; resize each map to the power of two nearest a target, and size a shared texture for its least dense user. Skip skinned meshes (bind-pose space distorts the area). One team found their 1024 and 512 maps at the same median density (107 vs 108 texels/m), then resized to about 150 texels/m for colour and 75 for normal/ORM, floor 256, ceiling 1024 (stylised art, 2026-09).
-- Save at 72 DPI: a higher DPI adds file weight with no visual gain
 - Use `.png` for UI/sprites with transparency
 - Use `.jpg` for photos and textures without transparency
 - Prefer compressed formats (WebP) over raw PNG where possible. Recompressing image files cuts download and deploy size only: the desktop converter re-encodes every texture (BC7). Prefer lossless recompression (`oxipng`); one team reverted a palette-quantisation (`pngquant`) pass over 421 textures because the dithering showed on large flat stylised surfaces, which an RMS check did not catch (2026-09).
@@ -226,7 +230,6 @@ Audit before and after with the triangle-count and material-audit scripts in the
 | Scene objects (walls, floors) | 1024x1024   | 1024x1024 |
 | Props and furniture           | 512x512     | 1024x1024 |
 | UI elements / icons           | 256x256     | 512x512   |
-| Skybox / environment maps     | 1024x1024   | 1024x1024 |
 
 Textures do not need to be square — 512x1024 is valid as long as both dimensions are powers of two.
 
@@ -272,6 +275,10 @@ So in per-frame code:
 
 One team's scene tick sat at about 37 of its 40 target, limited by scene JS, before they removed unchanged per-frame writes (2026-10).
 
+### Read a shared list once per tick
+
+When many call sites ask for the same derived view of synced state ("my player", "all combatants", "is X on my team"), each `engine.getEntitiesWith(...)` walk and copy adds up: one shooter called its combatant lookups from about 30 places per tick (2026-12). Build the view once per tick and serve every caller from it: a system at a priority above all others (`Number.MAX_SAFE_INTEGER - 1`) bumps a tick counter, and the lookup rebuilds its cached list and `Map` only when the counter has moved. This is safe only for components the client never writes during the tick (server-written synced state); hand callers read-only views, or copies when they sort or mutate.
+
 ### Throttle Expensive Operations
 
 ```typescript
@@ -292,29 +299,38 @@ const systemFn = (dt: number) => {
 }
 engine.addSystem(systemFn)
 
-// When no longer needed:
+// When no longer needed, from main(), a timers callback or anywhere outside a running system:
 engine.removeSystem(systemFn)
+// From inside a system or an SDK callback (pointer event, trigger, raycast, tween end), defer it:
+// timers.setTimeout(() => engine.removeSystem(systemFn), 0)
 ```
 
-`removeSystem` takes the function or a name; the name defaults to `fn.name`, which is empty for an inline arrow. Keep the reference or pass a name (`engine.addSystem(fn, undefined, 'fx-rain')`) whenever the system must end. Adding the same function twice throws (`engine/systems.ts`).
+Removing a system while systems are running makes the next one skip that tick (**scene-runtime** → *Adding and removing systems mid-tick*), so defer the removal, or keep the system and return early on a flag. `removeSystem` takes the function or a name; the name defaults to `fn.name`, which is empty for an inline arrow. Keep the reference or pass a name (`engine.addSystem(fn, undefined, 'fx-rain')`) whenever the system must end. Adding the same function twice throws (`engine/systems.ts`).
 
 **One shared system per effect family, added on first use and removed when idle**, instead of one system per instance or per timeout:
 
 ```typescript
+import { engine, timers } from '@dcl/sdk/ecs'
+
 const active: Puff[] = []
-let running = false
+let registered = false
 
 export function spawnPuff(puff: Puff) {
 	active.push(puff)
-	if (!running) { engine.addSystem(puffSystem, undefined, 'puffs'); running = true }
+	if (!registered) { engine.addSystem(puffSystem, undefined, 'puffs'); registered = true }
 }
 
 function puffSystem(dt: number) {
 	for (const p of active) updatePuff(p, dt)
 	for (let i = active.length - 1; i >= 0; i--) if (active[i].done) active.splice(i, 1)
-	if (active.length === 0) { engine.removeSystem('puffs'); running = false }
+	// Removal is deferred to the next tick's start: removing a system while systems run makes the next one skip this tick.
+	if (active.length === 0) timers.setTimeout(() => {
+		if (active.length === 0 && registered) { engine.removeSystem('puffs'); registered = false }
+	}, 0)
 }
 ```
+
+`registered` tracks the real registration, so a puff spawned between the idle frame and the deferred removal keeps the system (adding it twice would throw). Why removals are deferred, and the matching rule for adding a system from a lower-priority caller: **scene-runtime** → *Adding and removing systems mid-tick*.
 
 For delays use `timers.setTimeout`, never a system per timeout (**scene-runtime**). A system registered per feature and gated by `if (!enabled) return` still runs every frame: remove it in the feature's teardown, as you remove its entities.
 
@@ -339,7 +355,6 @@ This is the local equivalent of the server-side conversion that runs after every
 
 ## Loading Time Optimization
 
-- Use CDN URLs for large shared assets when possible
 - **Models in the composite are fetched before your code runs.** If code swaps or deletes a composite model at start, the original is still requested first (on mobile it arrives with the scene's first static bundle). Put the final model in the composite instead (**add-3d-models**).
 - **Measure before restructuring the load.** On one phone (observed 2026-11) cold load tracked the *number* of models rather than their bytes: dropping about 30 MB of replaced models left time-to-move unchanged, and loading distant groups later gave no phone gain while causing visible pop-in on desktop. Time a cold load of the published scene before and after each change.
 
@@ -398,9 +413,8 @@ Pitfalls with no section of their own above (pooling, LOD, textures, throttling,
 
 When running the scene locally with `npm run start`:
 
-- Press **P** to toggle the performance panel.
-- Monitor: FPS, draw calls, triangles, entities, materials, textures, memory.
-- Scene limits are shown alongside current usage with green/yellow/red indicators.
+- The stats icon (top right) opens the scene's counts against its limits; a value close to its limit turns orange.
+- The bug icon opens the debug panel with FPS and memory.
 
 ### What to Watch
 
@@ -409,6 +423,10 @@ When running the scene locally with `npm run start`:
 - **Entity count climbing**: Likely a leak — entities being created but never destroyed. Implement pooling.
 - **Draw calls above 300 (1 parcel)**: draw count is *rendered objects × their material slots*. Atlas and reduce transparency to cut slots per object, and reduce the number of rendered objects (see *Repeated Models*).
 - **Find what limits the frame before promising FPS.** Draw calls, textures and colliders cost CPU, memory and download; they do not move FPS on a frame limited elsewhere. One team cut textures 16 %, renderers 8 % and visible draw calls 6–25 % on a large scene, and FPS on a development Mac stayed within run-to-run noise at two quality settings; views with 359 and 513 draw calls ran at the same FPS (2026-10, one desktop, no phone measured).
+
+### Which system is slow (scene JS)
+
+When scene JavaScript limits the tick, time each system: wrap `engine.addSystem` / `engine.removeSystem` from `main()` so every system added later is timed, bracket the tick with two systems at `Number.MAX_SAFE_INTEGER` and `Number.MIN_SAFE_INTEGER` priority (systems run in descending priority), and every few seconds log ticks/s, average and maximum tick time, the slowest systems and the UI build time. Gate it behind a flag; on a phone read it in the mobile preview's console. Code and caveats: `{baseDir}/references/system-profiler.md`.
 
 ### Comparing two builds
 
@@ -436,7 +454,7 @@ A well-optimized scene can still run slowly on low-end hardware or with graphics
 | gltf-transform CLI          | Optimize GLB files (resize textures, strip unused data)   |
 | glTF Validator              | Check for export errors before importing into DCL         |
 | Creator Hub Scene Inspector | Visual tool for entity counts, triangle counts, placement |
-| Preview Debug Panel (P key) | Live performance metrics during `npm run start`           |
+| Preview debug panel (bug icon) | Live performance metrics during `npm run start`           |
 
 ```bash
 # Optimize a GLB for every client (Draco off: the mobile app cannot decode it)
@@ -460,5 +478,5 @@ Engine-team stress-test scenes (treat as ground truth for API shape):
 
 - **deploy-scene** — post-publish asset bundle conversion timing, troubleshooting, `/detectabs` command
 - **add-3d-models** — model loading, colliders, file organization, and driving Blender to fix or author models (`references/blender-authoring.md`)
-- **advanced-rendering** — texture modes, material reuse, and LOD with VisibilityComponent
+- **advanced-rendering** — texture modes, material reuse and `VisibilityComponent`
 - **scene-runtime** — `EngineInfo.sceneHidden` to pause expensive systems while the loading screen covers the scene

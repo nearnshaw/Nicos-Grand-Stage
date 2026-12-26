@@ -25,7 +25,9 @@ engine.addSystem(trackCamera)
 
 `engine.CameraEntity`'s Transform is read-only (to move a camera, see VirtualCamera below).
 
-There is no camera-shake API. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Keep impulses for rare accents behind a comfort toggle, or shake the world instead (props, lights, a sky flash).
+There is no camera-shake API for the player's own camera. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Under the player camera, shake the world or the HUD instead (props, lights, a sky flash, a UI panel offset). **A scene `VirtualCamera` can shake:** the scene owns its `Transform`, so add a small decaying offset to its rotation (or position) each frame while aiming, raycasts and the world-to-screen math keep using the clean pose. Offer a steady-camera option that removes or reduces it. Code: `{baseDir}/references/camera-patterns.md` → *Shake on a scene camera*.
+
+**Field of view:** `getCameraFov({})` from `~system/Runtime` (`@dcl/sdk` 7.36.0+, no SDK helper) gives the active camera's **vertical** field of view in **radians** (unlike `VirtualCamera.fov`, in degrees). With the camera Transform it projects a world point to the screen. **Accept both result shapes:** the protocol declares `{ fov }`, but the Bevy web client resolves a bare number (dcl-one `dcl_js/src/modules/Runtime.js`), so `const { fov } = await getCameraFov({})` gives `undefined` there. Read it as `const r: any = await getCameraFov({}); const fov = typeof r === 'number' ? r : r.fov`. Only the Bevy web client implements the call; the desktop client and the mobile app have no such call (unity-explorer and godot-explorer `Runtime.js`), so call it inside `try`/`catch` and fall back to a fixed value there.
 
 ## Camera Mode Detection
 
@@ -113,12 +115,12 @@ import { Vector3, Quaternion } from '@dcl/sdk/math'
 const cinematicCam = engine.addEntity()
 Transform.create(cinematicCam, {
 	position: Vector3.create(8, 5, 2),
-	rotation: Quaternion.fromEulerDegrees(-20, 0, 0),
+	rotation: Quaternion.fromEulerDegrees(20, 0, 0), // positive pitch looks down
 })
 
 VirtualCamera.create(cinematicCam, {
 	defaultTransition: {
-		transitionMode: VirtualCamera.Transition.Speed(1.0),
+		transitionMode: VirtualCamera.Transition.Time(1.5),
 	},
 	fov: 60, // degrees; set it on every VirtualCamera (no default is applied, see below)
 })
@@ -138,11 +140,11 @@ MainCamera.getMutable(engine.CameraEntity).virtualCameraEntity = undefined
 ### Transition Modes
 
 ```typescript
-VirtualCamera.Transition.Speed(1.0) // Speed-based smooth transition
+VirtualCamera.Transition.Speed(5) // metres per second: duration = distance / speed
 VirtualCamera.Transition.Time(2) // Time-based transition (2 seconds)
 ```
 
-Keep transition speeds between 0.5 and 3.0 for comfortable camera movement.
+Use `Time` (1 to 2 s reads well) when you want a known length: at `Speed(1)` a camera 20 m away takes 20 s. With no `defaultTransition` the view cuts.
 
 **A timed transition out of the player's camera follows the mouse.** It blends from the live player camera, which the player can still turn, so mouse movement during the blend makes the view swing wildly (2026-10). For a move that starts at the player's view (a turn toward a door, a push-in), cut instead: create the virtual camera at `Transform.get(engine.CameraEntity)`'s exact position and rotation with `Transition.Time(0)` (nothing visible changes, and the mouse no longer moves the view), then animate it with Tweens. One Tween per entity, so put the position on a rig parent (`Tween.Mode.Move`) and the rotation on the camera child (`Tween.Mode.Rotate`).
 
@@ -185,7 +187,7 @@ Choosing a value:
 
 **`fov` is read only when the camera becomes the active `MainCamera.virtualCameraEntity`.** Changing `fov` on the camera that is already active does nothing until the camera is switched away and back. To zoom, make one VirtualCamera per zoom level and switch `virtualCameraEntity` between them. Re-assigning the same entity is a no-op too: the client skips a re-assignment to the already-active entity (`MainCameraSystem.HandleVirtualCameraChange`). Source: unity-explorer `VirtualCameraUtils.ConfigureVirtualCameraFOV` (returns early without `fov`), called only from `MainCameraSystem.TryApplyVirtualCamera`.
 
-**Mobile:** apps built before godot-explorer #3372 (merged 2026-11-26) ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Whether the local avatar stays visible under a scene VirtualCamera inside a hide-avatars `AvatarModifierArea` is disputed (observed 2026-11; source keeps the hide). A scene VirtualCamera is also what makes taps land where the finger is: under the player camera a tap on the world fires no pointer event. This and other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+**Mobile:** apps before 1.16.5 ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Whether the local avatar stays visible under a scene VirtualCamera inside a hide-avatars `AvatarModifierArea` is disputed (observed 2026-11; source keeps the hide). A scene VirtualCamera is also what makes taps land where the finger is: under the player camera a tap on the world fires no pointer event. This and other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
 You cannot move the player's real camera directly. To move a camera under scene control, drive the Transform of an active VirtualCamera entity each frame; while it is the `MainCamera.virtualCameraEntity`, the player sees through it (verified: `2,22-virtual-cameras` controllable camera). Pair with `InputModifier` (advanced-input) to disable avatar movement so WASD drives the camera instead.
 
@@ -264,7 +266,11 @@ For full worked patterns, see `{baseDir}/references/camera-patterns.md`:
 - **First person for a moment** — a small `CameraModeArea` that follows the player while aiming or looking through a scope. See `{baseDir}/references/camera-patterns.md` → "First person for a moment".
 - **Following an NPC (camera-follows-NPC)** — track an NPC by driving a VirtualCamera's Transform each frame (guardrail on why this works lives in the VirtualCamera section above).
 - **Mouselook Camera (FPS-style)** — `PrimaryPointerInfo.screenDelta` drives a VirtualCamera's yaw/pitch; desktop only. Sign convention: **advanced-input** → Cursor Position and World Ray. See `{baseDir}/references/camera-patterns.md` → "Mouselook Camera".
-- **Spectate Mode (observer / director / replay camera)** — toggle the player from avatar movement into a free-roaming or player-following camera: two-entity yaw/pitch rig, WASD/E/F/1/2 controls, `onEnterScene`/`onLeaveScene` player roster, InputModifier freeze, and parcel-bounds clamping (the engine disables VirtualCameras outside parcel bounds). To restrict who can enter spectate mode, gate it with a server-verified admin check (**authoritative-server**). See `{baseDir}/references/camera-patterns.md` → "Spectate Mode".
+- **Shake on a scene camera** — decaying rotation offset on the VirtualCamera, clean pose for aim, steady-camera option. See `{baseDir}/references/camera-patterns.md` → "Shake on a scene camera".
+- **Follow camera that stops at walls** — a scene camera passes through geometry; cast from the pivot toward the wanted spot and pull the camera in front of the first hit. See `{baseDir}/references/camera-patterns.md` → "Follow camera that stops at walls".
+- **Fade what blocks the view** — rays from the subject to the camera every ~55 ms (~85 ms on mobile); swap each blocking model for a pre-loaded translucent copy, restore it 0.18 s after the last hit. Works under the player camera too. See `{baseDir}/references/camera-patterns.md` → "Fade occluders".
+- **World-to-screen projection** — where a world point lands on screen, from the scene camera's pose, its `fov` and `UiCanvasInformation`: off-screen warning arrows, auto-framing several players, a 2D reticle over a 3D target. See `{baseDir}/references/camera-patterns.md` → "World-to-screen projection".
+- **Spectate Mode (observer / director / replay camera)** — toggle the player from avatar movement into a free-roaming or player-following camera: two-entity yaw/pitch rig, WASD/E/F/1/2 controls, `onEnterScene`/`onLeaveScene` player roster, InputModifier freeze, and parcel-bounds clamping (the desktop client clamps a VirtualCamera to the scene's edges). To restrict who can enter spectate mode, gate it with a server-verified admin check (**authoritative-server**). See `{baseDir}/references/camera-patterns.md` → "Spectate Mode".
 
 ## Example scenes
 

@@ -22,15 +22,19 @@ import { songRun } from './show'
 //  - "Preshow Lights": the string lights across the audience area (assets/Models/preshow/
 //    festoon-row.glb, made by tools/make-festoon.py) and the fireflies beside the pier. Before the
 //    show only.
+//  - "Terrain": the ground around the pier, with its body of water to the right of the stage
+//    (owner, 2026-12-26). Part of the venue itself: shown before the show and through every song
+//    except Chan Chan and Demasiado, whose scenery (the desert road, the monoliths) takes its place.
 // "Before the show" is no song armed or playing and the default look applied: arming or starting
 // any song clears it at once, and so does an admin effect toggled by hand. A song that ends keeps
 // its final look, so this stays away until the stage is stopped back to the default.
 //
-// Hidden parts lose their models, meshes, colliders and particles entirely (as the outer ground in
-// sea.ts does): merely hidden, they would still cast shadows on the songs' scenery and the sea.
+// Hidden parts lose their models, meshes, colliders and particles entirely: merely hidden, they
+// would still cast shadows on the songs' scenery and the water.
 // What they had in the editor is kept and put back when they show again.
 
 const FOREST_SONGS = ['pause-for-a-little-while', '5-anos-despues']
+const TERRAIN_OFF_SONGS = ['chan-chan', 'demasiado']
 
 type Part = {
   entity: Entity
@@ -43,6 +47,7 @@ type Group = { name: string; parts: Part[] | null; shown: boolean | null }
 
 const forest: Group = { name: 'Forest', parts: null, shown: null }
 const lights: Group = { name: 'Preshow Lights', parts: null, shown: null }
+const terrain: Group = { name: 'Terrain', parts: null, shown: null }
 
 let lastSong: string | null = null // the song armed or played last, until the stage is reset
 
@@ -111,5 +116,6 @@ export function setupPreshow() {
     if (preshow) lastSong = null
     setShown(lights, preshow)
     setShown(forest, preshow || (lastSong !== null && FOREST_SONGS.includes(lastSong)))
+    setShown(terrain, lastSong === null || !TERRAIN_OFF_SONGS.includes(lastSong))
   })
 }

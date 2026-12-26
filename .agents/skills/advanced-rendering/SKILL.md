@@ -1,6 +1,6 @@
 ---
 name: advanced-rendering
-description: "Materials, textures and 3D text in Decentraland scenes - PBR, emissive (glow) and transparent materials, texture modes and UVs, GltfNodeModifiers (recolor or retexture GLB nodes), TextShape, Billboard, VisibilityComponent (hiding vs disabling), faked mirrors. For screen UI see build-ui; for light sources see lighting-environment; for loading models and collision masks see add-3d-models."
+description: "Materials, textures and 3D text on Decentraland entities: PBR, glow and transparency, UVs, recoloring or retexturing GLB nodes (GltfNodeModifiers), TextShape, Billboard, hiding entities (VisibilityComponent), faked mirrors. Screen UI → build-ui; light sources → lighting-environment; custom typefaces → fonts."
 ---
 
 # Advanced Rendering in Decentraland
@@ -87,7 +87,7 @@ Render text directly in 3D space:
 
 ```typescript
 import { engine, Transform, TextShape, TextAlignMode } from '@dcl/sdk/ecs'
-import { Vector3, Color4 } from '@dcl/sdk/math'
+import { Vector3, Color3, Color4 } from '@dcl/sdk/math'
 
 const label = engine.addEntity()
 Transform.create(label, { position: Vector3.create(8, 3, 8) })
@@ -96,7 +96,7 @@ TextShape.create(label, {
   text: 'Hello World!',
   fontSize: 5,  // world units: 10 ≈ 1 m tall, so this is about 0.5 m
   textColor: Color4.White(),
-  outlineColor: Color4.Black(),
+  outlineColor: Color3.Black(),
   outlineWidth: 0.1,
   textAlign: TextAlignMode.TAM_MIDDLE_CENTER
 })
@@ -222,7 +222,7 @@ Material.setPbrMaterial(entity, {
 
 These three are the PBR material's texture slots (plus the deprecated `alphaTexture`): there is **no metallic-roughness or occlusion (ORM) slot** (`material.proto`, `PbrMaterial`). Metallic and roughness are scalars, so a GLB material replaced from code (`Material` or a `GltfNodeModifiers` override) loses its ORM map: pick flat `metallic` / `roughness` values for it, or keep the GLB's own material.
 
-**Normal maps (`bumpTexture`) set from code** need three checks: the image path written as a literal in the `bumpTexture` expression (or the published scene ships it as a colour texture), a fallback for the mobile client (it does not render them), and a GLB mesh with tangents instead of a primitive: `{baseDir}/references/rendering-patterns.md` → *Normal maps set from code*.
+**Normal maps (`bumpTexture`) set from code** arrive uncompressed on desktop, so subtle ones stay smooth. They need three checks: the image path written as a literal in the `bumpTexture` expression (or the published scene ships it as a colour texture), a fallback for the mobile client (it does not render them), and a GLB mesh with tangents instead of a primitive: `{baseDir}/references/rendering-patterns.md` → *Normal maps set from code*.
 
 ### castShadows
 
@@ -288,7 +288,7 @@ visibility.visible = !visibility.visible
 - **The mobile client ignores `propagateToChildren`**: its `VisibilityComponent` hides only the entity's own visuals (godot-explorer `visibility.rs`), so the children of a hidden parent stay on screen there. For a rig that must hide on every client, give each mesh child its own `VisibilityComponent`, or set the root's `scale` to `Vector3.Zero()` on all three axes, which every client passes down to children.
 - **The desktop client does not hide a `ParticleSystem`** with `VisibilityComponent`: no visibility system handles particles (unity-explorer `Visibility/Systems`), while the mobile client does hide them. Stop an emitter with `active` / `playbackState` (**particle-system** → *Playback control*).
 
-For a distance-based LOD (Level of Detail) system that toggles `VisibilityComponent` per frame, see the **LOD via VisibilityComponent** section in `{baseDir}/references/rendering-patterns.md`.
+For distance-based LOD: **optimize-scene** → *Use LOD (Level of Detail)*.
 
 ### propagateToChildren
 

@@ -1,22 +1,22 @@
-import { ColliderLayer, engine, Entity, Material, MaterialTransparencyMode, MeshCollider, MeshRenderer, Transform } from '@dcl/sdk/ecs'
-import { Color4, Vector3 } from '@dcl/sdk/math'
+import { ColliderLayer, engine, Entity, Material, MaterialTransparencyMode, MeshCollider, Transform } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
 import { FLOOR_Y, SCENE_BOUNDS } from './venue'
 
-// The sea around the venue (the "Sea" Water Plane Smart Item, over the whole scene), only for the
-// songs that want it (owner: Luna Roja; the other songs have no water).
-//  - 'sea' (effect): the outer ground lifts away and the water around the pier shows. Without it,
-//    solid ground at floor height covers everything around the pier (the venue as it was before the
-//    sea), so other songs' scenery, like Demasiado's monoliths, stands on land wherever it likes.
-//  - Waves: left at the Water Plane's own scale (~13.5 m per repeat, its script keeps them that size
-//    in the scene however big the water is). Owner: a bigger sea has more waves, not bigger ones.
-//  - Surface: glossy but not mirror-smooth, so the moonlight's shine spreads into a wider path on
-//    the water rather than a thin line (owner: the reflection was oddly slim). Not metallic, dark
-//    blue instead of the item's teal: a metallic surface tints its shine with its own color, which
-//    turned the moon's red reflection white-cyan (owner: the reflection is white); a non-metallic
-//    one shines in the light's own color. (Tried rougher and half-metallic: the shine vanished.)
-//  - Nobody goes in the water (owner): while the sea shows, invisible walls line the pier's edges,
-//    and anyone who still ends up below the floor over the sea is put back on the nearest edge.
+// The water around the venue, for the songs that want it (Luna Roja, How Deep Is Your Love).
+// The ground and the water are the editor's (owner, 2026-12-26: the scene has terrain now, under
+// the "Terrain" entity, with a body of water to the right of the stage; the code no longer makes
+// any ground or water of its own). Until then this module drew solid ground around the pier for
+// the songs without a sea and lifted it away for the 'sea' effect; that ground is gone.
+//  - 'sea' (effect): nobody goes in the water (owner): invisible walls line the pier's edges, and
+//    anyone who still ends up below the floor is put back on the nearest edge.
+//  - Surface: the "Sea" Water Plane Smart Item, if it is still in the scene, is restyled: glossy
+//    but not mirror-smooth, so the moonlight's shine spreads into a wider path on the water rather
+//    than a thin line (owner: the reflection was oddly slim). Not metallic, dark blue instead of
+//    the item's teal: a metallic surface tints its shine with its own color, which turned the
+//    moon's red reflection white-cyan (owner: the reflection is white); a non-metallic one shines
+//    in the light's own color. (Tried rougher and half-metallic: the shine vanished.) Without the
+//    item nothing happens here.
 //  - 'sea-day' (effect): a daytime Mediterranean blue for Tossa de Mar's afternoon, instead of the
 //    moonlit songs' dark blue. Still not metallic, so the sun's shine on it stays the sun's color.
 //    Opaque, so the glints of src/show/tossa.ts draw on top of it.
@@ -40,30 +40,20 @@ const RESCUE_EVERY = 0.5
 // (Venue Ground, Venue Ramp and Venue Terrace in the editor).
 const PIER = { x0: 40, x1: 88, z0: 0, z1: 96 }
 const BOUNDS = SCENE_BOUNDS
-// Everything else, as solid ground at floor height while there is no sea.
-const OUTER_GROUND = [
-  { x0: BOUNDS.x0, x1: PIER.x0, z0: BOUNDS.z0, z1: BOUNDS.z1 },
-  { x0: PIER.x1, x1: BOUNDS.x1, z0: BOUNDS.z0, z1: BOUNDS.z1 },
-  { x0: PIER.x0, x1: PIER.x1, z0: PIER.z1, z1: BOUNDS.z1 }
-]
-const GROUND_BOTTOM = -0.6 // just under the water's surface layers
-const GROUND_COLOR = Color4.create(0.16, 0.15, 0.15, 1) // as the Venue Ground
 const WALL = 0.4 // thickness, just outside the edge
 const WALL_TOP = FLOOR_Y + 10 // well above a jump
-// Every edge of the pier that faces the sea (the south end, at the scene's edge, stays open).
+// Every edge of the pier that faces out (the south end, at the scene's edge, stays open).
 const WALLS = [
   { x0: PIER.x0 - WALL, x1: PIER.x0, z0: PIER.z0, z1: PIER.z1 + WALL },
   { x0: PIER.x1, x1: PIER.x1 + WALL, z0: PIER.z0, z1: PIER.z1 + WALL },
   { x0: PIER.x0, x1: PIER.x1, z0: PIER.z1, z1: PIER.z1 + WALL }
 ]
 
-const ground: Entity[] = []
 const walls: Entity[] = []
 let seaOpen = false
 let day = false
 let surfaceDue = false
 let wallsOn = false
-let applied: boolean | null = null
 let wallsApplied: boolean | null = null
 
 export function setSea(open: boolean) {
@@ -102,25 +92,11 @@ function box(r: { x0: number; x1: number; z0: number; z1: number }, y0: number, 
 
 function apply() {
   const walled = seaOpen || wallsOn
-  if (walled !== wallsApplied) {
-    wallsApplied = walled
-    for (const e of walls) {
-      if (walled) MeshCollider.setBox(e, ColliderLayer.CL_PHYSICS)
-      else MeshCollider.deleteFrom(e)
-    }
-  }
-  if (applied === seaOpen) return
-  applied = seaOpen
-  // The meshes go entirely while the sea shows: merely hidden, they still cast shadows over the
-  // water beneath them, and water in shadow loses the moonlight's shine.
-  for (const e of ground) {
-    if (seaOpen) {
-      MeshRenderer.deleteFrom(e)
-      MeshCollider.deleteFrom(e)
-    } else {
-      MeshRenderer.setBox(e)
-      MeshCollider.setBox(e)
-    }
+  if (walled === wallsApplied) return
+  wallsApplied = walled
+  for (const e of walls) {
+    if (walled) MeshCollider.setBox(e, ColliderLayer.CL_PHYSICS)
+    else MeshCollider.deleteFrom(e)
   }
 }
 
@@ -149,19 +125,13 @@ function rescue() {
   if (p === undefined) return
   const inside = p.x > BOUNDS.x0 && p.x < BOUNDS.x1 && p.z > BOUNDS.z0 && p.z < BOUNDS.z1
   if (!inside || onPier(p.x, p.z)) return
-  // Over the sea: once they are below the floor. On land: anyone off the pier, past its walls.
+  // Over the water: once they are below the floor. On land: anyone off the pier, past its walls.
   if (seaOpen && p.y > FLOOR_Y - 0.3) return
   if (!seaOpen && onPier(p.x, p.z, WALL + 0.5)) return
   void movePlayerTo({ newRelativePosition: nearestPier(p.x, p.z) })
 }
 
 export function setupSea() {
-  for (const r of OUTER_GROUND) {
-    const e = box(r, GROUND_BOTTOM, FLOOR_Y)
-    // The ground casts no shadows: nothing lies below it, and the Forest's meadow planes sit just above it.
-    Material.setPbrMaterial(e, { albedoColor: GROUND_COLOR, metallic: 0, roughness: 1, castShadows: false })
-    ground.push(e)
-  }
   for (const w of WALLS) walls.push(box(w, -1, WALL_TOP))
   apply()
 

@@ -1,6 +1,6 @@
 ---
 name: lighting-environment
-description: "Lights and sky in Decentraland scenes - LightSource point and spot lights, shadows and gobos, a light that does not show, light budgets on desktop and mobile, SkyboxTime and day/night cycles, a custom sky image, sky, cloud, star, sun and fog colors (Skybox, Sun, EnvironmentFog), a dimmed, fixed or hidden sun, complete darkness, fixtures that glow and cast light, strobe and flash effects (photosensitivity limit). For emissive, metallic, roughness or transparent materials see advanced-rendering."
+description: "Lights and sky in Decentraland scenes: point and spot lights, shadows, gobos, light budgets, a light that does not show, strobes, day/night and fixed time (SkyboxTime), custom sky images, sky, sun and fog colors, total darkness. Emissive materials without a light → advanced-rendering."
 ---
 
 # Lighting and Environment in Decentraland
@@ -15,7 +15,7 @@ When the user asks to add a light and the Creator Hub MCP tools (`search_catalog
 
 Use `place_smart_item` with the `assetId` and a `position`. It handles everything: downloading the GLB files, resolving asset paths, setting up `asset-packs::Placeholder`, `asset-packs::Script`, `asset-packs::Actions`, and `inspector::Config` components. The entity is immediately usable in the editor with action triggers wired up.
 
-**Only fall back to manual `create_entity` + `set_component` `core::LightSource`** when:
+**Only fall back to manual `create_entity` + `set_component` `core::LightSource`** (several at once: `create_entities`) when:
 - No Creator Hub MCP tools are available (pure code workflow).
 - The user needs a light with no visual model (invisible light source).
 - The user needs non-standard light parameters that a Smart Item does not expose.
@@ -97,7 +97,7 @@ LightSource.create(spotlight, {
 LightSource.create(spotlight, {
   type: LightSource.Type.Spot({ innerAngle: 25, outerAngle: 45 }),
   shadow: true,  // top-level boolean
-  intensity: 800
+  intensity: 16000
 })
 ```
 
@@ -165,7 +165,7 @@ Use SkyboxTime for atmosphere — nighttime scenes with point lights create dram
 A permanent time of day needs no code: `skyboxConfig.fixedTime` in `scene.json` (top-level, or inside `worldConfiguration` for a World). Locations, time values and precedence: `{baseDir}/../create-scene/references/scene-json.md` → *Skybox fixed time*. A `SkyboxTime` component on `engine.RootEntity` overrides either JSON value at runtime.
 
 - While a fixed time applies (from `scene.json` or a runtime `SkyboxTime`), the player's own time-of-day setting in the Explorer menu is locked (observed for `scene.json`; the desktop client pushes a `SkyboxTimeUILocked` restriction for both).
-- **Mobile:** the mobile app was observed (one session, 2026-11, not checked in source) not to apply `skyboxConfig.fixedTime`. A scene that needs a fixed time on mobile also creates `SkyboxTime` on `engine.RootEntity` in `main()` and keeps it. Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+- **Mobile:** the mobile app ignores `skyboxConfig.fixedTime`. A scene that needs a fixed time on mobile also creates `SkyboxTime` on `engine.RootEntity` in `main()` and keeps it. Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
 ### Read Current World Time
 
@@ -200,21 +200,9 @@ SkyboxTime.deleteFrom(engine.RootEntity)
 - **Every change animates through the intermediate times; nothing snaps.** `TM_FORWARD` always runs forward and wraps past midnight, so 10:00 → 08:40 sweeps 22 h 40 min (observed: almost a full day of sky). Pick the shorter arc: `forward = (target - current + 86400) % 86400`; use `TM_BACKWARD` when `forward > 43200`. Hide a large jump behind a full-screen UI veil (fade in, change, wait, fade out). A full-day sweep takes about 4 s (desktop client setting `transitionSpeed: 0.25` of a day per second) [UNVERIFIED in-world].
 - The component must live on `engine.RootEntity`. Deleting it animates back to the scene.json/world time (or the global day/night cycle) the same way, rather than snapping.
 
-### Day/Night Cycle System
+### Day/night cycle
 
-```typescript
-let currentTime = 43200
-const CYCLE_SPEED = 100  // Time units per second
-
-function dayNightCycle(dt: number) {
-  currentTime = (currentTime + CYCLE_SPEED * dt) % 86400
-  SkyboxTime.createOrReplace(engine.RootEntity, {
-    fixedTime: currentTime
-  })
-}
-
-engine.addSystem(dayNightCycle)
-```
+With no `SkyboxTime` and no fixed time in `scene.json`, the client already runs a day/night cycle. For a faster one, step `fixedTime` a few times a minute from a `timers.setInterval`, never every frame: each write starts an animated transition.
 
 ## Skybox, Sun and EnvironmentFog (custom sky, sky colors, sun, fog)
 
@@ -224,15 +212,15 @@ Three components override the environment, written to `engine.RootEntity` only a
 - `Sun` — sun and moon light: color, intensity, a fixed direction, or hiding the discs and lens flare.
 - `EnvironmentFog` — fog color and density.
 
-Not supported yet on mobile (Godot explorer): players there keep the regular sky, sun and fog, so never make them gameplay-critical. The Bevy editor in the Creator Hub shows them while the scene runs or is paused (viewport **Run** / **Pause**) and resets them to the defaults while the scene is stopped (*Gotchas*).
+On mobile they need app 1.16.5+, and the look still differs from desktop in places; older apps keep the regular sky, sun and fog, so never make them gameplay-critical. The Bevy editor in the Creator Hub shows them while the scene runs or is paused (viewport **Run** / **Pause**) and resets them to the defaults while the scene is stopped (*Gotchas*).
 
 Colors are `ColorGradient`s keyed on the time of day. **Read `{baseDir}/references/sky-sun-fog.md` before writing any of their fields**: gradients, defaults, the sky-image and ambient-light rules, and the recipes for complete darkness and resetting to the default sky.
 
-**No-code route: the Creator Hub *Skybox* smart item** (Smart Items → `utils`, `search_catalog` "Skybox"; not the older "Screen Skybox" video item). It writes `Skybox`, `Sun` and `EnvironmentFog` on the root from sliders, checkboxes and colour pickers, takes an equirectangular sky image, and exposes Enable / Disable / Toggle / Hide Clouds / Show Clouds / Clear Fog / Restore Fog actions for buttons and triggers; with several placed, the one enabled last wins. Needs `@dcl/sdk` 7.32.0+ in the scene. Prefer it when the scene is edited in the Creator Hub and the creator wants to tune the sky themselves, or to switch day and night presets from a button; write the components in code for gradients keyed on time of day or values driven by game state. Params and behaviour: **script-components** → `references/smart-items.md` → *Skybox*.
+**No-code route: the Creator Hub *Skybox* smart item** (Smart Items → `utils`, `search_catalog` "Skybox"; not the older "Screen Skybox" video item). It writes `Skybox`, `Sun` and `EnvironmentFog` on the root from sliders, checkboxes and colour pickers, takes an equirectangular sky image (same size rules as `skyboxTexture`: `references/sky-sun-fog.md`), and is configured through its params. It offers no actions to buttons or triggers: `enable`, `disable`, `toggle`, `hideClouds`, `showClouds`, `clearFog` and `restoreFog` are methods a script calls. With several placed, the one enabled last wins. Needs `@dcl/sdk` 7.32.0+ in the scene. Prefer it when the scene is edited in the Creator Hub and the creator wants to tune the sky themselves; write the components in code for gradients keyed on time of day or values driven by game state. Params and behaviour: **script-components** → `references/smart-items.md` → *Skybox*.
 
 ### Hiding the scene edge on a large open scene
 
-Content outside the parcels is not drawn, and `EnvironmentFog` does not reach mobile, so a flat water or plain scene shows a hard rim. Ring the scene with a cylinder GLB just inside the boundary (about 99 % of the scene width) textured with a haze-coloured, alpha-blended gradient, and keep everything that should look far away inside that ring: an object "flying off into the distance" shrinks and slows as it nears the ring until it vanishes, instead of crossing the edge. Check precomputed routes against the ring once at startup and log any that leave it.
+Content outside the parcels is not drawn, and `EnvironmentFog` does not reach mobile apps before 1.16.5, so a flat water or plain scene shows a hard rim. Ring the scene with a cylinder GLB just inside the boundary (about 99 % of the scene width) textured with a haze-coloured, alpha-blended gradient, and keep everything that should look far away inside that ring: an object "flying off into the distance" shrinks and slows as it nears the ring until it vanishes, instead of crossing the edge. Check precomputed routes against the ring once at startup and log any that leave it.
 
 ## Glow + Light
 
@@ -253,7 +241,7 @@ Material.setPbrMaterial(bulb, {
 LightSource.create(bulb, {
   type: LightSource.Type.Point({}),
   color: Color3.create(1, 0.9, 0.7),
-  intensity: 200,
+  intensity: 16000,
   range: 10
 })
 ```
@@ -273,6 +261,7 @@ On top of that, each mobile **graphics profile** only activates a budget of the 
 - Authoring 20 lights still costs the full scene budget even though at most 8 ever emit. Author to 8 rather than leaning on the runtime budget.
 - **More lamps than lights: pool them.** When the scene has more light fixtures than the budget (a street of lamps, a light per player base), create a fixed pool of at most 8 `LightSource` entities once and never delete them. Every half second, rank the fixtures (same floor first, then distance to the player, dropping anything past the light's reach), move pool lights onto the winners and switch the leftovers off with `active: false`. Let a light keep its fixture while that fixture stays in the winning set, so lights don't jump between two fixtures at similar distances. The authored count stays at 8 however many fixtures there are (Creator Fund review 2026-12).
 - On Very Low **no** scene light is active: keep the no-light baseline from Light Limits.
+- Lights that come and go with gameplay (muzzle flashes, explosions, pickups): an effects budget manager that grants components to the nearest few and the newest bursts first: **optimize-scene** → `references/mobile-effects-budget.md`.
 
 Full mobile limit table: **optimize-scene** → *Mobile Scene Limits*.
 

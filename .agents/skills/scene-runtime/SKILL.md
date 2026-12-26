@@ -1,13 +1,13 @@
 ---
 name: scene-runtime
-description: "Cross-cutting runtime APIs for Decentraland SDK7 scenes. Use when the user needs async work (executeTask), HTTP (fetch/signedFetch) or WebSocket, timers, realm/scene metadata, restricted actions (teleportTo / realm change, external URLs, NFT dialog, explorer panels, clipboard), system execution order/priority or tick rate, or to write scene tests. Do NOT use for UI (see build-ui), multiplayer sync (see multiplayer-sync), avatar/player data (see player-avatar), or polling-based input (see advanced-input)."
+description: "Runtime APIs for Decentraland SDK7 scenes: async tasks, HTTP and signed requests (fetch/signedFetch), WebSocket, timers, realm and scene metadata, restricted actions (teleport to a scene or realm, external URLs, NFT dialog, Explorer panels, clipboard), portable experiences, system order and tick rate, scene tests, entity removal."
 ---
 
 # Scene Runtime APIs
 
 ## Async Tasks
 
-Scenes run in a single-threaded QuickJS sandbox with no Node.js APIs (`fs`, `http`, `path`, `process`). Wrap any async work in `executeTask()` (or an async function) — bare promises are silently dropped:
+Scenes run in a single-threaded, sandboxed JS runtime with no Node.js APIs (`fs`, `http`, `path`, `process`). Wrap any async work in `executeTask()` (or an async function) — bare promises are silently dropped:
 
 ```typescript
 import { executeTask } from "@dcl/sdk/ecs";
@@ -171,8 +171,7 @@ engine.addSystem(() => {
     // info.sceneHidden: true while the loading screen covers the scene.
     // The map, backpack and settings don't change it.
     if (info.sceneHidden) {
-      // Pause expensive work, audio, animations — the player cannot see or
-      // interact with the scene while it is hidden.
+      // Hold the intro, its audio and animations until the player can see the scene.
     }
   }
 });
@@ -185,7 +184,7 @@ engine.addSystem(() => {
 | `frameNumber` | `number` | Frame counter of the engine |
 | `tickNumber` | `number` | Tick counter of the scene (per ADR-148) |
 | `totalRuntime` | `number` | Total runtime of this scene in seconds |
-| `sceneHidden` | `boolean` | `true` while the Explorer's loading screen covers the scene. The map, backpack, settings and camera reel don't change it. Written at the "physics" stage alongside `frameNumber`/`tickNumber`. Use to pause gameplay, audio, animations, and expensive systems until the loading screen fades out. Default `false`. |
+| `sceneHidden` | `boolean` | `true` while the Explorer's loading screen covers the scene. The map, backpack, settings and camera reel don't change it. Written at the "physics" stage alongside `frameNumber`/`tickNumber`. Use to time presentation: start the intro, audio and animations when the loading screen fades out. Default `false`. |
 
 
 ### Detecting when the loading screen fades out
@@ -197,18 +196,20 @@ Use it to hold back anything the player is meant to witness: intro cinematics, w
 ```typescript
 import { EngineInfo, engine } from "@dcl/sdk/ecs";
 
+let revealed = false;
 engine.addSystem(function waitForSceneRevealed() {
+  if (revealed) return;
   const info = EngineInfo.getOrNull(engine.RootEntity);
   if (!info || info.sceneHidden) return;
 
-  engine.removeSystem(waitForSceneRevealed); // one-shot
+  revealed = true; // one-shot
   // the player is now looking at the scene — start the intro here
 });
 ```
 
 - The scene keeps ticking normally while `sceneHidden` is `true` — it is not paused, just not displayed. Don't use this flag to gate scene logic, only to time presentation.
 - Always guard with `getOrNull` — the component may not exist on the very first frames.
-- Remove the system (or set a `done` flag) after it fires; otherwise it re-runs every frame.
+- End it with a `done` flag, as above, or with a deferred `removeSystem` (*Adding and removing systems mid-tick* below); otherwise it re-runs every frame.
 
 ## System Execution Order & Priority
 
@@ -238,6 +239,25 @@ engine.addSystem(lateSystem, 10);         // runs after regular systems
 - **Look up a fixed entity once, not every frame.** `[...engine.getEntitiesWith(X)][0]` walks every entity holding `X` and builds an array, and `getEntityOrNullByName` / `getEntitiesByTag` scan every named or tagged entity (`@dcl/ecs` `engine/index.ts`). For an entity that never changes (the arena, the scoreboard, a composite prop), resolve it in `main()` or on first use and keep it in a variable; query per frame only for sets that change.
 - **The UI render callback is not a system to put logic in.** `setUiRenderer`'s function runs every frame but has no `dt`: advance game state, timers and randomness in your systems and let the UI only read (**build-ui** → `references/coded-ui.md` → State management).
 
+### Adding and removing systems mid-tick
+
+The engine runs the tick with `for (const system of engine's system array)` over the live array, and `addSystem` / `removeSystem` change that same array at once (`@dcl/ecs` `engine/index.ts` `update`, `engine/systems.ts`: `splice`, `push`, then a re-sort). So, while systems are running:
+
+- **Removing a system that already ran this tick (itself included) makes the next system skip this tick.** A self-removing one-shot system therefore drops one frame of whatever runs after it, and a skipped system that reads per-frame input (`inputSystem.isTriggered`, `getInputCommand`) loses that frame's press for good.
+- **Adding a system with a higher priority than the one running re-runs the running system** in the same tick; the new one first runs next tick. A lower or equal priority one runs later in this tick.
+
+Every SDK callback (pointer events, trigger areas, raycasts, tween ends) is called from inside a system, so the same holds for an `addSystem` / `removeSystem` there. `main()` and `timers` callbacks are the safe places: `main()` runs from a startup system at priority `Infinity` (sdk-commands `bundle.ts`) and timers from one at `Number.MAX_SAFE_INTEGER`, both ahead of every scene system, so what they add or remove lies after them. To end a system from inside itself or from a callback, either keep it and return early on a flag (a permanent idle system costs one function call per frame), or defer the change:
+
+```typescript
+import { engine, timers } from '@dcl/sdk/ecs'
+
+/** Removes `system` at the start of the next tick, before it would run again. */
+export function endSystem(system: string | ((dt: number) => void)) {
+  timers.setTimeout(() => engine.removeSystem(system), 0)
+}
+```
+
+
 ## Restricted Actions
 
 They run only while the player is inside the scene. `openExplorerUi` and `openExplorerUiAndWait` also need a fresh player gesture (see their sections); `openExternalUrl`, `teleportTo`, `changeRealm` and `openNftDialog` ask the player to confirm first. Player movement and emotes (`movePlayerTo`, `triggerEmote`, `triggerSceneEmote`, `stopEmote`): **player-avatar**. Import from `~system/RestrictedActions`:
@@ -266,6 +286,10 @@ teleportTo({ realm: "foo.dcl.eth", worldCoordinates: { x: 0, y: 0 } });
 // Omit worldCoordinates to land on that realm's default spawn.
 // This replaces changeRealm.
 teleportTo({ realm: "foo.dcl.eth" });
+
+// Land on a named spawn point of the scene at that parcel (@dcl/sdk 7.36.0+).
+// Bevy web client only; elsewhere the player lands on the default spawn.
+teleportTo({ worldCoordinates: { x: 50, y: 70 }, spawnPoint: "arena" });
 
 // Open URL in browser (prompts user)
 openExternalUrl({ url: "https://decentraland.org" });
@@ -378,7 +402,7 @@ Each entry has: `ui` (`ExplorerUi` enum), `timestamp` (the scene tick it happene
 
 ## Timers
 
-**Always use the engine-bound `timers` object from `@dcl/sdk/ecs`** (`timers.setTimeout`, `timers.setInterval`). QuickJS also exposes the JS-standard globals, but they are not bound to the scene's engine.
+**Always use the engine-bound `timers` object from `@dcl/sdk/ecs`** (`timers.setTimeout`, `timers.setInterval`). The JS-standard globals differ between clients.
 
 ```typescript
 import { timers } from "@dcl/sdk/ecs";
@@ -405,7 +429,7 @@ timers.clearInterval(timerId: number): void
 
 For a custom engine instance, use `createTimers(engineInstance)` from `@dcl/sdk/ecs` to get a `Timers` object scoped to that engine.
 
-**Timers that end with a level or round.** Keep each round's timer ids in a set and clear them all on teardown: timers are not tied to entities. (`pointerEventsSystem` and `triggerAreaEventsSystem` drop an entity's handlers once it is removed, so only handlers on entities that outlive the round need removing.) A hand-rolled `dt` queue for this must iterate the live `Map`, as the SDK's does, or check the timer still exists before calling it: looping over a copy (`[...timers]`) calls a timer that an earlier callback in the same frame cleared, possibly after the round was torn down. Parent everything a round spawns, short-lived effects too, under one root entity and remove it with `removeEntityWithChildren`, so an effect whose removal timer was cleared does not leak.
+**Timers that end with a level or round.** Keep each round's timer ids in a set and clear them all on teardown: timers are not tied to entities. (`pointerEventsSystem` and `triggerAreaEventsSystem` drop an entity's handlers once it is removed, so only handlers on entities that outlive the round need removing.) A hand-rolled `dt` queue for this must iterate the live `Map`, as the SDK's does, or check the timer still exists before calling it: looping over a copy (`[...timers]`) calls a timer that an earlier callback in the same frame cleared, possibly after the round was torn down. Parent everything a round spawns, short-lived effects too, under one root entity and remove it with `removeEntityWithChildren`, so an effect whose removal timer was cleared does not leak. When a mode also adds systems and cleanups (a level, a minigame, a menu scene), give it a **mode scope**: a thin wrapper over `engine` whose `addEntity` and `addSystem` record what they create, so one `unmount()` removes the mode's systems, runs its cleanups and removes its entities, and a system of an unmounted mode returns at once even before it is removed. Gameplay events that must pause with the game, replay the same way every run and die with the attack that queued them go on a **game-time job queue**, advanced by the game's own clock, rather than on `timers`. Both: `{baseDir}/references/mode-scope.md`.
 
 **Callbacks vs per-frame state.** A one-shot or periodic **callback** (do X in 2 s, every 1 s) is `timers.setTimeout` / `setInterval`; `timers` is itself an engine system that accumulates `dt`, so it is already frame-synchronized. **Per-frame game state** you update or read every tick (a cooldown bar, regeneration, a countdown shown in UI) is a `dt` accumulator inside your own system:
 
@@ -431,7 +455,7 @@ export async function startRain() {
 export function stopRain() { session++; }
 ```
 
-**A game made of stages** (intro, round, results) runs as one system that calls `steps[current].update(dt)`; pause the whole game by removing that one system. Apply the same counter to stages: increment a generation number on every stage change and every stop, have each timer or promise callback capture it at creation and do nothing if it has changed, so a timer from an earlier stage cannot act on the next one. A step that finishes itself mid-update returns right after, so the rest of its update does not run on a stage that has ended.
+**A game made of stages** (intro, round, results) runs as one system that calls `steps[current].update(dt)`; pause the whole game with a flag that system checks first (removing it from a callback skips another system that tick: *Adding and removing systems mid-tick*). Apply the same counter to stages: increment a generation number on every stage change and every stop, have each timer or promise callback capture it at creation and do nothing if it has changed, so a timer from an earlier stage cannot act on the next one. A step that finishes itself mid-update returns right after, so the rest of its update does not run on a stage that has ended.
 
 The `dt` passed to systems (and so to `timers`) is capped at 0.1 s. A long frame (asset load, hitch) advances a `dt` sum by only 0.1 s, so the sum falls behind wall time. Anything that must stay in step with audio or real time computes elapsed time from `Date.now()`, anchored at its start event.
 
@@ -485,7 +509,7 @@ Writing scene tests with `@dcl/sdk/testing` (generator tests, the four assertion
 
 ## Logging
 
-Only `console.log()` and `console.error()` are declared in the runtime — `console.warn()`, `.info()`, `.debug()`, `.trace()` are NOT available.
+Use only `console.log()` and `console.error()`: they are the two every client has, and `console.warn()` throws on desktop.
 
 ## Example scenes
 

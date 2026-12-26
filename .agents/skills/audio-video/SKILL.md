@@ -1,6 +1,6 @@
 ---
 name: audio-video
-description: "Sound and video in Decentraland scenes with AudioSource, AudioStream and VideoPlayer. Use when the user wants sound effects (including UI click sounds), music, ambience, radio, live streams or DCL Cast presentations, or video screens, needs audio clips sourced or sound designed (real recordings, REAPER), or wants a soundscape with silences and stingers. For emotes see player-avatar; for audio-reactive visuals see audio-analysis."
+description: "Sound and video in Decentraland scenes (AudioSource, AudioStream, VideoPlayer): effects, UI clicks, music, ambience, radio, live streams, DCL Cast, video screens. Also for finding audio clips or designing a soundscape. Audio-reactive visuals → audio-analysis."
 ---
 
 # Audio and Video in Decentraland
@@ -67,10 +67,10 @@ Designing a whole soundscape (sparse opening, silence and stingers, camera-attac
 
 **Playing a sound again:** use the helper `AudioSource.playSound(entity, clipUrl, resetCursor?)` — do NOT hand-mutate `getMutable().playing`. `playSound` writes a full component (via `createOrReplace`/`getMutableOrNull`), so the update is re-sent even with identical params; whether the Explorer restarts the clip is the next paragraph. Hand-setting `getMutable(entity).playing = true` (or the old "playing=false then playing=true" trick) can be silently swallowed by LWW-CRDT dedup when the values are unchanged — the second and later triggers may do nothing. `stopSound(entity, resetCursor?)` stops it. `resetCursor` defaults to `true` on both (writes `currentTime: 0`); `false` leaves `currentTime` at the last value the scene wrote, which is not the live position (*Pausing needs your own clock* below).
 
-**The same clip does not restart while it is still playing.** The Explorer seeks only when the source is stopped or the `currentTime` it receives differs from the last one it applied, and `playSound` sends `0` every time (unity-explorer `UpdateAudioSourceSystem.HandleSDKChanges`). So `playSound` plays a clip from 0 once it has ended (the Explorer writes `playing: false` back then); called again while the same clip still plays, it does nothing. A `stopSound` and a `playSound` in the same frame merge into one update, which also does nothing while the clip still plays. A stop in one frame and a play in a later one usually restarts it, but the gap between frames is not guaranteed to survive a busy Explorer, so don't build rapid repeats on it. A different URL always swaps the clip and plays it. A sound that can repeat before it ends (rapid clicks, footsteps, hits, coin pickups) needs a pool of entities: *One `AudioSource` plays one clip at a time* below.
+**On desktop, the same clip does not restart while it is still playing** (the Bevy web client does restart it). The desktop Explorer seeks only when the source is stopped or the `currentTime` it receives differs from the last one it applied, and `playSound` sends `0` every time (unity-explorer `UpdateAudioSourceSystem.HandleSDKChanges`). So `playSound` plays a clip from 0 once it has ended (the Explorer writes `playing: false` back then); called again while the same clip still plays, it does nothing. A `stopSound` and a `playSound` in the same frame merge into one update, which also does nothing while the clip still plays. A stop in one frame and a play in a later one usually restarts it, but the gap between frames is not guaranteed to survive a busy Explorer, so don't build rapid repeats on it. A different URL always swaps the clip and plays it. A sound that can repeat before it ends (rapid clicks, footsteps, hits, coin pickups) needs a pool of entities: *One `AudioSource` plays one clip at a time* below.
 
 ```typescript
-AudioSource.playSound(entity, 'assets/Audio/click.mp3') // plays from 0; ignored while this clip still plays
+AudioSource.playSound(entity, 'assets/Audio/click.mp3') // plays from 0; desktop ignores it while this clip still plays
 AudioSource.stopSound(entity)                            // stops, writes currentTime 0
 ```
 
@@ -145,7 +145,7 @@ audioEventsSystem.registerAudioEventsEntity(radioEntity, (event) => {
 - `audioEventsSystem.hasAudioEventsEntity(entity)` -- returns `boolean`.
 - `audioEventsSystem.getAudioState(entity)` -- returns `PBAudioEvent | undefined` (the latest state).
 
-**MediaState values:** `MS_LOADING`, `MS_READY`, `MS_PLAYING`, `MS_PAUSED`, `MS_STOPPED`, `MS_ERROR`, `MS_SEEKING`, `MS_BUFFERING`, `MS_NONE`.
+**MediaState values:** `MS_LOADING`, `MS_READY`, `MS_PLAYING`, `MS_PAUSED`, `MS_ERROR`, `MS_SEEKING`, `MS_BUFFERING`, `MS_NONE`.
 
 The entity is auto-unregistered if it is removed or no longer has an `AudioSource`/`AudioStream` component. Works on entities with either `AudioSource` or `AudioStream` (the renderer adds the underlying `AudioEvent` component to any entity with those components).
 
@@ -163,7 +163,7 @@ Monitor playback with `videoEventsSystem`:
 - `videoEventsSystem.hasVideoEventsEntity(entity): boolean` — check if an entity is registered.
 - `videoEventsSystem.getVideoState(entity): PBVideoEvent | undefined` — poll the latest state without a callback.
 
-States: `VS_READY`, `VS_PLAYING`, `VS_PAUSED`, `VS_ERROR`, `VS_BUFFERING`.
+States: `VS_NONE`, `VS_ERROR`, `VS_LOADING`, `VS_READY`, `VS_PLAYING`, `VS_BUFFERING`, `VS_SEEKING`, `VS_PAUSED`.
 
 **Re-registration preserves last-reported state:** calling `registerVideoEventsEntity` on an already-registered entity replaces the callback but retains the last-reported state, so the new callback does not replay an already-reported state change. The same holds for `assetLoadLoadingStateSystem.registerAssetLoadLoadingStateEntity`: re-registering keeps the count of already-reported events, so callbacks are not duplicated.
 
@@ -203,7 +203,7 @@ Dragging an audio or `.mp4` file from **Local Assets** onto the viewport spawns 
 
 ⚠️ **A freshly placed Video Screen plays a demo stream with sound.** Every screen item ships with a CDN demo playlist in `VideoPlayer.src` and `VideoScreen.defaultURL`, with `playing: true`, `loop: true` and `volume: 1`. In a scene with its own music, set `asset-packs::VideoScreen.defaultURL` and `VideoPlayer.src` to `""` and `playing: false`, so the screen stays silent until an admin starts something.
 
-**Admin Tools video screen.** The screen is a Video Screen listed in Admin Tools `videoControl.videoPlayers` (**script-components** → smart-items.md → Admin Tools). It plays `defaultURL` until an admin sets a URL, **DCL Cast → Activate room**, or a stream key. Stream-key and DCL Cast requests are refused in local preview ("LocalPreview not supported"), so test streaming only in the deployed scene. **Restart** pauses at `position: -1`, then plays from 0 after ≥ 200 ms, on every client; pause, volume and resume keep an authored `VideoPlayer.position`. It needs the scene built with `@dcl/asset-packs` 2.30.3+ (`@dcl/sdk` 7.35.2 ships 2.31.0); a scene built earlier keeps the old Restart until it is rebuilt and redeployed. Admin Tools re-applies its state only when the screen's `src` differs from what the admin last set, so a scene-code write to `playing` with the same `src` stays until the next admin action [UNVERIFIED at runtime].
+**Admin Tools video screen.** The screen is a Video Screen listed in Admin Tools `videoControl.videoPlayers` (**script-components** → smart-items.md → Admin Tools). It plays `defaultURL` until an admin sets a URL, **DCL Cast → Activate room**, or a stream key. Stream-key and DCL Cast requests are refused in local preview ("LocalPreview not supported"), so test streaming only in the deployed scene. **Restart** pauses at `position: -1`, then plays from 0 after ≥ 200 ms, on every client; pause, volume and resume keep an authored `VideoPlayer.position`. It needs the scene built with `@dcl/asset-packs` 2.30.3+; a scene built earlier keeps the old Restart until it is rebuilt and redeployed. `@dcl/sdk` 7.36.0 ships `@dcl/asset-packs` 3.1.0, whose video panel reads the stream key, the Cast links and the presentation through the `@dcl/sdk/cast` module above, and starts each screen from its `defaultURL`, never from the screen component a visitor can write. Admin Tools re-applies its state only when the screen's `src` differs from what the admin last set, so a scene-code write to `playing` with the same `src` stays until the next admin action [UNVERIFIED at runtime].
 
 ⚠️ **Silence in the editor is not a diagnosis.** Babylon plays no scene audio and the Bevy editor opens every scene muted (viewport speaker toggle, *Turn scene sound on*) (**creator-hub-mcp** → Gotchas); verify audio in a real preview before changing `volume` or `playing`.
 

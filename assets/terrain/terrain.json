@@ -1,0 +1,160 @@
+{
+  "version": 3,
+  "cellSize": 0.25,
+  "meshDetail": "balanced",
+  "edges": {
+    "lock": true,
+    "falloff": 2
+  },
+  "layers": [
+    {
+      "id": "grass",
+      "name": "Grass",
+      "texture": "assets/terrain/chunks/textures/grass.jpg",
+      "edge": 0.75
+    },
+    {
+      "id": "dirt",
+      "name": "Dirt",
+      "texture": "assets/terrain/chunks/textures/dirt.jpg",
+      "edge": 0.75
+    },
+    {
+      "id": "rock",
+      "name": "Rock",
+      "texture": "assets/terrain/chunks/textures/rock.jpg",
+      "edge": 0.75
+    },
+    {
+      "id": "sand",
+      "name": "Sand",
+      "texture": "assets/terrain/chunks/textures/sand.jpg",
+      "edge": 0.75
+    }
+  ],
+  "scatter": [
+    {
+      "id": "green-sycamore-tree",
+      "name": "Green Sycamore Tree",
+      "src": "assets/asset-packs/green_sycamore_tree/TreeSycamore_03/TreeSycamore_03.glb",
+      "triangles": 872,
+      "density": 2,
+      "scaleMin": 0.85,
+      "scaleMax": 1.15,
+      "turnMax": 360,
+      "tiltMax": 0,
+      "lean": false,
+      "weight": 1,
+      "water": "dry"
+    },
+    {
+      "id": "blue-acacia-tree",
+      "name": "Blue Acacia Tree",
+      "src": "assets/asset-packs/blue_acacia_tree/Tree_Forest_Blue_01/Tree_Forest_Blue_01.glb",
+      "triangles": 1284,
+      "density": 2,
+      "scaleMin": 0.85,
+      "scaleMax": 1.15,
+      "turnMax": 360,
+      "tiltMax": 0,
+      "lean": false,
+      "weight": 1,
+      "water": "dry"
+    },
+    {
+      "id": "tall-green-acacia-tree",
+      "name": "Tall Green Acacia Tree",
+      "src": "assets/asset-packs/tall_green_acacia_tree/Tree_Forest_Green_04/Tree_Forest_Green_04.glb",
+      "triangles": 954,
+      "density": 2,
+      "scaleMin": 0.85,
+      "scaleMax": 1.15,
+      "turnMax": 360,
+      "tiltMax": 0,
+      "lean": false,
+      "weight": 1,
+      "water": "dry"
+    },
+    {
+      "id": "shreed-plant",
+      "name": "Shreed Plant",
+      "src": "assets/asset-packs/shreed_plant/Plant_03/Plant_03.glb",
+      "triangles": 972,
+      "density": 2,
+      "scaleMin": 0.85,
+      "scaleMax": 1.15,
+      "turnMax": 360,
+      "tiltMax": 0,
+      "lean": false,
+      "weight": 1,
+      "water": "dry"
+    },
+    {
+      "id": "broadleaf-plant",
+      "name": "Broadleaf Plant",
+      "src": "assets/asset-packs/broadleaf_plant/broadleaf_plant/broadleaf_plant.glb",
+      "triangles": 126,
+      "density": 2,
+      "scaleMin": 0.85,
+      "scaleMax": 1.15,
+      "turnMax": 360,
+      "tiltMax": 0,
+      "lean": false,
+      "weight": 1,
+      "water": "dry"
+    }
+  ],
+  "water": [
+    {
+      "id": "pond",
+      "x": 148.72811935389308,
+      "z": 121.1900975948852,
+      "level": 0.02,
+      "style": "lake"
+    },
+    {
+      "id": "pond-2",
+      "x": 144.0676168903993,
+      "z": 121.1719134818833,
+      "level": 0.02,
+      "style": "lake"
+    },
+    {
+      "id": "pond-3",
+      "x": 112.82090277772457,
+      "z": 173.0617374306219,
+      "level": 0.51,
+      "style": "lake"
+    },
+    {
+      "id": "pond-4",
+      "x": 142.2224176215746,
+      "z": 115.00950627528984,
+      "level": 0.02,
+      "style": "lake"
+    }
+  ],
+  "variation": {
+    "strength": 0.4,
+    "size": 24
+  },
+  "cliffProjection": true,
+  "breakUpRepeats": true,
+  "holeWall": 1,
+  "grass": {
+    "layers": [
+      "grass"
+    ],
+    "height": 0.45,
+    "budget": 1000,
+    "color": [
+      0.32,
+      0.5,
+      0.16
+    ],
+    "matchGround": true,
+    "avoidWater": true
+  },
+  "stamps": [],
+  "revision": "rrlvgu3g"
+}

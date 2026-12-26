@@ -1,6 +1,6 @@
 ---
 name: advanced-input
-description: System-level input polling, player movement control, platform and language detection, and mobile on-screen controls in Decentraland. Covers inputSystem, InputModifier, PointerLock, PrimaryPointerInfo, getPlatform/getPlayerLanguage, and TouchScreenControls. Use when the user wants continuous key polling, WASD-controlled entities, to freeze the player during a cutscene, FPS-style cursor lock, multi-key combo patterns, mobile-specific behavior, localized text in the player's language, or to hide/customize the mobile joystick, crosshair, or on-screen buttons. For event-driven clicks and hover on entities see add-interactivity.
+description: "Poll input every frame and control the player's controls in a Decentraland scene: held keys and combos (inputSystem), freezing the player (InputModifier), cursor lock and pointer position, platform and language detection, and the mobile joystick and on-screen buttons (TouchScreenControls). Clicks and hover on an entity → add-interactivity."
 ---
 
 # Advanced Input Handling in Decentraland
@@ -105,7 +105,7 @@ function myInputSystem() {
   )
 
   if (clickData) {
-    console.log('Entity clicked via system:', clickData.hit.entityId)
+    console.log('Entity clicked via system:', clickData.hit?.entityId)
   }
 }
 
@@ -115,6 +115,8 @@ engine.addSystem(myInputSystem)
 The returned command carries `hit` data (position and entity) — use `getInputCommand()` when you need to know what was clicked.
 
 Pass `InputAction.IA_ANY` to match any action — `getInputCommand(InputAction.IA_ANY, PointerEventType.PET_DOWN)` returns a command for whatever key was pressed, and `cmd.button` tells you which one.
+
+`getInputCommand` returns one command. To read every command of the last tick (two keys pressed in one tick, a press and its release, clicks on several entities), iterate `inputSystem.getInputCommands(): Generator<PBPointerEventsResult>` (`@dcl/sdk` 7.36.0+): each entity's commands come together, oldest first; read `button`, `state` and `hit` on each (`@dcl/ecs` `engine/input.ts`).
 
 For the Tag-based per-entity cookbook (mark entities with a Tag, fetch them with `engine.getEntitiesByTag`, and poll each with `getInputCommand` inside a system), see `{baseDir}/references/input-patterns.md` → "Per-Entity Input Command Cookbook (Tag-based)".
 
@@ -209,7 +211,7 @@ There is one `InputModifier` per player, so every write replaces every other fea
 
 **Creator Hub, no code:** the **Player** entity's **+** menu → **Input Modifier**: *Freeze the player* writes `disableAll`; the **Block** checkboxes (Walk, Jog, Run, Jump, Double jump, Glide, Emotes) write the other flags. It is stored in the composite, so it holds for every visit from scene start; a **Restrict Actions** smart item in the scene rewrites it at start (the panel warns), and so does any code that writes `InputModifier`. Use it for a scene-wide restriction; timed or conditional locks stay in code (owner module above).
 
-**Behavior when frozen:** gravity and external forces still apply, camera rotation stays available, global input events are still detectable, and the restrictions lift automatically when the player leaves the scene bounds. To lock input for an action, pair it with `triggerSceneEmote` or `movePlayerTo` (**player-avatar**) and remove the modifier when the action ends.
+**Behavior when frozen:** gravity and external forces still apply, camera rotation stays available, global input events are still detectable, and the restrictions lift automatically when the player leaves the scene bounds. **A freeze taken mid-glide leaves the glider open until the player lands:** the open glider closes only when the client sees the jump button released or the player near the ground, and `disableAll` or `disableGliding` stops the jump button being read at all, so the last state, pressed, sticks (unity-explorer `UpdateInputJumpSystem.cs`, `ApplyGliding.cs`; desktop). For a lock that may start in the air and only needs to stop walking (a climb, a grab), block `disableWalk`, `disableJog`, `disableRun` and `disableJump`, and leave `disableGliding` off: the jump button stays read in the air and the glider closes when the player lets go (`disableJump` blocks only the jump from the ground). The player can then also open the glider during that lock. To lock input for an action, pair it with `triggerSceneEmote` or `movePlayerTo` (**player-avatar**) and remove the modifier when the action ends.
 
 **Clients:** works on desktop and mobile. On mobile, `disableAll` stops the touch joystick and buttons from moving the player but leaves them on screen; hide them with `TouchScreenControls` if they should disappear.
 
@@ -235,9 +237,10 @@ import { getPlatform, isMobile } from '@dcl/sdk/platform'
 // getPlatform() returns 'mobile' | 'desktop' | 'web' | null
 // Returns null until the explorer reports its platform (async, shortly after scene start)
 // Defer platform-dependent setup until getPlatform() is non-null:
+let platformKnown = false
 function platformCheckSystem() {
-  if (getPlatform() === null) return
-  engine.removeSystem(platformCheckSystem)
+  if (platformKnown || getPlatform() === null) return
+  platformKnown = true // a flag, not removeSystem: removing a system mid-tick skips the next one (scene-runtime)
   if (isMobile()) {
     // mobile-specific setup here (e.g. larger UI, touch-friendly interactions)
   }
@@ -276,6 +279,7 @@ onPlayerLanguageChanged.add(({ language }) => {
 - **`onPlayerLanguageChanged: Observable<{ language: string }>`** fires only on a *real* change (setting the same tag twice notifies once).
 - Returns `'en'` when the client reports no locale, when `configurations` is missing, and when the `getExplorerInformation` RPC rejects. Region subtags are passed through verbatim — match on the full tag first, then fall back to the primary subtag, then to `'en'`.
 - Under the hood this adds a `localeChanged: { locale: string }` scene event to `IEvents`; **importing `@dcl/sdk/platform` subscribes to it for you**, so there is nothing to wire up.
+- **`getSystemLanguage(): string`** (`@dcl/sdk` 7.36.0+, same module) — the language of the player's device (operating system) as a BCP-47 tag (`'es-AR'`), which can differ from the client language above. Read from `configurations['systemLocale']`, normalized the same way, with no change event. The desktop client and the Bevy-based clients do not report it, so there it is always `'en'`; a mobile app reports it only when its build includes godot-explorer #3393 (merged 2026-12-08), and returns `'en'` otherwise. Use it only as a hint, for example to suggest a language when `getPlayerLanguage()` is `'en'`, never as the language the scene must use.
 
 ## On-screen touch controls (`TouchScreenControls`)
 
@@ -384,7 +388,7 @@ For the button priority stack and the "+" overflow rules, custom icons, the raw 
 - **On-screen controls are scene-configurable** (SDK 7.26.0+) through `TouchScreenControls` above; their positions are fixed. The joystick floats: it starts wherever the thumb lands in the lower-left part of the screen, not only on its resting spot.
 - **Under the player camera a tap on the world fires no pointer event.** A free tap only turns the camera; pointer events come from tapping the interaction prompt, an action button or a bound UI element, and hit what the crosshair is over (screen centre in first person; above the head and to one side in third person). Only while a scene `VirtualCamera` is active does a tap hit what is under the finger (dragging then stops turning the camera, and pinch stops switching mode). Picking among several on-screen targets by tapping (spots on a character, pieces on a board) needs a scene camera; otherwise have the player aim the crosshair at the target and tap its prompt or an action button, or use walk-up triggers or UI buttons. Mechanism and sources: `{baseDir}/../sdk-scenes/references/mobile-parity.md` → *Behaves differently*.
 - **Camera gestures are not `InputAction`s.** Under the player camera, dragging rotates the camera; pinching switches first/third person (also **Settings** > **Gameplay**). `inputSystem` sees neither, and a scene that forces the camera mode (`CameraModeArea`) blocks both switches (**camera-control** → *CameraModeArea*).
-- **`InputModifier` on mobile:** app version floors and the `disableAll` caveat are under *InputModifier* → **Clients**.
+- **`InputModifier` on mobile:** app version floors and the `disableAll` caveat: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 - Mobile UI sizing, safe area and borders: **build-ui**. Every other mobile gap (`Animator` blending, Draco GLBs, `AvatarNametag`, colliders, movement) and what each app version supports: `{baseDir}/../sdk-scenes/references/mobile-parity.md`. Flat mobile scene limits: **optimize-scene** → *Mobile Scene Limits*.
 
 ## Example scenes

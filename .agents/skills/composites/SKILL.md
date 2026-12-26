@@ -1,6 +1,6 @@
 ---
 name: composites
-description: "Reference for the Decentraland `.composite` JSON format that declares the initial entities of a scene in `assets/scene/main.composite`. Use when authoring a main.composite from scratch, or when editing one by hand or merging a generated layout into it because the Creator Hub MCP is not available (see creator-hub-mcp — the MCP is always preferred for an existing scene). For scaffolding a whole scene project see create-scene."
+description: "The `.composite` JSON format of a Decentraland scene's initial entities (`assets/scene/main.composite`). Use to author one from scratch, or to edit or merge into one when the Creator Hub MCP is unavailable; with a scene open in the Hub → creator-hub-mcp."
 ---
 
 # Composites
@@ -91,7 +91,7 @@ Before writing a fresh composite, verify:
 - [ ] No duplicate entity IDs with entities created via code with an explicit ID
 - [ ] `core::` components do NOT have `jsonSchema` — this is a hard requirement; including jsonSchema on a core:: component will cause the Creator Hub to fail to parse entities correctly
 - [ ] Non-core components (`asset-packs::*`, `core-schema::*`) MUST have `jsonSchema` (copied from catalog)
-- [ ] All `GltfContainer.src` paths use slugified name format: `assets/asset-packs/<slug>/<filename>`
+- [ ] Asset-pack items use the slugified name format: `assets/asset-packs/<slug>/<filename>`; other models live in `assets/Models/`
 - [ ] All referenced asset files were downloaded to disk (GLB, audio, images)
 - [ ] All positions within parcel bounds — bounds were calculated in **Step 0** from the actual `scene.json` parcel list. Every entity's X is in `[0, maxX]` and Z is in `[0, maxZ]`. Negative values and values above maxX/maxZ do not render. If the user requested a "large" scene but parcel count was not changed, all entities fit within the original bounds.
 - [ ] For every `GltfContainer` entity: checked whether the GLB contains animations (clip names embedded in the file). If it does, either a `core::Animator` names the clip to play, or looping the file's first clip from load is what you want: with no Animator the renderer autoplays and loops clip 0 and code cannot control it (**animations-tweens**).
@@ -100,11 +100,11 @@ Before writing a fresh composite, verify:
 - [ ] If `asset-packs::Actions`, `asset-packs::Triggers`, or `asset-packs::States` exist anywhere in the composite, then `asset-packs::Counter` must exist on entity 0, with `value` = the highest `id` used inside any Actions/Triggers/States data (it is the id allocator for those ids)
 - [ ] No `{self}`, `{assetPath}`, or placeholder strings — all resolved to concrete values
 - [ ] Component names use base names (e.g., `asset-packs::Actions`, not `asset-packs::Actions-v1`). Never use versioned suffixes like `-v3`.
-- [ ] No extra library is needed, even for `asset-packs::*` components: on `@dcl/sdk` 7.15.1+ the build falls back to the `@dcl/asset-packs` copy bundled inside `@dcl/inspector` when no `node_modules/@dcl/asset-packs` sits at the scene root (on an older pin add `@dcl/asset-packs` as a project dependency). A copy hoisted there by another dependency counts as the scene's own and wins: on `@dcl/sdk` 7.34.0 and the `auth-server` builds cut from it (`7.34.1-…`) that is `@dcl/sdk-commands`' 2.17.2, which breaks Admin Tools (**script-components** → smart-items.md → Admin Tools)
+- [ ] No extra library is needed, even for `asset-packs::*` components: on `@dcl/sdk` 7.15.1+ the build falls back to the `@dcl/asset-packs` copy bundled inside `@dcl/inspector` when no `node_modules/@dcl/asset-packs` sits at the scene root (on an older pin add `@dcl/asset-packs` as a project dependency). A copy hoisted there by another dependency counts as the scene's own and wins
 
 ### Edit-mode checklist (composite already contains `inspector::*`)
 
-- [ ] **The Creator Hub MCP is NOT available.** If its tools are in the session, stop here and use them: `create_entity` / `set_component` do every item below for you (see the Gate).
+- [ ] **The Creator Hub MCP is NOT available.** If its tools are in the session, stop here and use them: `create_entities` / `create_entity` / `set_component` do every item below for you (see the Gate).
 - [ ] **The scene is NOT currently open in the Creator Hub — checked again before *every* write to `main.composite` or `scene.json`, not once per session**: the owner can reopen it at any time, and its autosave reverts external edits. Ask the user to close the scene before you write and to reopen it afterwards. Open, with no MCP: stop and ask (**sdk-scenes** → Agent Behavioral Guidelines, item 5, which also lists the signs that the scene is open).
 - [ ] Right before a script writes `main.composite`: `pgrep -f 'sdk-commands start.*--data-laye[r]'` prints nothing (Windows PowerShell: `Get-CimInstance Win32_Process | Where-Object CommandLine -match 'data-laye[r]'`; the bracket keeps the check from matching the shell that runs it) (the editor's data layer autosaves over the file; signs: **sdk-scenes** → item 5).
 
@@ -117,7 +117,7 @@ For every NEW entity `<id>` you add, in addition to the authoring-from-scratch r
 - [ ] `inspector::TransformConfig.data["<id>"]` has a `{ "json": {} }` entry (empty object is fine).
 - [ ] `entity-names.ts` is either updated to include the new name (in `EntityNames`) OR left untouched so the Creator Hub regenerates it on next save. Do NOT hand-edit the auto-generated header.
 - [ ] You did NOT delete or strip pre-existing `inspector::Nodes`, `inspector::SceneMetadata-*`, `inspector::Selection`, `inspector::TransformConfig`, `composite::root`, or `asset-packs::ActionTypes`. These are managed by the Creator Hub and must stay.
-- [ ] `inspector::SceneMetadata-*` is unchanged unless `scene.json` parcels changed (in which case the layout block must match `scene.json`).
+- [ ] `inspector::SceneMetadata-*` is unchanged. Settings it mirrors (parcels, spawn points, skybox, `landscapeTerrain`) were changed in `scene.json`, which the Creator Hub copies into it on open (`composite-reference.md` → *SceneMetadata mirrors scene.json*).
 - [ ] Reserved entities `1` (PlayerEntity) and `2` (CameraEntity) are still present in `inspector::Nodes` as their own top-level `{ "entity": 1, "children": [] }` / `{ "entity": 2, "children": [] }` entries. They are **separate tree roots** — they must NOT appear inside entity `0`'s `children` array (or any other `children` array).
 
 **Verification command (edit mode):** after editing, every entity ID present in `core::Transform.data` should also appear:
@@ -137,7 +137,7 @@ After writing the composite, **run the SDK build** to verify:
 npx sdk-commands build
 ```
 
-**Read the build output; the exit status can say success over a broken composite.** A composite that fails to parse or instance prints `Composite '<file>' can't be read. …` or `Composite '<file>' can't be instanced.` with the cause beneath it, then the bundler warns `Some composites are not included because of errors while compiling them. …` and still writes `main.crdt`: the build can exit 0 while the scene silently lacks that composite's entities, or holds only the ones created before the error when instancing failed partway. Search the output for `Composite '` lines and that warning; the composite is valid only when neither appears. Common errors:
+**Read the build output; the exit status can say success over a broken composite.** A composite that fails to parse or instance prints `Composite '<file>' can't be read. …` or `Composite '<file>' can't be instanced.` with the cause beneath it. On `@dcl/sdk` 7.36.0+ a failed main composite (`main.composite` or `assets/scene/main.composite`) then stops the build with `Could not build the scene's main composite (…), so main.crdt was not written.`, and the previous `main.crdt` stays on disk. Any other composite, and the main one on an older SDK, only draws the bundler warning `Some composites are not included because of errors while compiling them. …`: the build still writes `main.crdt` and can exit 0 while the scene silently lacks that composite's entities, or holds only the ones created before the error when instancing failed partway. Search the output for `Composite '` lines and that warning; the composite is valid only when neither appears. Common errors:
 
 - `Composite references undefined component "X". Ensure provider.schemas was registered pre-seal via setCompositeProvider().` (older SDKs: `X is not defined and there is no schema to define it`) → missing `jsonSchema` on non-core component, or `inspector::*` component that shouldn't be there
 - `The core component core::X was not found.` → a component written with the `core::` prefix that is not a core component. Most often `core::Name`: it is `core-schema::Name`, with a `jsonSchema` (checklist above) (hand edit, 2026-12-17).

@@ -155,7 +155,7 @@ export const EFFECTS: Effect[] = [
   { id: 'sky-luna-hush', label: 'Sky · Silence', set: 'Luna · Sky', group: 'sky' },
   { id: 'sky-luna-swell', label: 'Sky · Slow build (66 s)', set: 'Luna · Sky', group: 'sky' },
   { id: 'sky-luna-fade', label: 'Sky · Fade to night (40 s)', set: 'Luna · Sky', group: 'sky' },
-  { id: 'sea', label: 'Open sea (ground around the pier goes)', set: 'Luna', scenery: true },
+  { id: 'sea', label: 'Sea: walls keep players out of the water', set: 'Luna', scenery: true },
   { id: 'moon-light', label: 'Light from the moon (no sun disc)', set: 'Luna', scenery: true },
   { id: 'moon', label: 'Red moon rising', set: 'Luna' },
   { id: 'moon-set', label: 'Moon sets into the sea', set: 'Luna' },
