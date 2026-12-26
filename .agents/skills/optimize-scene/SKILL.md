@@ -85,6 +85,8 @@ function getBullet(): Entity {
 }
 ```
 
+**Pools of items that show different models are keyed by model.** Give each model file its own entities (`Map<string, Entity[]>` keyed by `src`), each keeping its `GltfContainer` for life, and hide (`VisibilityComponent`) and reparent them on reuse. Changing `src` on a pooled entity makes both clients drop the old model and load the new one on the same entity (unity-explorer `ResetGltfContainerSystem.cs`, godot-explorer `gltf_container_load.rs`), so nothing shows there until it loads: the hitch you pooled to avoid. Grow each model's list lazily, and cap transient visuals per model (about 3): past the cap, skip the visual rather than swapping a model on a busy entity. Reset per-use state on release (**animations-tweens** → *Return a pooled model with every state `playing: false`*).
+
 ### Remove Unused Entities
 
 ```typescript
@@ -207,7 +209,7 @@ Audit before and after with the triangle-count and material-audit scripts in the
 ## Texture Optimization
 
 - **Dimensions must be power-of-two**: 256, 512, 1024
-- **Maximum is 1024x1024.** The asset-bundle converter caps the longest side at **1024 for Windows and Mac bundles and 512 for WebGL** (abgen `crate/src/texprofile.rs`, `max_texture_size_for`; a world image named `*_skybox` keeps up to 4096x2048), so authoring above 1024 wastes source size without visual benefit. A 1024 atlas page reaches WebGL players at 512, halving every material on it.
+- **Maximum is 1024x1024.** The asset-bundle converter caps the longest side at **1024 for Windows and Mac bundles and 512 for WebGL** (abgen `crate/src/texprofile.rs`, `max_texture_size_for`; exception: a World sky image, up to 4096x2048, see **lighting-environment** → `references/sky-sun-fog.md` → *Skybox: sky texture*), so authoring above 1024 wastes source size without visual benefit. A 1024 atlas page reaches WebGL players at 512, halving every material on it.
 - **Recommended sizes**: 512x512 for most objects, 1024x1024 for hero pieces
 - **Size by texel density, not by object type.** Per primitive, density = `texture px × sqrt(UV area / world surface area)` in texels per metre; resize each map to the power of two nearest a target, and size a shared texture for its least dense user. Skip skinned meshes (bind-pose space distorts the area). One team found their 1024 and 512 maps at the same median density (107 vs 108 texels/m), then resized to about 150 texels/m for colour and 75 for normal/ORM, floor 256, ceiling 1024 (stylised art, 2026-09).
 - Save at 72 DPI: a higher DPI adds file weight with no visual gain
@@ -316,6 +318,10 @@ function puffSystem(dt: number) {
 
 For delays use `timers.setTimeout`, never a system per timeout (**scene-runtime**). A system registered per feature and gated by `if (!enabled) return` still runs every frame: remove it in the feature's teardown, as you remove its entities.
 
+### Activity gates
+
+Run an area's systems, tweens, particles and sounds only while the player is near it. One throttled check per area (every 0.5 s, horizontal distance) switches it on inside an `activeRadius` and off only beyond a larger `inactiveRadius`, so standing on the edge does not flicker it. An optional `isBusy()` holds it on while the player is mid-action there (carrying an item, playing a round). On switch-off, put half-done state away (return a carried item, reset the round) so nothing follows the player around the scene. The gate's own check is then the only thing the area runs while empty. Two `TriggerArea`s give the same hysteresis without polling: enter on the inner one, exit on the outer one (*Loading Areas for Large Scenes*).
+
 ## Asset Preloading (AssetLoad Component)
 
 Preload assets needed later, not at startup (things that appear on interaction or in a spawn burst) with `AssetLoad`, so they are already loaded when needed and display immediately. Preloading does not load anything faster, it only starts earlier, so start it a few seconds or more before the asset is needed. Assets used at startup need no preload. Keep **≤40 paths per `AssetLoad` entity**: past about 50 assets on one entity the loading-state callback silently stops firing. API, the per-asset loading-state callback, batching recipe, `LoadingState` values and caveats (no unload, preload renders nothing): `{baseDir}/references/asset-preloading.md`.
@@ -369,6 +375,10 @@ triggerAreaEventsSystem.onTriggerExit(trigger, () => {
 This pattern keeps the initial triangle and entity counts low and loads detail only when needed.
 
 Make `loadInterior()` return one disposer that undoes everything it created (entities via `removeEntityWithChildren`, pointer and trigger callbacks, systems, timer ids from `timers.setTimeout`), and call it from the exit handler. `removeEntity` cancels nothing: a timer started during the load still fires after the unload unless the disposer clears it or the callback checks that its entity still exists.
+
+**Thousands of placed items across a big World: stream by distance.** Rooms with walls suit trigger areas; an open track, forest or city with thousands of GLBs does not. Creating them all in `main()` stalls the scene: in one Creator Fund World, 7,424 GLBs created at boot held the Explorer busy for 14 s (2026-12). Keep the placements as data, bucketed on a grid, and run a system a few times a second that:
+- creates the items within an inner radius of the player and removes those past a larger outer radius (the gap stops items flickering at the edge);
+- changes at most a fixed number per run, nearest first, so a teleport spreads its work over several frames.
 
 ## Common Performance Pitfalls
 
