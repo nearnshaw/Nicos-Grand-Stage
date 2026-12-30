@@ -11,7 +11,7 @@
       "id": "grass",
       "name": "Grass",
       "texture": "assets/terrain/chunks/textures/grass.jpg",
-      "edge": 0.75
+      "edge": 0.5
     },
     {
       "id": "dirt",
@@ -23,7 +23,7 @@
       "id": "rock",
       "name": "Rock",
       "texture": "assets/terrain/chunks/textures/rock.jpg",
-      "edge": 0.75
+      "edge": 1.25
     },
     {
       "id": "sand",
@@ -106,31 +106,10 @@
   ],
   "water": [
     {
-      "id": "pond",
-      "x": 148.72811935389308,
-      "z": 121.1900975948852,
-      "level": 0.02,
-      "style": "lake"
-    },
-    {
-      "id": "pond-2",
-      "x": 144.0676168903993,
-      "z": 121.1719134818833,
-      "level": 0.02,
-      "style": "lake"
-    },
-    {
       "id": "pond-3",
       "x": 112.82090277772457,
       "z": 173.0617374306219,
       "level": 0.51,
-      "style": "lake"
-    },
-    {
-      "id": "pond-4",
-      "x": 142.2224176215746,
-      "z": 115.00950627528984,
-      "level": 0.02,
       "style": "lake"
     }
   ],
@@ -156,5 +135,5 @@
     "avoidWater": true
   },
   "stamps": [],
-  "revision": "rrlvgu3g"
+  "revision": "0he2op63"
 }

@@ -6736,48 +6736,6 @@
             "parent": 6030
           }
         },
-        "7587": {
-          "json": {
-            "position": {
-              "x": 64,
-              "y": 0.05000000074505806,
-              "z": 128
-            },
-            "rotation": {
-              "x": 0,
-              "y": 0,
-              "z": 0,
-              "w": 1
-            },
-            "scale": {
-              "x": 1,
-              "y": 1,
-              "z": 1
-            },
-            "parent": 6030
-          }
-        },
-        "7588": {
-          "json": {
-            "position": {
-              "x": 64,
-              "y": 0.05000000074505806,
-              "z": 128
-            },
-            "rotation": {
-              "x": 0,
-              "y": 0,
-              "z": 0,
-              "w": 1
-            },
-            "scale": {
-              "x": 1,
-              "y": 1,
-              "z": 1
-            },
-            "parent": 6030
-          }
-        },
         "7589": {
           "json": {
             "position": {
@@ -6785,37 +6743,16 @@
               "y": 0.5400000214576721,
               "z": 128
             },
-            "rotation": {
-              "x": 0,
-              "y": 0,
-              "z": 0,
-              "w": 1
-            },
             "scale": {
               "x": 1,
               "y": 1,
               "z": 1
-            },
-            "parent": 6030
-          }
-        },
-        "7590": {
-          "json": {
-            "position": {
-              "x": 64,
-              "y": 0.05000000074505806,
-              "z": 128
             },
             "rotation": {
               "x": 0,
               "y": 0,
               "z": 0,
               "w": 1
-            },
-            "scale": {
-              "x": 1,
-              "y": 1,
-              "z": 1
             },
             "parent": 6030
           }
@@ -8549,16 +8486,436 @@
               "y": 0,
               "z": 32
             },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
             "rotation": {
               "x": 0,
               "y": 0,
               "z": 0,
               "w": 1
             },
+            "parent": 6030
+          }
+        },
+        "11530": {
+          "json": {
+            "position": {
+              "x": -32,
+              "y": 0,
+              "z": 16
+            },
             "scale": {
               "x": 1,
               "y": 1,
               "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11531": {
+          "json": {
+            "position": {
+              "x": -48,
+              "y": 0,
+              "z": 32
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11532": {
+          "json": {
+            "position": {
+              "x": -48,
+              "y": 0,
+              "z": 48
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11534": {
+          "json": {
+            "position": {
+              "x": -48,
+              "y": 0,
+              "z": 80
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11535": {
+          "json": {
+            "position": {
+              "x": -32,
+              "y": 0,
+              "z": 96
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11537": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 16
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11538": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11539": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 16
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11540": {
+          "json": {
+            "position": {
+              "x": 80,
+              "y": 0,
+              "z": 64
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11541": {
+          "json": {
+            "position": {
+              "x": 80,
+              "y": 0,
+              "z": 32
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11542": {
+          "json": {
+            "position": {
+              "x": 16,
+              "y": 0,
+              "z": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11543": {
+          "json": {
+            "position": {
+              "x": 16,
+              "y": 0,
+              "z": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11544": {
+          "json": {
+            "position": {
+              "x": 32,
+              "y": 0,
+              "z": 16
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11545": {
+          "json": {
+            "position": {
+              "x": 32,
+              "y": 0,
+              "z": 16
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11546": {
+          "json": {
+            "position": {
+              "x": 16,
+              "y": 0,
+              "z": 48
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11547": {
+          "json": {
+            "position": {
+              "x": 16,
+              "y": 0,
+              "z": 48
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11548": {
+          "json": {
+            "position": {
+              "x": 16,
+              "y": 0,
+              "z": 32
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11549": {
+          "json": {
+            "position": {
+              "x": 32,
+              "y": 0,
+              "z": 32
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11550": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 32
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "parent": 6030
+          }
+        },
+        "11551": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 32
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
             },
             "parent": 6030
           }
@@ -8685,7 +9042,7 @@
         },
         "6033": {
           "json": {
-            "src": "assets/terrain/chunks/-24_-6.978f8f08.glb",
+            "src": "assets/terrain/chunks/-24_-6.bda7ffa7.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8699,7 +9056,7 @@
         },
         "6035": {
           "json": {
-            "src": "assets/terrain/chunks/-22_-6.fdebd17c.glb",
+            "src": "assets/terrain/chunks/-22_-6.60bcf9e4.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8720,14 +9077,14 @@
         },
         "6038": {
           "json": {
-            "src": "assets/terrain/chunks/-19_-6.af794399.glb",
+            "src": "assets/terrain/chunks/-19_-6.48e9f11d.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6039": {
           "json": {
-            "src": "assets/terrain/chunks/-18_-6.31cea6d0.glb",
+            "src": "assets/terrain/chunks/-18_-6.13b00a54.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8762,28 +9119,28 @@
         },
         "6044": {
           "json": {
-            "src": "assets/terrain/chunks/-13_-6.1509d928.glb",
+            "src": "assets/terrain/chunks/-13_-6.c7982de9.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6045": {
           "json": {
-            "src": "assets/terrain/chunks/-12_-6.30823230.glb",
+            "src": "assets/terrain/chunks/-12_-6.5fafb266.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6046": {
           "json": {
-            "src": "assets/terrain/chunks/-11_-6.f0f94990.glb",
+            "src": "assets/terrain/chunks/-11_-6.655f8d86.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6047": {
           "json": {
-            "src": "assets/terrain/chunks/-10_-6.c8a604c4.glb",
+            "src": "assets/terrain/chunks/-10_-6.ab27cb0f.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8811,21 +9168,21 @@
         },
         "6051": {
           "json": {
-            "src": "assets/terrain/chunks/-24_-5.e7f06b80.glb",
+            "src": "assets/terrain/chunks/-24_-5.717a797c.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6052": {
           "json": {
-            "src": "assets/terrain/chunks/-23_-5.d0a0e32d.glb",
+            "src": "assets/terrain/chunks/-23_-5.3e4c59d0.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6053": {
           "json": {
-            "src": "assets/terrain/chunks/-22_-5.b75f2d66.glb",
+            "src": "assets/terrain/chunks/-22_-5.59c1f8f0.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8839,14 +9196,14 @@
         },
         "6055": {
           "json": {
-            "src": "assets/terrain/chunks/-20_-5.7604a4dc.glb",
+            "src": "assets/terrain/chunks/-20_-5.3b586fff.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6056": {
           "json": {
-            "src": "assets/terrain/chunks/-19_-5.7fe98223.glb",
+            "src": "assets/terrain/chunks/-19_-5.d2e9d0a5.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8881,35 +9238,35 @@
         },
         "6061": {
           "json": {
-            "src": "assets/terrain/chunks/-14_-5.a01498f9.glb",
+            "src": "assets/terrain/chunks/-14_-5.38be6a2f.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6062": {
           "json": {
-            "src": "assets/terrain/chunks/-13_-5.d9e02057.glb",
+            "src": "assets/terrain/chunks/-13_-5.4c562a9e.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6063": {
           "json": {
-            "src": "assets/terrain/chunks/-12_-5.a5b7a996.glb",
+            "src": "assets/terrain/chunks/-12_-5.f820e517.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6064": {
           "json": {
-            "src": "assets/terrain/chunks/-11_-5.c5ea2348.glb",
+            "src": "assets/terrain/chunks/-11_-5.ba0568e8.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6065": {
           "json": {
-            "src": "assets/terrain/chunks/-10_-5.d33fed12.glb",
+            "src": "assets/terrain/chunks/-10_-5.314c9121.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8951,7 +9308,7 @@
         },
         "6071": {
           "json": {
-            "src": "assets/terrain/chunks/-22_-4.add76b49.glb",
+            "src": "assets/terrain/chunks/-22_-4.f22da4f1.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8965,14 +9322,14 @@
         },
         "6073": {
           "json": {
-            "src": "assets/terrain/chunks/-20_-4.b2053667.glb",
+            "src": "assets/terrain/chunks/-20_-4.79b1db27.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6074": {
           "json": {
-            "src": "assets/terrain/chunks/-19_-4.43b96559.glb",
+            "src": "assets/terrain/chunks/-19_-4.9b5340fc.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -8993,49 +9350,49 @@
         },
         "6077": {
           "json": {
-            "src": "assets/terrain/chunks/-16_-4.bbc57ea2.glb",
+            "src": "assets/terrain/chunks/-16_-4.2baf05fa.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6078": {
           "json": {
-            "src": "assets/terrain/chunks/-15_-4.d47c0053.glb",
+            "src": "assets/terrain/chunks/-15_-4.0d1eb327.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6079": {
           "json": {
-            "src": "assets/terrain/chunks/-14_-4.11a0060a.glb",
+            "src": "assets/terrain/chunks/-14_-4.ab9b93de.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6080": {
           "json": {
-            "src": "assets/terrain/chunks/-13_-4.344107f8.glb",
+            "src": "assets/terrain/chunks/-13_-4.8bcbb6b2.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6081": {
           "json": {
-            "src": "assets/terrain/chunks/-12_-4.9ecad37a.glb",
+            "src": "assets/terrain/chunks/-12_-4.560e6197.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6082": {
           "json": {
-            "src": "assets/terrain/chunks/-11_-4.216fb37f.glb",
+            "src": "assets/terrain/chunks/-11_-4.355f0e79.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6083": {
           "json": {
-            "src": "assets/terrain/chunks/-10_-4.08ebc049.glb",
+            "src": "assets/terrain/chunks/-10_-4.65e39dca.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9070,14 +9427,14 @@
         },
         "6088": {
           "json": {
-            "src": "assets/terrain/chunks/-23_-3.3eabcb10.glb",
+            "src": "assets/terrain/chunks/-23_-3.4e69ecd1.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6089": {
           "json": {
-            "src": "assets/terrain/chunks/-22_-3.78bfbcdc.glb",
+            "src": "assets/terrain/chunks/-22_-3.30a78895.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9091,14 +9448,14 @@
         },
         "6091": {
           "json": {
-            "src": "assets/terrain/chunks/-20_-3.d94df837.glb",
+            "src": "assets/terrain/chunks/-20_-3.01414121.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6092": {
           "json": {
-            "src": "assets/terrain/chunks/-19_-3.55815a5e.glb",
+            "src": "assets/terrain/chunks/-19_-3.01ea951a.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9119,21 +9476,21 @@
         },
         "6095": {
           "json": {
-            "src": "assets/terrain/chunks/-16_-3.29d8fb36.glb",
+            "src": "assets/terrain/chunks/-16_-3.07461905.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6096": {
           "json": {
-            "src": "assets/terrain/chunks/-15_-3.211c686b.glb",
+            "src": "assets/terrain/chunks/-15_-3.674d783c.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6097": {
           "json": {
-            "src": "assets/terrain/chunks/-14_-3.4a54039c.glb",
+            "src": "assets/terrain/chunks/-14_-3.75981788.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9147,21 +9504,21 @@
         },
         "6099": {
           "json": {
-            "src": "assets/terrain/chunks/-12_-3.4a91b080.glb",
+            "src": "assets/terrain/chunks/-12_-3.ee14cad4.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6100": {
           "json": {
-            "src": "assets/terrain/chunks/-11_-3.93b6c62c.glb",
+            "src": "assets/terrain/chunks/-11_-3.8a206515.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6101": {
           "json": {
-            "src": "assets/terrain/chunks/-10_-3.32d9dd3a.glb",
+            "src": "assets/terrain/chunks/-10_-3.db651356.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9196,14 +9553,14 @@
         },
         "6106": {
           "json": {
-            "src": "assets/terrain/chunks/-23_-2.ead9921c.glb",
+            "src": "assets/terrain/chunks/-23_-2.1b0c2a99.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6107": {
           "json": {
-            "src": "assets/terrain/chunks/-22_-2.7ff1bd17.glb",
+            "src": "assets/terrain/chunks/-22_-2.130d3fb2.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9217,14 +9574,14 @@
         },
         "6109": {
           "json": {
-            "src": "assets/terrain/chunks/-20_-2.70ec80cb.glb",
+            "src": "assets/terrain/chunks/-20_-2.4893a533.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6110": {
           "json": {
-            "src": "assets/terrain/chunks/-19_-2.1c894c72.glb",
+            "src": "assets/terrain/chunks/-19_-2.51692f4c.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9245,21 +9602,21 @@
         },
         "6113": {
           "json": {
-            "src": "assets/terrain/chunks/-16_-2.5f8d12b1.glb",
+            "src": "assets/terrain/chunks/-16_-2.c21fab4a.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6114": {
           "json": {
-            "src": "assets/terrain/chunks/-15_-2.24d6e645.glb",
+            "src": "assets/terrain/chunks/-15_-2.3861a548.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6115": {
           "json": {
-            "src": "assets/terrain/chunks/-14_-2.63bd5d67.glb",
+            "src": "assets/terrain/chunks/-14_-2.bee42d17.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9343,7 +9700,7 @@
         },
         "6127": {
           "json": {
-            "src": "assets/terrain/chunks/-20_-1.2e282123.glb",
+            "src": "assets/terrain/chunks/-20_-1.5d80a5da.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9364,35 +9721,35 @@
         },
         "6130": {
           "json": {
-            "src": "assets/terrain/chunks/-17_-1.ead00962.glb",
+            "src": "assets/terrain/chunks/-17_-1.0ec66c7f.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6131": {
           "json": {
-            "src": "assets/terrain/chunks/-16_-1.13493b21.glb",
+            "src": "assets/terrain/chunks/-16_-1.4652fcf3.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6132": {
           "json": {
-            "src": "assets/terrain/chunks/-15_-1.c734ea63.glb",
+            "src": "assets/terrain/chunks/-15_-1.551b612d.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6133": {
           "json": {
-            "src": "assets/terrain/chunks/-14_-1.c7f2ea3d.glb",
+            "src": "assets/terrain/chunks/-14_-1.92e677e5.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6134": {
           "json": {
-            "src": "assets/terrain/chunks/-13_-1.69b24667.glb",
+            "src": "assets/terrain/chunks/-13_-1.71a2ef24.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9406,14 +9763,14 @@
         },
         "6136": {
           "json": {
-            "src": "assets/terrain/chunks/-11_-1.2b29b04d.glb",
+            "src": "assets/terrain/chunks/-11_-1.6fb8580c.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6137": {
           "json": {
-            "src": "assets/terrain/chunks/-10_-1.7b7810d8.glb",
+            "src": "assets/terrain/chunks/-10_-1.701f3bc0.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9469,7 +9826,7 @@
         },
         "6145": {
           "json": {
-            "src": "assets/terrain/chunks/-20_0.14d43611.glb",
+            "src": "assets/terrain/chunks/-20_0.0282f328.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9490,35 +9847,35 @@
         },
         "6148": {
           "json": {
-            "src": "assets/terrain/chunks/-17_0.e6a479ee.glb",
+            "src": "assets/terrain/chunks/-17_0.4cd90d86.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6149": {
           "json": {
-            "src": "assets/terrain/chunks/-16_0.c01e5cfa.glb",
+            "src": "assets/terrain/chunks/-16_0.1cc6cd5f.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6150": {
           "json": {
-            "src": "assets/terrain/chunks/-15_0.6768ff4f.glb",
+            "src": "assets/terrain/chunks/-15_0.79549132.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6151": {
           "json": {
-            "src": "assets/terrain/chunks/-14_0.ca836891.glb",
+            "src": "assets/terrain/chunks/-14_0.bf248780.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6152": {
           "json": {
-            "src": "assets/terrain/chunks/-13_0.95a390f2.glb",
+            "src": "assets/terrain/chunks/-13_0.26dca2d5.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9595,7 +9952,7 @@
         },
         "6163": {
           "json": {
-            "src": "assets/terrain/chunks/-20_1.2a694dc9.glb",
+            "src": "assets/terrain/chunks/-20_1.1062aafc.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9609,42 +9966,42 @@
         },
         "6165": {
           "json": {
-            "src": "assets/terrain/chunks/-18_1.57be8ec1.glb",
+            "src": "assets/terrain/chunks/-18_1.ecd185cb.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6166": {
           "json": {
-            "src": "assets/terrain/chunks/-17_1.6e977b75.glb",
+            "src": "assets/terrain/chunks/-17_1.308681b5.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6167": {
           "json": {
-            "src": "assets/terrain/chunks/-16_1.19c23562.glb",
+            "src": "assets/terrain/chunks/-16_1.8525bec0.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6168": {
           "json": {
-            "src": "assets/terrain/chunks/-15_1.1238cca5.glb",
+            "src": "assets/terrain/chunks/-15_1.f1613ffe.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6169": {
           "json": {
-            "src": "assets/terrain/chunks/-14_1.1af4a8f7.glb",
+            "src": "assets/terrain/chunks/-14_1.c77c18ff.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6170": {
           "json": {
-            "src": "assets/terrain/chunks/-13_1.f7a969df.glb",
+            "src": "assets/terrain/chunks/-13_1.1f316ca9.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9735,28 +10092,28 @@
         },
         "6183": {
           "json": {
-            "src": "assets/terrain/chunks/-18_2.45b45ea5.glb",
+            "src": "assets/terrain/chunks/-18_2.b978d184.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6184": {
           "json": {
-            "src": "assets/terrain/chunks/-17_2.0617539d.glb",
+            "src": "assets/terrain/chunks/-17_2.5b3a5265.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6185": {
           "json": {
-            "src": "assets/terrain/chunks/-16_2.404f2009.glb",
+            "src": "assets/terrain/chunks/-16_2.9ab131ec.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6186": {
           "json": {
-            "src": "assets/terrain/chunks/-15_2.eb49053f.glb",
+            "src": "assets/terrain/chunks/-15_2.503b57ce.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9861,21 +10218,21 @@
         },
         "6201": {
           "json": {
-            "src": "assets/terrain/chunks/-18_3.b92907d3.glb",
+            "src": "assets/terrain/chunks/-18_3.05579f9a.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6202": {
           "json": {
-            "src": "assets/terrain/chunks/-17_3.183308eb.glb",
+            "src": "assets/terrain/chunks/-17_3.32ce8fac.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6203": {
           "json": {
-            "src": "assets/terrain/chunks/-16_3.e405638f.glb",
+            "src": "assets/terrain/chunks/-16_3.113f66d6.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -9987,21 +10344,21 @@
         },
         "6219": {
           "json": {
-            "src": "assets/terrain/chunks/-18_4.02cdaae6.glb",
+            "src": "assets/terrain/chunks/-18_4.1b8e95c2.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6220": {
           "json": {
-            "src": "assets/terrain/chunks/-17_4.497f6c71.glb",
+            "src": "assets/terrain/chunks/-17_4.25916de3.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6221": {
           "json": {
-            "src": "assets/terrain/chunks/-16_4.d384536d.glb",
+            "src": "assets/terrain/chunks/-16_4.ed715ca8.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -10113,21 +10470,21 @@
         },
         "6237": {
           "json": {
-            "src": "assets/terrain/chunks/-18_5.2a5d3939.glb",
+            "src": "assets/terrain/chunks/-18_5.ea2a61b0.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6238": {
           "json": {
-            "src": "assets/terrain/chunks/-17_5.82cbe9c3.glb",
+            "src": "assets/terrain/chunks/-17_5.f0549001.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6239": {
           "json": {
-            "src": "assets/terrain/chunks/-16_5.ed148451.glb",
+            "src": "assets/terrain/chunks/-16_5.7f9e1ea4.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -10141,21 +10498,21 @@
         },
         "6241": {
           "json": {
-            "src": "assets/terrain/chunks/-14_5.7ffa3040.glb",
+            "src": "assets/terrain/chunks/-14_5.fffdeff2.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6242": {
           "json": {
-            "src": "assets/terrain/chunks/-13_5.afeaeb6a.glb",
+            "src": "assets/terrain/chunks/-13_5.ebadb5ee.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6243": {
           "json": {
-            "src": "assets/terrain/chunks/-12_5.f8894a34.glb",
+            "src": "assets/terrain/chunks/-12_5.d2e2e834.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -10169,14 +10526,14 @@
         },
         "6245": {
           "json": {
-            "src": "assets/terrain/chunks/-10_5.4479352f.glb",
+            "src": "assets/terrain/chunks/-10_5.bc01ac88.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
         },
         "6246": {
           "json": {
-            "src": "assets/terrain/chunks/-9_5.b5ca5e68.glb",
+            "src": "assets/terrain/chunks/-9_5.002ee17b.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -10666,7 +11023,7 @@
         },
         "6316": {
           "json": {
-            "src": "assets/terrain/chunks/-11_9.78523eb1.glb",
+            "src": "assets/terrain/chunks/-11_9.8fcadd1b.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 3
           }
@@ -10685,37 +11042,16 @@
             "invisibleMeshesCollisionMask": 3
           }
         },
-        "7587": {
-          "json": {
-            "src": "assets/terrain/chunks/water-pond.e5d1f4a7.glb",
-            "visibleMeshesCollisionMask": 0,
-            "invisibleMeshesCollisionMask": 0
-          }
-        },
-        "7588": {
-          "json": {
-            "src": "assets/terrain/chunks/water-pond-2.e5d1f4a7.glb",
-            "visibleMeshesCollisionMask": 0,
-            "invisibleMeshesCollisionMask": 0
-          }
-        },
         "7589": {
           "json": {
-            "src": "assets/terrain/chunks/water-pond-3.03c9f7fd.glb",
-            "visibleMeshesCollisionMask": 0,
-            "invisibleMeshesCollisionMask": 0
-          }
-        },
-        "7590": {
-          "json": {
-            "src": "assets/terrain/chunks/water-pond-4.e5d1f4a7.glb",
+            "src": "assets/terrain/chunks/water-pond-3.46acd684.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8916": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_-5-tall-green-acacia-tree.0a031a11.glb",
+            "src": "assets/terrain/chunks/scatter/-22_-5-tall-green-acacia-tree.1de364c8.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
@@ -10904,63 +11240,63 @@
         },
         "8943": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-23_0-broadleaf-plant.e3a1b841.glb",
+            "src": "assets/terrain/chunks/scatter/-23_0-broadleaf-plant.137af09b.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8944": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-23_1-blue-acacia-tree.1b51363d.glb",
+            "src": "assets/terrain/chunks/scatter/-23_1-blue-acacia-tree.bc729705.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8945": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-23_1-green-sycamore-tree.a0e747e8.glb",
+            "src": "assets/terrain/chunks/scatter/-23_1-green-sycamore-tree.9437c278.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8946": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-23_1-tall-green-acacia-tree.aa871c03.glb",
+            "src": "assets/terrain/chunks/scatter/-23_1-tall-green-acacia-tree.646d6b0f.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8947": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-23_1-shreed-plant.b9024ecc.glb",
+            "src": "assets/terrain/chunks/scatter/-23_1-shreed-plant.236bb97e.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8948": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_0-green-sycamore-tree.76424a31.glb",
+            "src": "assets/terrain/chunks/scatter/-22_0-green-sycamore-tree.e3afb576.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8949": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_0-blue-acacia-tree.8f81ade6.glb",
+            "src": "assets/terrain/chunks/scatter/-22_0-blue-acacia-tree.431d7700.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8950": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_0-shreed-plant.d0aa164c.glb",
+            "src": "assets/terrain/chunks/scatter/-22_0-shreed-plant.6e8089c4.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8951": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_0-green-sycamore-tree.d3d74900.glb",
+            "src": "assets/terrain/chunks/scatter/-21_0-green-sycamore-tree.ed9153c4.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
@@ -10974,147 +11310,147 @@
         },
         "8953": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_1-shreed-plant.bc00399c.glb",
+            "src": "assets/terrain/chunks/scatter/-22_1-shreed-plant.3025d95f.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8954": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_2-green-sycamore-tree.86382475.glb",
+            "src": "assets/terrain/chunks/scatter/-22_2-green-sycamore-tree.2b23be2e.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8955": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_2-green-sycamore-tree.f181bf89.glb",
+            "src": "assets/terrain/chunks/scatter/-21_2-green-sycamore-tree.a5d446cc.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8956": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_2-blue-acacia-tree.34210bcc.glb",
+            "src": "assets/terrain/chunks/scatter/-21_2-blue-acacia-tree.ac1921af.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8957": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_2-tall-green-acacia-tree.e3386e83.glb",
+            "src": "assets/terrain/chunks/scatter/-21_2-tall-green-acacia-tree.1d422320.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8958": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_2-shreed-plant.1ebf7e7f.glb",
+            "src": "assets/terrain/chunks/scatter/-21_2-shreed-plant.9cfd86ea.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8959": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_2-broadleaf-plant.358b5573.glb",
+            "src": "assets/terrain/chunks/scatter/-21_2-broadleaf-plant.808e1b74.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8960": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_3-tall-green-acacia-tree.b2422e04.glb",
+            "src": "assets/terrain/chunks/scatter/-22_3-tall-green-acacia-tree.943a0775.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8961": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_3-shreed-plant.7f89c2eb.glb",
+            "src": "assets/terrain/chunks/scatter/-21_3-shreed-plant.ba4bb29c.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8962": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_4-broadleaf-plant.2bd72741.glb",
+            "src": "assets/terrain/chunks/scatter/-21_4-broadleaf-plant.aa89f01b.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8963": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_4-broadleaf-plant.9c6ad510.glb",
+            "src": "assets/terrain/chunks/scatter/-20_4-broadleaf-plant.f60fc588.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8964": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_1-green-sycamore-tree.3de2a5ab.glb",
+            "src": "assets/terrain/chunks/scatter/-20_1-green-sycamore-tree.8c667b93.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8965": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_1-broadleaf-plant.5e1165cb.glb",
+            "src": "assets/terrain/chunks/scatter/-20_1-broadleaf-plant.22b1c070.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8966": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_2-green-sycamore-tree.00bedebb.glb",
+            "src": "assets/terrain/chunks/scatter/-20_2-green-sycamore-tree.451d5a5a.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8967": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_2-blue-acacia-tree.cb664b5c.glb",
+            "src": "assets/terrain/chunks/scatter/-20_2-blue-acacia-tree.aae97956.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8968": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_2-broadleaf-plant.e1b2a4ab.glb",
+            "src": "assets/terrain/chunks/scatter/-20_2-broadleaf-plant.704fd844.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8969": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_4-blue-acacia-tree.8f797281.glb",
+            "src": "assets/terrain/chunks/scatter/-20_4-blue-acacia-tree.7f13cce5.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8970": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_6-broadleaf-plant.4d277a73.glb",
+            "src": "assets/terrain/chunks/scatter/-20_6-broadleaf-plant.64fcfb7d.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8971": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_6-blue-acacia-tree.af92a594.glb",
+            "src": "assets/terrain/chunks/scatter/-21_6-blue-acacia-tree.4e3bc3c7.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8972": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-22_8-shreed-plant.fb2ffe1d.glb",
+            "src": "assets/terrain/chunks/scatter/-22_8-shreed-plant.b2f44676.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8973": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_8-blue-acacia-tree.a6ba25f0.glb",
+            "src": "assets/terrain/chunks/scatter/-21_8-blue-acacia-tree.eeda1b97.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
@@ -11170,35 +11506,35 @@
         },
         "8981": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_-5-shreed-plant.b23e2eb8.glb",
+            "src": "assets/terrain/chunks/scatter/-20_-5-shreed-plant.ee58268a.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8982": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_-6-green-sycamore-tree.b7ba1441.glb",
+            "src": "assets/terrain/chunks/scatter/-20_-6-green-sycamore-tree.c05655ae.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8983": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-20_-6-tall-green-acacia-tree.84fd73be.glb",
+            "src": "assets/terrain/chunks/scatter/-20_-6-tall-green-acacia-tree.a4aded84.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8984": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_-3-shreed-plant.ce293be0.glb",
+            "src": "assets/terrain/chunks/scatter/-21_-3-shreed-plant.83de39db.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8985": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_-3-blue-acacia-tree.b989e545.glb",
+            "src": "assets/terrain/chunks/scatter/-21_-3-blue-acacia-tree.1eeada56.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
@@ -11219,14 +11555,14 @@
         },
         "8988": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_-1-green-sycamore-tree.45dbc30a.glb",
+            "src": "assets/terrain/chunks/scatter/-21_-1-green-sycamore-tree.045ab683.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
         },
         "8989": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-21_-1-tall-green-acacia-tree.67813d15.glb",
+            "src": "assets/terrain/chunks/scatter/-21_-1-tall-green-acacia-tree.73b3492a.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
@@ -11275,7 +11611,7 @@
         },
         "8997": {
           "json": {
-            "src": "assets/terrain/chunks/scatter/-15_-1-broadleaf-plant.fdc7541b.glb",
+            "src": "assets/terrain/chunks/scatter/-15_-1-broadleaf-plant.b2ed6c42.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
@@ -11290,6 +11626,146 @@
         "10264": {
           "json": {
             "src": "assets/terrain/chunks/scatter/-14_-4-tall-green-acacia-tree.13edb57e.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11530": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-23_-5-tall-green-acacia-tree.f20319fb.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11531": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-24_-4-tall-green-acacia-tree.63dfd766.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11532": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-24_-3-tall-green-acacia-tree.bd7c2fdd.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11534": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-24_-1-green-sycamore-tree.34518150.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11535": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-23_0-green-sycamore-tree.7c62bfa4.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11537": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-5-green-sycamore-tree.020809b0.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11538": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-6-green-sycamore-tree.94ec2fc8.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11539": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-5-broadleaf-plant.de94b466.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11540": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-16_-2-shreed-plant.a5aedf93.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11541": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-16_-4-broadleaf-plant.26010e84.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11542": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-20_-6-shreed-plant.60e0b2a7.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11543": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-20_-6-broadleaf-plant.a39c925b.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11544": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-19_-5-shreed-plant.6091c2bb.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11545": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-19_-5-broadleaf-plant.f8e07810.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11546": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-20_-3-shreed-plant.23a9bf2d.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11547": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-20_-3-broadleaf-plant.5e09275c.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11548": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-20_-4-shreed-plant.103fe91f.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11549": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-19_-4-broadleaf-plant.41ad634e.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11550": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-4-shreed-plant.33da495b.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "11551": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-4-broadleaf-plant.7c07d3f4.glb",
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
@@ -13299,24 +13775,9 @@
             "value": "Terrain -9,9"
           }
         },
-        "7587": {
-          "json": {
-            "value": "Water pond"
-          }
-        },
-        "7588": {
-          "json": {
-            "value": "Water pond-2"
-          }
-        },
         "7589": {
           "json": {
             "value": "Water pond-3"
-          }
-        },
-        "7590": {
-          "json": {
-            "value": "Water pond-4"
           }
         },
         "8916": {
@@ -13733,6 +14194,106 @@
           "json": {
             "value": "Tall Green Acacia Tree -14,-4"
           }
+        },
+        "11530": {
+          "json": {
+            "value": "Tall Green Acacia Tree -23,-5"
+          }
+        },
+        "11531": {
+          "json": {
+            "value": "Tall Green Acacia Tree -24,-4"
+          }
+        },
+        "11532": {
+          "json": {
+            "value": "Tall Green Acacia Tree -24,-3"
+          }
+        },
+        "11534": {
+          "json": {
+            "value": "Green Sycamore Tree -24,-1"
+          }
+        },
+        "11535": {
+          "json": {
+            "value": "Green Sycamore Tree -23,0"
+          }
+        },
+        "11537": {
+          "json": {
+            "value": "Green Sycamore Tree -15,-5"
+          }
+        },
+        "11538": {
+          "json": {
+            "value": "Green Sycamore Tree -15,-6"
+          }
+        },
+        "11539": {
+          "json": {
+            "value": "Broadleaf Plant -15,-5"
+          }
+        },
+        "11540": {
+          "json": {
+            "value": "Shreed Plant -16,-2"
+          }
+        },
+        "11541": {
+          "json": {
+            "value": "Broadleaf Plant -16,-4"
+          }
+        },
+        "11542": {
+          "json": {
+            "value": "Shreed Plant -20,-6"
+          }
+        },
+        "11543": {
+          "json": {
+            "value": "Broadleaf Plant -20,-6"
+          }
+        },
+        "11544": {
+          "json": {
+            "value": "Shreed Plant -19,-5"
+          }
+        },
+        "11545": {
+          "json": {
+            "value": "Broadleaf Plant -19,-5"
+          }
+        },
+        "11546": {
+          "json": {
+            "value": "Shreed Plant -20,-3"
+          }
+        },
+        "11547": {
+          "json": {
+            "value": "Broadleaf Plant -20,-3"
+          }
+        },
+        "11548": {
+          "json": {
+            "value": "Shreed Plant -20,-4"
+          }
+        },
+        "11549": {
+          "json": {
+            "value": "Broadleaf Plant -19,-4"
+          }
+        },
+        "11550": {
+          "json": {
+            "value": "Shreed Plant -15,-4"
+          }
+        },
+        "11551": {
+          "json": {
+            "value": "Broadleaf Plant -15,-4"
+          }
         }
       }
     },
@@ -13778,6 +14339,42 @@
             "playing": false,
             "volume": 1,
             "loop": true
+          }
+        }
+      }
+    },
+    {
+      "name": "core::VisibilityComponent",
+      "jsonSchema": {
+        "type": "object",
+        "properties": {},
+        "serializationType": "protocol-buffer",
+        "protocolBuffer": "PBVisibilityComponent"
+      },
+      "data": {
+        "1054": {
+          "json": {
+            "visible": false
+          }
+        },
+        "1056": {
+          "json": {
+            "visible": false
+          }
+        },
+        "1057": {
+          "json": {
+            "visible": false
+          }
+        },
+        "1058": {
+          "json": {
+            "visible": false
+          }
+        },
+        "1059": {
+          "json": {
+            "visible": false
           }
         }
       }
@@ -15172,10 +15769,7 @@
                   6316,
                   6317,
                   6318,
-                  7587,
-                  7588,
                   7589,
-                  7590,
                   8916,
                   8917,
                   8918,
@@ -15258,7 +15852,27 @@
                   8996,
                   8997,
                   8998,
-                  10264
+                  10264,
+                  11530,
+                  11531,
+                  11532,
+                  11534,
+                  11535,
+                  11537,
+                  11538,
+                  11539,
+                  11540,
+                  11541,
+                  11542,
+                  11543,
+                  11544,
+                  11545,
+                  11546,
+                  11547,
+                  11548,
+                  11549,
+                  11550,
+                  11551
                 ]
               },
               {
@@ -16414,19 +17028,7 @@
                 "children": []
               },
               {
-                "entity": 7587,
-                "children": []
-              },
-              {
-                "entity": 7588,
-                "children": []
-              },
-              {
                 "entity": 7589,
-                "children": []
-              },
-              {
-                "entity": 7590,
                 "children": []
               },
               {
@@ -16760,6 +17362,86 @@
               {
                 "entity": 10264,
                 "children": []
+              },
+              {
+                "entity": 11530,
+                "children": []
+              },
+              {
+                "entity": 11531,
+                "children": []
+              },
+              {
+                "entity": 11532,
+                "children": []
+              },
+              {
+                "entity": 11534,
+                "children": []
+              },
+              {
+                "entity": 11535,
+                "children": []
+              },
+              {
+                "entity": 11537,
+                "children": []
+              },
+              {
+                "entity": 11538,
+                "children": []
+              },
+              {
+                "entity": 11539,
+                "children": []
+              },
+              {
+                "entity": 11540,
+                "children": []
+              },
+              {
+                "entity": 11541,
+                "children": []
+              },
+              {
+                "entity": 11542,
+                "children": []
+              },
+              {
+                "entity": 11543,
+                "children": []
+              },
+              {
+                "entity": 11544,
+                "children": []
+              },
+              {
+                "entity": 11545,
+                "children": []
+              },
+              {
+                "entity": 11546,
+                "children": []
+              },
+              {
+                "entity": 11547,
+                "children": []
+              },
+              {
+                "entity": 11548,
+                "children": []
+              },
+              {
+                "entity": 11549,
+                "children": []
+              },
+              {
+                "entity": 11550,
+                "children": []
+              },
+              {
+                "entity": 11551,
+                "children": []
               }
             ]
           }
@@ -16827,6 +17509,46 @@
         },
         "3798": {
           "json": {}
+        }
+      }
+    },
+    {
+      "name": "inspector::Hide",
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "boolean",
+            "serializationType": "boolean"
+          }
+        },
+        "serializationType": "map"
+      },
+      "data": {
+        "1054": {
+          "json": {
+            "value": true
+          }
+        },
+        "1056": {
+          "json": {
+            "value": true
+          }
+        },
+        "1057": {
+          "json": {
+            "value": true
+          }
+        },
+        "1058": {
+          "json": {
+            "value": true
+          }
+        },
+        "1059": {
+          "json": {
+            "value": true
+          }
         }
       }
     },
@@ -18288,22 +19010,7 @@
             "value": true
           }
         },
-        "7587": {
-          "json": {
-            "value": true
-          }
-        },
-        "7588": {
-          "json": {
-            "value": true
-          }
-        },
         "7589": {
-          "json": {
-            "value": true
-          }
-        },
-        "7590": {
           "json": {
             "value": true
           }
@@ -18719,6 +19426,106 @@
           }
         },
         "10264": {
+          "json": {
+            "value": true
+          }
+        },
+        "11530": {
+          "json": {
+            "value": true
+          }
+        },
+        "11531": {
+          "json": {
+            "value": true
+          }
+        },
+        "11532": {
+          "json": {
+            "value": true
+          }
+        },
+        "11534": {
+          "json": {
+            "value": true
+          }
+        },
+        "11535": {
+          "json": {
+            "value": true
+          }
+        },
+        "11537": {
+          "json": {
+            "value": true
+          }
+        },
+        "11538": {
+          "json": {
+            "value": true
+          }
+        },
+        "11539": {
+          "json": {
+            "value": true
+          }
+        },
+        "11540": {
+          "json": {
+            "value": true
+          }
+        },
+        "11541": {
+          "json": {
+            "value": true
+          }
+        },
+        "11542": {
+          "json": {
+            "value": true
+          }
+        },
+        "11543": {
+          "json": {
+            "value": true
+          }
+        },
+        "11544": {
+          "json": {
+            "value": true
+          }
+        },
+        "11545": {
+          "json": {
+            "value": true
+          }
+        },
+        "11546": {
+          "json": {
+            "value": true
+          }
+        },
+        "11547": {
+          "json": {
+            "value": true
+          }
+        },
+        "11548": {
+          "json": {
+            "value": true
+          }
+        },
+        "11549": {
+          "json": {
+            "value": true
+          }
+        },
+        "11550": {
+          "json": {
+            "value": true
+          }
+        },
+        "11551": {
           "json": {
             "value": true
           }

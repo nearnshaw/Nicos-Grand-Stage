@@ -1,6 +1,6 @@
 ---
 name: scene-feedback
-description: "Scene Feedback surveys for Decentraland SDK7 playtests: plan questions and timing, organize test rounds and find testers, integrate or debug the module, or analyze exported CSV ratings and comments. A build that tests one design question → dcl-prototype; launch audience → promote-scene."
+description: "Scene Feedback surveys for Decentraland SDK7 playtests: plan questions and timing, organize test rounds and find testers, integrate or debug the module, or analyze exported CSV ratings and comments. Sounds, particles or UI that react to a player's action → add-interactivity, audio-video, particle-system, build-ui; a build that tests one design question → dcl-prototype; launch audience → promote-scene."
 ---
 
 # Scene Feedback
@@ -30,6 +30,13 @@ items, with the three planning paths. The gate passes when the creator accepts t
 
 When updating project notes, distinguish creator-approved decisions, assistant proposals,
 and implemented facts; implementation itself does not establish approval.
+
+## Privacy and data limits
+
+- The CSV holds player addresses: never promise anonymity, and keep addresses out of every readout, HTML file included.
+- Players can decline and skip without losing normal progress.
+- A `submitted` result or server acknowledgement does not prove that Storage saved the answer. Only finding the row in the CSV does.
+- One CSV part can be several files. Load them all before counting answers or calling a row missing.
 
 ## Creator-facing review
 
