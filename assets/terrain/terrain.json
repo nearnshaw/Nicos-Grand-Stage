@@ -102,6 +102,34 @@
       "lean": false,
       "weight": 1,
       "water": "dry"
+    },
+    {
+      "density": 2,
+      "scaleMin": 0.85,
+      "scaleMax": 1.15,
+      "turnMax": 360,
+      "tiltMax": 0,
+      "weight": 1,
+      "lean": false,
+      "water": "dry",
+      "id": "tri-spike-grass",
+      "name": "Tri-Spike Grass",
+      "src": "assets/asset-packs/tri-spike_grass/Grass_05/Grass05.glb",
+      "triangles": 27
+    },
+    {
+      "density": 2,
+      "scaleMin": 0.85,
+      "scaleMax": 1.15,
+      "turnMax": 360,
+      "tiltMax": 0,
+      "weight": 1,
+      "lean": false,
+      "water": "dry",
+      "id": "java-fern",
+      "name": "Java Fern",
+      "src": "assets/asset-packs/java_fern/Grass_01/Grass_01.glb",
+      "triangles": 150
     }
   ],
   "water": [
@@ -135,5 +163,5 @@
     "avoidWater": true
   },
   "stamps": [],
-  "revision": "0he2op63"
+  "revision": "yt1qp32o"
 }

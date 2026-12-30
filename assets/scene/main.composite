@@ -8919,6 +8919,216 @@
             },
             "parent": 6030
           }
+        },
+        "12827": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 32
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12828": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 32
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12829": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 48
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12830": {
+          "json": {
+            "position": {
+              "x": 128,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12831": {
+          "json": {
+            "position": {
+              "x": 128,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12832": {
+          "json": {
+            "position": {
+              "x": 112,
+              "y": 0,
+              "z": 16
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12833": {
+          "json": {
+            "position": {
+              "x": 128,
+              "y": 0,
+              "z": 16
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12834": {
+          "json": {
+            "position": {
+              "x": 128,
+              "y": 0,
+              "z": 16
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12835": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 64
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
+        },
+        "12836": {
+          "json": {
+            "position": {
+              "x": 96,
+              "y": 0,
+              "z": 64
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "scale": {
+              "x": 1,
+              "y": 1,
+              "z": 1
+            },
+            "parent": 6030
+          }
         }
       }
     },
@@ -11769,6 +11979,76 @@
             "visibleMeshesCollisionMask": 0,
             "invisibleMeshesCollisionMask": 0
           }
+        },
+        "12827": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-4-java-fern.0bfcac12.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12828": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-4-tri-spike-grass.345f3520.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12829": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-3-tri-spike-grass.f07436f6.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12830": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-13_-6-tri-spike-grass.b53d373f.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12831": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-13_-6-java-fern.ade238fa.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12832": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-14_-5-tri-spike-grass.d764e9e2.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12833": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-13_-5-tri-spike-grass.699d29d4.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12834": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-13_-5-java-fern.74c62570.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12835": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-2-tri-spike-grass.289fa529.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
+        },
+        "12836": {
+          "json": {
+            "src": "assets/terrain/chunks/scatter/-15_-2-java-fern.3b213abd.glb",
+            "visibleMeshesCollisionMask": 0,
+            "invisibleMeshesCollisionMask": 0
+          }
         }
       }
     },
@@ -14294,6 +14574,56 @@
           "json": {
             "value": "Broadleaf Plant -15,-4"
           }
+        },
+        "12827": {
+          "json": {
+            "value": "Java Fern -15,-4"
+          }
+        },
+        "12828": {
+          "json": {
+            "value": "Tri-Spike Grass -15,-4"
+          }
+        },
+        "12829": {
+          "json": {
+            "value": "Tri-Spike Grass -15,-3"
+          }
+        },
+        "12830": {
+          "json": {
+            "value": "Tri-Spike Grass -13,-6"
+          }
+        },
+        "12831": {
+          "json": {
+            "value": "Java Fern -13,-6"
+          }
+        },
+        "12832": {
+          "json": {
+            "value": "Tri-Spike Grass -14,-5"
+          }
+        },
+        "12833": {
+          "json": {
+            "value": "Tri-Spike Grass -13,-5"
+          }
+        },
+        "12834": {
+          "json": {
+            "value": "Java Fern -13,-5"
+          }
+        },
+        "12835": {
+          "json": {
+            "value": "Tri-Spike Grass -15,-2"
+          }
+        },
+        "12836": {
+          "json": {
+            "value": "Java Fern -15,-2"
+          }
         }
       }
     },
@@ -15872,7 +16202,17 @@
                   11548,
                   11549,
                   11550,
-                  11551
+                  11551,
+                  12827,
+                  12828,
+                  12829,
+                  12830,
+                  12831,
+                  12832,
+                  12833,
+                  12834,
+                  12835,
+                  12836
                 ]
               },
               {
@@ -17441,6 +17781,46 @@
               },
               {
                 "entity": 11551,
+                "children": []
+              },
+              {
+                "entity": 12827,
+                "children": []
+              },
+              {
+                "entity": 12828,
+                "children": []
+              },
+              {
+                "entity": 12829,
+                "children": []
+              },
+              {
+                "entity": 12830,
+                "children": []
+              },
+              {
+                "entity": 12831,
+                "children": []
+              },
+              {
+                "entity": 12832,
+                "children": []
+              },
+              {
+                "entity": 12833,
+                "children": []
+              },
+              {
+                "entity": 12834,
+                "children": []
+              },
+              {
+                "entity": 12835,
+                "children": []
+              },
+              {
+                "entity": 12836,
                 "children": []
               }
             ]
@@ -19526,6 +19906,56 @@
           }
         },
         "11551": {
+          "json": {
+            "value": true
+          }
+        },
+        "12827": {
+          "json": {
+            "value": true
+          }
+        },
+        "12828": {
+          "json": {
+            "value": true
+          }
+        },
+        "12829": {
+          "json": {
+            "value": true
+          }
+        },
+        "12830": {
+          "json": {
+            "value": true
+          }
+        },
+        "12831": {
+          "json": {
+            "value": true
+          }
+        },
+        "12832": {
+          "json": {
+            "value": true
+          }
+        },
+        "12833": {
+          "json": {
+            "value": true
+          }
+        },
+        "12834": {
+          "json": {
+            "value": true
+          }
+        },
+        "12835": {
+          "json": {
+            "value": true
+          }
+        },
+        "12836": {
           "json": {
             "value": true
           }

@@ -76,7 +76,7 @@ export const SKY_PRESETS = {
   // The level is measured against the song's own quiet moments (floorRise), so ordinary passages
   // sit around orange and only swells reach yellow. Clouds run their own dusk-violet → pink → peach-gold ramp.
   sunset: {
-    fixedTime: 66600, // 18:30
+    fixedTime: 65400, // 18:10 (owner, 2026-12-30: 18:30 looked almost like night before the show)
     zenith: [[0.16, 0.02, 0.05], [0.5, 0.08, 0.03], [0.75, 0.3, 0.04], [0.95, 0.65, 0.12]],
     horizon: [[0.35, 0.07, 0.05], [0.75, 0.22, 0.05], [1.0, 0.5, 0.08], [1.15, 0.85, 0.25]],
     rim: [[0.55, 0.1, 0.05], [1.1, 0.35, 0.07], [1.4, 0.75, 0.15], [1.6, 1.2, 0.4]],
